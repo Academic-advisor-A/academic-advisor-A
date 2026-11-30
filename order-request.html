@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تقديم طلب جديد | A+ المرشد الأكاديمي</title>
+
+    <!-- Bootstrap 5.3.3 RTL CSS -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+    />
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css" />
+  </head>
+  <body>
+    <!-- 1. الهيدر -->
+    <nav
+      class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3"
+    >
+      <div class="container">
+        <a class="navbar-brand fw-bold fs-4" href="index.html">
+          <i class="bi bi-mortarboard-fill text-warning me-1"></i>
+          <span>A+</span> المرشد الأكاديمي
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#mainNavbar"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNavbar">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">الرئيسية</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html#services">الخدمات</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html#faq">الأسئلة الشائعة</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="student-dashboard.html"
+                >متابعة طلباتي</a
+              >
+            </li>
+          </ul>
+          <div
+            class="d-flex align-items-center flex-wrap gap-2"
+            id="navAuthArea"
+          >
+            <a href="order-request.html" class="btn btn-accent px-4">
+              <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 2. ترويسة الصفحة -->
+    <section class="hero-section py-5">
+      <div class="container text-center">
+        <span
+          class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill mb-2"
+        >
+          <i class="bi bi-calculator me-1"></i> حاسبة السعر الفورية ونموذج الطلب
+        </span>
+        <h1 class="fw-bold mb-2">تقديم طلب خدمة أكاديمية جديدة</h1>
+        <p class="text-light opacity-75 mb-0">
+          اختر فرعك الدراسي ونوع الخدمة لتظهر لك التكلفة التقديرية فوراً، ثم
+          أكّد طلبك وأرفق إشعار الدفع.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3. المحتوى الرئيسي -->
+    <main class="py-5" style="min-height: 55vh">
+      <div class="container">
+        <!-- شاشة الحماية: تظهر فقط إذا لم يكن الطالب مسجلاً دخوله -->
+        <div id="orderAuthGuard" class="row justify-content-center d-none">
+          <div class="col-md-9 col-lg-7">
+            <div
+              class="card border-0 shadow-lg rounded-4 p-4 p-md-5 text-center bg-white"
+            >
+              <div
+                class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center"
+                style="
+                  width: 80px;
+                  height: 80px;
+                  background-color: rgba(245, 158, 11, 0.15);
+                "
+              >
+                <i class="bi bi-person-lock display-5 text-warning"></i>
+              </div>
+              <h3 class="fw-bold mb-2">تسجيل الدخول مطلوب لتقديم الطلب</h3>
+              <p class="text-muted mb-4">
+                لضمان حفظ خصوصية ملفاتك وربط الطلبات بحسابك الجامعي لتتمكن من
+                متابعتها وتحميل الحلول لاحقاً، يرجى تسجيل الدخول أو إنشاء حساب
+                جديد أولاً.
+              </p>
+              <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a
+                  href="auth.html?redirect=order-request.html"
+                  id="guardLoginLink"
+                  class="btn btn-accent btn-lg px-4"
+                >
+                  <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل الدخول
+                </a>
+                <a
+                  href="auth.html?tab=register&redirect=order-request.html"
+                  id="guardRegisterLink"
+                  class="btn btn-outline-primary btn-lg px-4 fw-semibold"
+                >
+                  <i class="bi bi-person-plus-fill me-1"></i> إنشاء حساب طالب
+                  جديد
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- نموذج الطلب وحاسبة السعر: يظهر فقط للطلاب المسجلين -->
+        <div id="orderMainContent" class="row g-4 align-items-start d-none">
+          <!-- عمود النموذج -->
+          <div class="col-lg-8">
+            <form
+              id="orderRequestForm"
+              class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white"
+            >
+              <!-- شريط بيانات الحساب المسجّل حالياً -->
+              <div
+                id="loggedStudentBanner"
+                class="alert alert-primary bg-primary bg-opacity-10 border-0 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"
+              >
+                <div class="small">
+                  <i class="bi bi-person-check-fill text-primary me-1"></i>
+                  تقديم الطلب بحساب الطالب:
+                  <strong id="bannerStudentName">---</strong> (<span
+                    id="bannerStudentId"
+                    >---</span
+                  >)
+                </div>
+                <span class="badge bg-primary rounded-pill">حساب موثّق</span>
+              </div>
+
+              <!-- القسم الأول: اختيار الخدمة والفرع -->
+              <h5 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                <i class="bi bi-1-circle-fill me-1"></i> تفاصيل الخدمة والفرع
+                الدراسي
+              </h5>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="programSelect" class="form-label fw-semibold"
+                    >الفرع الدراسي (SVU)
+                    <span class="text-danger">*</span></label
+                  >
+                  <select
+                    id="programSelect"
+                    class="form-select form-select-lg fs-6"
+                    required
+                  >
+                    <option value="" selected disabled>
+                      -- اختر الفرع الدراسي --
+                    </option>
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="serviceSelect" class="form-label fw-semibold"
+                    >نوع الخدمة المطلوبة
+                    <span class="text-danger">*</span></label
+                  >
+                  <select
+                    id="serviceSelect"
+                    class="form-select form-select-lg fs-6"
+                    required
+                  >
+                    <option value="" selected disabled>
+                      -- اختر نوع الخدمة --
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- القسم الثاني: بيانات الطالب والمادة -->
+              <h5 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                <i class="bi bi-2-circle-fill me-1"></i> بيانات الطالب والمادة
+              </h5>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="studentName" class="form-label fw-semibold"
+                    >الاسم الكامل للطالب</label
+                  >
+                  <input
+                    type="text"
+                    id="studentName"
+                    class="form-control bg-light"
+                    readonly
+                    required
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label for="studentId" class="form-label fw-semibold"
+                    >الرقم الجامعي (Student ID)</label
+                  >
+                  <input
+                    type="text"
+                    id="studentId"
+                    class="form-control bg-light"
+                    readonly
+                    required
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label for="studentPhone" class="form-label fw-semibold"
+                    >رقم الواتساب للتواصل
+                    <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="tel"
+                    id="studentPhone"
+                    class="form-control"
+                    dir="ltr"
+                    required
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label for="courseCode" class="form-label fw-semibold"
+                    >رمز أو اسم المادة <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="text"
+                    id="courseCode"
+                    class="form-control"
+                    placeholder="مثال: BWP401 - برمجة الويب"
+                    required
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label for="deadlineInput" class="form-label fw-semibold"
+                    >تاريخ التسليم المطلوب (Deadline)
+                    <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="date"
+                    id="deadlineInput"
+                    class="form-control"
+                    required
+                  />
+                  <div id="deadlineAlert" class="form-text mt-1"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="taskFile" class="form-label fw-semibold"
+                    >رفع ملف الوظيفة / المطلوب (PDF, Word, صور)</label
+                  >
+                  <input
+                    type="file"
+                    id="taskFile"
+                    class="form-control"
+                    accept=".pdf,.doc,.docx,.zip,.rar,.png,.jpg,.jpeg"
+                  />
+                  <div class="form-text">
+                    يمكنك أيضاً إرسال الملفات الكبيرة عبر واتساب بعد تأكيد
+                    الطلب.
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <label for="orderDetails" class="form-label fw-semibold"
+                    >تفاصيل وملاحظات إضافية</label
+                  >
+                  <textarea
+                    id="orderDetails"
+                    class="form-control"
+                    rows="3"
+                    placeholder="اكتب أي تعليمات خاصة بالدكتور، رابط الملف، أو تفاصيل المشروع..."
+                  ></textarea>
+                </div>
+              </div>
+
+              <!-- القسم الثالث: طريقة الدفع وإرفاق الإشعار -->
+              <h5 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                <i class="bi bi-3-circle-fill me-1"></i> طريقة الدفع وإشعار
+                التحويل
+              </h5>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="paymentMethod" class="form-label fw-semibold"
+                    >اختر طريقة الدفع المعتمدة
+                    <span class="text-danger">*</span></label
+                  >
+                  <select id="paymentMethod" class="form-select" required>
+                    <option value="" selected disabled>
+                      -- اختر طريقة الدفع --
+                    </option>
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="paymentRef" class="form-label fw-semibold"
+                    >رقم الإشعار / رقم الحوالة
+                    <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="text"
+                    id="paymentRef"
+                    class="form-control"
+                    placeholder="أدخل رقم العملية أو رقم الوصل"
+                    required
+                  />
+                </div>
+
+                <!-- بطاقة باركود ورمز شام كاش (تظهر عند اختيار شام كاش) -->
+                <div class="col-12 d-none" id="chamCashPaymentCard">
+                  <div
+                    class="border border-primary border-opacity-25 bg-primary bg-opacity-10 rounded-4 p-3 p-md-4"
+                  >
+                    <div class="row align-items-center g-3">
+                      <div class="col-md-7">
+                        <span class="badge bg-primary mb-2">
+                          <i class="bi bi-qr-code-scan me-1"></i> بيانات التحويل
+                          عبر شام كاش
+                        </span>
+                        <div class="mb-2 small">
+                          <span class="text-muted">اسم الحساب / المستلم:</span>
+                          <strong
+                            id="chamAccountNameDisplay"
+                            class="ms-1 text-dark"
+                            >---</strong
+                          >
+                        </div>
+                        <div class="mb-2">
+                          <span class="text-muted small d-block mb-1"
+                            >رمز / رقم حساب شام كاش:</span
+                          >
+                          <div
+                            class="input-group input-group-sm"
+                            style="max-width: 320px"
+                          >
+                            <input
+                              type="text"
+                              id="chamCodeDisplay"
+                              class="form-control fw-bold bg-white"
+                              dir="ltr"
+                              readonly
+                            />
+                            <button
+                              type="button"
+                              id="copyChamCodeBtn"
+                              class="btn btn-primary fw-semibold"
+                            >
+                              <i class="bi bi-clipboard-check me-1"></i> نسخ
+                              الرمز
+                            </button>
+                          </div>
+                        </div>
+                        <p
+                          id="chamNoteDisplay"
+                          class="small text-muted mb-0"
+                        ></p>
+                      </div>
+                      <div class="col-md-5 text-center" id="chamBarcodeWrapper">
+                        <div
+                          class="bg-white p-2 rounded-3 shadow-sm d-inline-block"
+                        >
+                          <img
+                            id="chamBarcodeImg"
+                            src=""
+                            alt="باركود شام كاش"
+                            class="img-fluid rounded"
+                            style="max-height: 170px"
+                          />
+                        </div>
+                        <div class="small text-muted mt-1">
+                          امسح الباركود للدفع مباشرة
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تنبيه بيانات الهرم / الفؤاد -->
+                <div class="col-12">
+                  <div
+                    id="paymentHintBox"
+                    class="alert alert-info py-2 px-3 small mb-0 d-none"
+                  ></div>
+                </div>
+
+                <div class="col-12">
+                  <label for="receiptImageInput" class="form-label fw-semibold"
+                    >إرفاق صورة إشعار الدفع (اختياري لكن يسرّع التأكيد)</label
+                  >
+                  <input
+                    type="file"
+                    id="receiptImageInput"
+                    class="form-control"
+                    accept="image/*"
+                  />
+                  <div id="receiptPreviewWrapper" class="mt-2 d-none">
+                    <img
+                      id="receiptPreviewImg"
+                      src=""
+                      alt="معاينة إشعار الدفع"
+                      class="img-thumbnail rounded-3"
+                      style="max-height: 160px"
+                    />
+                  </div>
+                </div>
+              </div>
+              <!-- تنبيه سياسة الدفع والإلغاء قبل تأكيد الطلب -->
+              <div
+                class="alert alert-warning border-warning border-opacity-50 rounded-4 p-3 p-md-4 mb-4"
+              >
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i
+                    class="bi bi-exclamation-triangle-fill text-warning fs-5"
+                  ></i>
+                  <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                      تنبيه هام قبل تثبيت الطلب (سياسة الدفع والإلغاء):
+                    </h6>
+                    <ul class="small text-dark mb-0 ps-3">
+                      <li>
+                        يمكنك طلب إلغاء الطلب من لوحة متابعة طلباتك فقط
+                        <strong>قبل بدء العمل عليه</strong> (أي قبل تحوّل حالته
+                        إلى "قيد الإنجاز").
+                      </li>
+                      <li>
+                        بمجرد انتقال الطلب إلى حالة
+                        <strong>"قيد الإنجاز"</strong>، يكون الفريق قد باشر
+                        بالعمل الفعلي ولا يمكن إلغاء الطلب أو استرداد المبلغ
+                        المحوّل عبر <strong>شام كاش أو شركات الحوالات</strong>.
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <hr class="my-2 border-warning border-opacity-25" />
+                <div class="form-check mb-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="policyAgreeCheck"
+                    required
+                  />
+                  <label
+                    class="form-check-label small fw-bold text-dark"
+                    for="policyAgreeCheck"
+                  >
+                    أقرّ بأنني قرأت وفهمت سياسة الدفع والإلغاء وأوافق على عدم
+                    استرداد المبلغ بعد بدء العمل (قيد الإنجاز).
+                    <span class="text-danger">*</span>
+                  </label>
+                </div>
+              </div>
+              <!-- زر إرسال الطلب -->
+              <div class="d-grid mt-4">
+                <button
+                  type="submit"
+                  class="btn btn-accent btn-lg py-3 shadow-sm"
+                >
+                  <i class="bi bi-check2-circle me-1"></i> إرسال الطلب وتثبيت
+                  الحجز
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- عمود حاسبة السعر الفورية -->
+          <div class="col-lg-4">
+            <div
+              class="card border-0 shadow rounded-4 overflow-hidden sticky-top"
+              style="top: 95px"
+            >
+              <div
+                class="p-4 text-white"
+                style="background: linear-gradient(135deg, #0f2942, #1e56a0)"
+              >
+                <div class="d-flex align-items-center justify-content-between">
+                  <h5 class="fw-bold mb-0">
+                    <i class="bi bi-calculator-fill text-warning me-1"></i>
+                    حاسبة السعر الفورية
+                  </h5>
+                  <span class="badge bg-warning text-dark">تقديري</span>
+                </div>
+                <p class="small text-light opacity-75 mb-0 mt-1">
+                  يتحدث السعر تلقائياً حسب اختياراتك
+                </p>
+              </div>
+
+              <div class="card-body p-4 bg-white">
+                <div
+                  class="d-flex justify-content-between align-items-center mb-3 small"
+                >
+                  <span class="text-muted">السعر الأساسي للخدمة:</span>
+                  <span id="calcBasePrice" class="fw-bold">0 ل.س</span>
+                </div>
+
+                <div
+                  id="calcUrgentRow"
+                  class="d-flex justify-content-between align-items-center mb-3 small text-danger d-none"
+                >
+                  <span
+                    ><i class="bi bi-lightning-charge-fill"></i> رسوم تسليم
+                    مستعجل (≤ 3 أيام):</span
+                  >
+                  <span id="calcUrgentFee" class="fw-bold">+ 0 ل.س</span>
+                </div>
+
+                <div
+                  id="calcDiscountRow"
+                  class="d-flex justify-content-between align-items-center mb-3 small text-success d-none"
+                >
+                  <span id="calcOfferLabel"
+                    ><i class="bi bi-stars"></i> عرض خاص:</span
+                  >
+                  <span id="calcDiscountAmount" class="fw-bold">- 0 ل.س</span>
+                </div>
+
+                <hr />
+
+                <div
+                  class="d-flex justify-content-between align-items-center mb-3"
+                >
+                  <span class="fw-bold fs-6">التكلفة الإجمالية التقديرية:</span>
+                  <span id="calcFinalPrice" class="fw-bold fs-4 text-primary"
+                    >0 ل.س</span
+                  >
+                </div>
+
+                <div
+                  id="calcOfferBadge"
+                  class="alert alert-success py-2 px-3 small mb-3 d-none"
+                ></div>
+
+                <div class="bg-light rounded-3 p-3 small text-muted">
+                  <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                  يتم مراجعة تفاصيل الملف وإشعار الدفع من قبل المشرف لتأكيد بدء
+                  العمل فوراً.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. نافذة تأكيد الطلب وزر الواتساب التلقائي -->
+    <div
+      class="modal fade"
+      id="orderSuccessModal"
+      tabindex="-1"
+      data-bs-backdrop="static"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="modal-header bg-success text-white border-0 py-3">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-check-circle-fill me-1"></i> تم استلام طلبك بنجاح!
+            </h5>
+          </div>
+          <div class="modal-body p-4 text-center">
+            <p class="text-muted mb-2">
+              تم ربط الطلب بحسابك بنجاح، ورقم طلبك هو:
+            </p>
+            <div
+              class="display-6 fw-bold text-primary bg-light rounded-3 py-3 px-4 mb-3 border border-primary border-opacity-25"
+              id="modalOrderId"
+            >
+              SVU-103
+            </div>
+            <p class="small text-muted mb-4">
+              لتسريع مراجعة إشعار الدفع والبدء فوراً، اضغط على زر التأكيد عبر
+              واتساب لإرسال ملخص طلبك مباشرة إلى المشرف.
+            </p>
+
+            <div class="d-grid gap-2">
+              <a
+                href="#"
+                id="modalWhatsappConfirmBtn"
+                target="_blank"
+                class="btn btn-success btn-lg fw-bold"
+              >
+                <i class="bi bi-whatsapp me-1"></i> تأكيد الطلب عبر واتساب الآن
+              </a>
+              <a
+                href="student-dashboard.html"
+                id="modalTrackBtn"
+                class="btn btn-outline-primary fw-semibold"
+              >
+                <i class="bi bi-list-check me-1"></i> الانتقال إلى لوحة متابعة
+                طلباتي
+              </a>
+              <button
+                type="button"
+                class="btn btn-link text-muted text-decoration-none small"
+                data-bs-dismiss="modal"
+              >
+                تقديم طلب آخر
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. الفوتر -->
+    <footer class="footer-custom pt-5 pb-4 mt-5">
+      <div class="container">
+        <div class="row g-4 mb-4">
+          <div class="col-md-5">
+            <h5 class="text-white fw-bold mb-3">
+              <i class="bi bi-mortarboard-fill text-warning me-1"></i> A+
+              Academic Advisor
+            </h5>
+            <p class="small">
+              منصة المرشد الأكاديمي المتخصصة بخدمات طلاب الجامعة الافتراضية
+              السورية (SVU).
+            </p>
+          </div>
+          <div class="col-md-3">
+            <h6 class="text-white fw-bold mb-3">روابط سريعة</h6>
+            <ul class="list-unstyled small d-flex flex-column gap-2">
+              <li><a href="index.html">الصفحة الرئيسية</a></li>
+              <li><a href="order-request.html">تقديم طلب جديد</a></li>
+              <li><a href="student-dashboard.html">لوحة متابعة الطالب</a></li>
+            </ul>
+          </div>
+          <div class="col-md-4">
+            <h6 class="text-white fw-bold mb-3">تواصل معنا مباشرة</h6>
+            <ul class="list-unstyled small d-flex flex-column gap-2">
+              <li>
+                <a
+                  href="https://wa.me/963936460067"
+                  target="_blank"
+                  class="d-flex align-items-center gap-2"
+                >
+                  <i class="bi bi-whatsapp text-success fs-5"></i>
+                  <span dir="ltr">0936 460 067</span> (واتساب / اتصال)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
+                  target="_blank"
+                  class="d-flex align-items-center gap-2"
+                >
+                  <i class="bi bi-whatsapp text-success fs-5"></i>
+                  <span>قناة الواتساب للمرشد الأكاديمي A+</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <hr class="border-secondary" />
+        <div class="text-center small text-secondary">
+          جميع الحقوق محفوظة &copy; 2026 - منصة A+ Academic Advisor لخدمات
+          الجامعة الافتراضية
+        </div>
+      </div>
+    </footer>
+
+    <!-- زر الواتساب العائم -->
+    <a
+      href="https://wa.me/963936460067?text=مرحباً%20منصة%20المرشد%20الأكاديمي%20A%2B،%20لدي%20استفسار%20أثناء%20تقديم%20طلب"
+      target="_blank"
+      class="floating-whatsapp"
+      title="تواصل معنا عبر واتساب"
+    >
+      <i class="bi bi-whatsapp"></i>
+      <span class="d-none d-sm-inline">تواصل معنا</span>
+    </a>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- ملفات المنصة -->
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

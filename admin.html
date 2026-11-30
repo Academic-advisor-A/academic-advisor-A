@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة تحكم المشرف | A+ المرشد الأكاديمي</title>
+
+    <!-- Bootstrap 5.3.3 RTL CSS -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+    />
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css" />
+
+    <style>
+      /* تنسيقات وتجاوب لوحة الأدمن (هاتف + آيباد + لابتوب) */
+      .admin-lock-screen {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #0f2942 0%, #1e56a0 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .admin-sidebar {
+        width: 260px;
+        min-height: 100vh;
+        background-color: var(--primary-color);
+        color: #fff;
+        flex-shrink: 0;
+      }
+
+      /* ضبط عرض القائمة الجانبية على شاشات الآيباد بالعرض واللابتوب الصغير */
+      @media (min-width: 992px) and (max-width: 1200px) {
+        .admin-sidebar {
+          width: 225px;
+        }
+      }
+
+      .admin-nav-btn {
+        width: 100%;
+        text-align: right;
+        border: none;
+        background: transparent;
+        color: #cbd5e1;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.93rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.2s ease;
+      }
+
+      .admin-nav-btn:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        color: #fff;
+      }
+
+      .admin-nav-btn.active {
+        background-color: var(--accent-color);
+        color: #0f172a;
+        font-weight: 700;
+      }
+
+      .kpi-card {
+        border: none;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 3px 14px rgba(0, 0, 0, 0.04);
+        transition: transform 0.2s ease;
+      }
+
+      .kpi-card:hover {
+        transform: translateY(-3px);
+      }
+
+      .kpi-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+      }
+
+      .receipt-thumb {
+        cursor: zoom-in;
+        object-fit: cover;
+        max-height: 180px;
+        width: 100%;
+        border-radius: 10px;
+      }
+
+      .table-responsive {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .table-admin th {
+        white-space: nowrap;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        background-color: #f8fafc;
+      }
+
+      .table-admin td {
+        vertical-align: middle;
+        font-size: 0.88rem;
+      }
+
+      /* تحسين المسافات وحجم النصوص على الهواتف */
+      @media (max-width: 575.98px) {
+        .kpi-card {
+          padding: 0.85rem !important;
+        }
+        .kpi-card .fs-4 {
+          font-size: 1.25rem !important;
+        }
+        .admin-section h3 {
+          font-size: 1.3rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- =========================================================
+       أولاً: شاشة قفل لوحة الأدمن (Admin Lock Screen)
+       ========================================================= -->
+    <div id="adminLockScreen" class="admin-lock-screen">
+      <div
+        class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white"
+        style="max-width: 440px; width: 100%"
+      >
+        <div class="text-center mb-4">
+          <div
+            class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center"
+            style="
+              width: 72px;
+              height: 72px;
+              background-color: rgba(15, 41, 66, 0.1);
+            "
+          >
+            <i class="bi bi-shield-lock-fill fs-1 text-primary"></i>
+          </div>
+          <h4 class="fw-bold mb-1">لوحة تحكم المشرف (Admin)</h4>
+          <p class="text-muted small mb-0">
+            منصة A+ المرشد الأكاديمي - منطقة محمية للإدارة فقط
+          </p>
+        </div>
+
+        <form id="adminLoginForm">
+          <div
+            id="adminLoginError"
+            class="alert alert-danger py-2 px-3 small d-none"
+          ></div>
+
+          <div class="mb-3">
+            <label for="adminUsername" class="form-label fw-semibold small"
+              >اسم المستخدم</label
+            >
+            <div class="input-group">
+              <span class="input-group-text bg-light"
+                ><i class="bi bi-person-fill text-primary"></i
+              ></span>
+              <input
+                type="text"
+                id="adminUsername"
+                class="form-control"
+                placeholder="admin"
+                required
+                autocomplete="username"
+              />
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="adminPassword" class="form-label fw-semibold small"
+              >كلمة المرور</label
+            >
+            <div class="input-group">
+              <span class="input-group-text bg-light"
+                ><i class="bi bi-key-fill text-primary"></i
+              ></span>
+              <input
+                type="password"
+                id="adminPassword"
+                class="form-control"
+                placeholder="••••••••"
+                required
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                id="toggleAdminPassBtn"
+                class="btn btn-outline-secondary"
+                title="إظهار/إخفاء"
+              >
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="d-grid mb-3">
+            <button type="submit" class="btn btn-accent btn-lg fw-bold">
+              <i class="bi bi-unlock-fill me-1"></i> فتح لوحة التحكم
+            </button>
+          </div>
+
+          <div class="text-center">
+            <a href="index.html" class="small text-muted text-decoration-none">
+              <i class="bi bi-arrow-right me-1"></i> العودة إلى واجهة الطلاب
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       ثانياً: واجهة لوحة التحكم الرئيسية (تظهر بعد الدخول)
+       ========================================================= -->
+    <div id="adminDashboardApp" class="d-none">
+      <!-- شريط علوي للهواتف والآيباد بالوضع العمودي -->
+      <nav
+        class="navbar navbar-dark navbar-custom d-lg-none sticky-top px-3 py-2"
+      >
+        <button
+          class="btn btn-outline-light btn-sm"
+          type="button"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#adminMobileSidebar"
+        >
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <span class="navbar-brand fw-bold fs-6 mb-0">
+          <i class="bi bi-mortarboard-fill text-warning me-1"></i> لوحة المشرف
+          A+
+        </span>
+        <button
+          type="button"
+          class="btn btn-outline-warning btn-sm admin-logout-btn"
+          title="قفل اللوحة"
+        >
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </nav>
+
+      <!-- القائمة الجانبية للهواتف والآيباد (Offcanvas) -->
+      <div
+        class="offcanvas offcanvas-start text-white"
+        tabindex="-1"
+        id="adminMobileSidebar"
+        style="background-color: var(--primary-color); width: 270px"
+      >
+        <div class="offcanvas-header border-bottom border-secondary">
+          <h5 class="offcanvas-title fw-bold">
+            <i class="bi bi-mortarboard-fill text-warning me-1"></i> لوحة الأدمن
+            A+
+          </h5>
+          <button
+            type="button"
+            class="btn-close btn-close-white"
+            data-bs-dismiss="offcanvas"
+          ></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-2 p-3">
+          <button class="admin-nav-btn active" data-section="overview">
+            <span
+              ><i class="bi bi-speedometer2 me-2"></i> الإحصائيات العامة</span
+            >
+          </button>
+          <button class="admin-nav-btn" data-section="orders">
+            <span><i class="bi bi-list-task me-2"></i> إدارة الطلبات</span>
+          </button>
+          <button class="admin-nav-btn" data-section="payments">
+            <span
+              ><i class="bi bi-credit-card-2-front me-2"></i> مراجعة الدفع</span
+            >
+            <span
+              class="badge bg-danger rounded-pill pending-payments-badge d-none"
+              >0</span
+            >
+          </button>
+          <button class="admin-nav-btn" data-section="students">
+            <span><i class="bi bi-people-fill me-2"></i> حسابات الطلاب</span>
+          </button>
+          <button class="admin-nav-btn" data-section="settings">
+            <span><i class="bi bi-qr-code-scan me-2"></i> إعدادات شام كاش</span>
+          </button>
+          <hr class="border-secondary mt-auto" />
+          <a
+            href="index.html"
+            target="_blank"
+            class="btn btn-outline-light btn-sm w-100 mb-2"
+          >
+            <i class="bi bi-box-arrow-up-left me-1"></i> معاينة موقع الطلاب
+          </a>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm w-100 admin-logout-btn"
+          >
+            <i class="bi bi-lock-fill me-1"></i> قفل وخروج
+          </button>
+        </div>
+      </div>
+
+      <!-- تخطيط الديسكتوب والآيباد بالوضع الأفقي (Sidebar + Content) -->
+      <div class="d-flex">
+        <!-- القائمة الجانبية -->
+        <aside
+          class="admin-sidebar d-none d-lg-flex flex-column p-3 sticky-top"
+          style="height: 100vh"
+        >
+          <div
+            class="d-flex align-items-center gap-2 px-2 py-3 border-bottom border-secondary mb-3"
+          >
+            <i class="bi bi-mortarboard-fill text-warning fs-3"></i>
+            <div>
+              <div class="fw-bold fs-5 lh-1">المرشد الأكاديمي</div>
+              <small class="text-warning opacity-75">لوحة إدارة المنصة</small>
+            </div>
+          </div>
+
+          <nav class="d-flex flex-column gap-2 flex-grow-1">
+            <button class="admin-nav-btn active" data-section="overview">
+              <span
+                ><i class="bi bi-speedometer2 me-2"></i> الإحصائيات العامة</span
+              >
+            </button>
+            <button class="admin-nav-btn" data-section="orders">
+              <span><i class="bi bi-list-task me-2"></i> إدارة الطلبات</span>
+            </button>
+            <button class="admin-nav-btn" data-section="payments">
+              <span
+                ><i class="bi bi-credit-card-2-front me-2"></i> مراجعة
+                الدفع</span
+              >
+              <span
+                class="badge bg-danger rounded-pill pending-payments-badge d-none"
+                >0</span
+              >
+            </button>
+            <button class="admin-nav-btn" data-section="students">
+              <span><i class="bi bi-people-fill me-2"></i> حسابات الطلاب</span>
+            </button>
+            <button class="admin-nav-btn" data-section="settings">
+              <span
+                ><i class="bi bi-qr-code-scan me-2"></i> إعدادات شام كاش</span
+              >
+            </button>
+          </nav>
+
+          <div
+            class="pt-3 border-top border-secondary d-flex flex-column gap-2"
+          >
+            <a
+              href="index.html"
+              target="_blank"
+              class="btn btn-outline-light btn-sm"
+            >
+              <i class="bi bi-box-arrow-up-left me-1"></i> فتح واجهة الطلاب
+            </a>
+            <button
+              type="button"
+              class="btn btn-danger btn-sm admin-logout-btn"
+            >
+              <i class="bi bi-lock-fill me-1"></i> قفل اللوحة (خروج)
+            </button>
+          </div>
+        </aside>
+
+        <!-- منطقة المحتوى الرئيسية -->
+        <main class="flex-grow-1 p-3 p-md-4" style="min-width: 0">
+          <!-- =====================================================
+             القسم 1: لوحة الإحصائيات العامة (Overview)
+             ===================================================== -->
+          <section id="section-overview" class="admin-section">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"
+            >
+              <div>
+                <h3 class="fw-bold mb-1">الإحصائيات العامة للمنصة</h3>
+                <p class="text-muted small mb-0">
+                  نظرة سريعة على الطلبات الواردة، الأرباح المؤكدة، والمواعيد
+                  العاجلة
+                </p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-success btn-sm fw-semibold"
+                  onclick="exportAllToExcel()"
+                >
+                  <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير تقرير
+                  إكسل شامل
+                </button>
+                <button
+                  type="button"
+                  id="refreshAdminBtn"
+                  class="btn btn-outline-primary btn-sm fw-semibold"
+                >
+                  <i class="bi bi-arrow-clockwise me-1"></i> تحديث البيانات
+                </button>
+              </div>
+            </div>
+
+            <!-- بطاقات الأرقام السريعة (متجاوبة: 2 على الهاتف، 3 على الآيباد واللابتوب، 6 على الشاشات العريضة) -->
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-sm-4 col-xxl-2">
+                <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-icon bg-primary bg-opacity-10 text-primary mb-2"
+                  >
+                    <i class="bi bi-calendar-plus"></i>
+                  </div>
+                  <div class="small text-muted">طلبات اليوم</div>
+                  <div class="fs-4 fw-bold" id="kpiToday">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-4 col-xxl-2">
+                <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-icon bg-warning bg-opacity-25 text-warning mb-2"
+                  >
+                    <i class="bi bi-hourglass-split"></i>
+                  </div>
+                  <div class="small text-muted">تنتظر تأكيد الدفع</div>
+                  <div class="fs-4 fw-bold text-warning" id="kpiPending">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-4 col-xxl-2">
+                <div class="kpi-card p-3 h-100">
+                  <div class="kpi-icon bg-info bg-opacity-10 text-info mb-2">
+                    <i class="bi bi-gear-wide-connected"></i>
+                  </div>
+                  <div class="small text-muted">قيد التنفيذ</div>
+                  <div class="fs-4 fw-bold text-info" id="kpiProgress">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-4 col-xxl-2">
+                <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-icon bg-success bg-opacity-10 text-success mb-2"
+                  >
+                    <i class="bi bi-check-circle-fill"></i>
+                  </div>
+                  <div class="small text-muted">طلبات مكتملة</div>
+                  <div class="fs-4 fw-bold text-success" id="kpiDone">0</div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-4 col-xxl-2">
+                <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-icon bg-danger bg-opacity-10 text-danger mb-2"
+                  >
+                    <i class="bi bi-x-circle-fill"></i>
+                  </div>
+                  <div class="small text-muted">طلبات ملغية</div>
+                  <div class="fs-4 fw-bold text-danger" id="kpiCancelled">
+                    0
+                  </div>
+                </div>
+              </div>
+              <div class="col-6 col-sm-4 col-xxl-2">
+                <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-icon bg-secondary bg-opacity-10 text-secondary mb-2"
+                  >
+                    <i class="bi bi-people-fill"></i>
+                  </div>
+                  <div class="small text-muted">الطلاب المسجلون</div>
+                  <div class="fs-4 fw-bold" id="kpiStudents">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- بطاقة الأرباح المؤكدة -->
+            <div
+              class="card border-0 shadow-sm rounded-4 p-4 mb-4 text-white"
+              style="
+                background: linear-gradient(135deg, #0f2942 0%, #1e56a0 100%);
+              "
+            >
+              <div class="row align-items-center g-3">
+                <div class="col-md-8">
+                  <div class="small opacity-75 mb-1">
+                    إجمالي الإيرادات المؤكدة (للطلبات المدفوعة وقيد الإنجاز
+                    والمكتملة)
+                  </div>
+                  <div class="display-6 fw-bold text-warning" id="kpiRevenue">
+                    0 ل.س
+                  </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                  <button
+                    type="button"
+                    class="btn btn-accent fw-bold px-4 w-100 w-md-auto"
+                    onclick="switchAdminSection('payments')"
+                  >
+                    <i class="bi bi-cash-coin me-1"></i> مراجعة إشعارات الدفع
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- جدول أقرب المواعيد العاجلة -->
+            <div
+              class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white"
+            >
+              <div
+                class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+              >
+                <h5 class="fw-bold mb-0">
+                  <i class="bi bi-alarm-fill text-danger me-1"></i> أقرب مواعيد
+                  التسليم (الأكثر استعجالاً)
+                </h5>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary"
+                  onclick="switchAdminSection('orders')"
+                >
+                  عرض كل الطلبات
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover table-admin mb-0">
+                  <thead>
+                    <tr>
+                      <th>رقم الطلب</th>
+                      <th>الطالب</th>
+                      <th>المادة / الخدمة</th>
+                      <th>موعد التسليم</th>
+                      <th>الحالة</th>
+                      <th>إجراء</th>
+                    </tr>
+                  </thead>
+                  <tbody id="urgentDeadlinesBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+             القسم 2: إدارة الطلبات الواردة (Orders Management)
+             ===================================================== -->
+          <section id="section-orders" class="admin-section d-none">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"
+            >
+              <div>
+                <h3 class="fw-bold mb-1">إدارة الطلبات الواردة</h3>
+                <p class="text-muted small mb-0">
+                  مرتبة تلقائياً حسب الأقرب موعداً للتسليم (Urgent Deadlines
+                  أولاً)
+                </p>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn-success btn-sm fw-semibold"
+                  onclick="exportOrdersToExcel()"
+                >
+                  <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير
+                  الطلبات (Excel)
+                </button>
+                <span
+                  class="badge bg-primary fs-6 px-3 py-2"
+                  id="ordersCountLabel"
+                  >0 طلب</span
+                >
+              </div>
+            </div>
+
+            <!-- أدوات البحث والفلترة -->
+            <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"
+                      ><i class="bi bi-search"></i
+                    ></span>
+                    <input
+                      type="text"
+                      id="ordersSearchInput"
+                      class="form-control"
+                      placeholder="بحث برقم الطلب، اسم الطالب، الرقم الجامعي، المادة..."
+                    />
+                  </div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <select
+                    id="ordersStatusFilter"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="all">جميع الحالات</option>
+                    <option value="pending">قيد المراجعة</option>
+                    <option value="paid">تم تأكيد الدفع</option>
+                    <option value="progress">قيد الإنجاز</option>
+                    <option value="done">جاهز للاستلام</option>
+                    <option value="cancelled">ملغي من الطالب</option>
+                  </select>
+                </div>
+                <div class="col-6 col-md-3">
+                  <select
+                    id="ordersProgramFilter"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="all">جميع الفروع الدراسية</option>
+                  </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button
+                    type="button"
+                    id="resetOrdersFilterBtn"
+                    class="btn btn-outline-secondary btn-sm"
+                  >
+                    <i class="bi bi-x-lg me-1"></i> مسح الفلتر
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- جدول الطلبات -->
+            <div
+              class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white"
+            >
+              <div class="table-responsive">
+                <table class="table table-hover table-admin mb-0">
+                  <thead>
+                    <tr>
+                      <th>رقم الطلب</th>
+                      <th>الطالب والفرع</th>
+                      <th>المادة والخدمة</th>
+                      <th>موعد التسليم</th>
+                      <th>التكلفة</th>
+                      <th>تغيير الحالة</th>
+                      <th>التحكم</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ordersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+             القسم 3: مراجعة الدفع وتأكيد الإشعارات (Payments Review)
+             ===================================================== -->
+          <section id="section-payments" class="admin-section d-none">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"
+            >
+              <div>
+                <h3 class="fw-bold mb-1">مراجعة إشعارات الدفع والتسعير</h3>
+                <p class="text-muted small mb-0">
+                  راجع صور حوالات شام كاش والهرم والفؤاد، عدّل السعر إن لزم،
+                  وفعّل بدء العمل بضغطة زر
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-success btn-sm fw-semibold"
+                onclick="exportPaymentsToExcel()"
+              >
+                <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير سجل
+                الدفعات (Excel)
+              </button>
+            </div>
+
+            <h5 class="fw-bold text-primary mb-3">
+              <i class="bi bi-hourglass-split me-1"></i> طلبات بانتظار تأكيد
+              الدفع
+            </h5>
+            <div id="pendingPaymentsContainer" class="row g-4 mb-5"></div>
+
+            <!-- قسم الطلبات الملغية لمتابعة الحوالات -->
+            <div id="cancelledPaymentsSection" class="d-none">
+              <h5 class="fw-bold text-danger mb-3">
+                <i class="bi bi-x-octagon-fill me-1"></i> طلبات ملغية قبل بدء
+                العمل (لمراجعة الحوالات إن وُجدت)
+              </h5>
+              <div id="cancelledPaymentsContainer" class="row g-3"></div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+             القسم 4: حسابات الطلاب المسجلين (Registered Students)
+             ===================================================== -->
+          <section id="section-students" class="admin-section d-none">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"
+            >
+              <div>
+                <h3 class="fw-bold mb-1">حسابات الطلاب المسجلين</h3>
+                <p class="text-muted small mb-0">
+                  عرض بيانات الطلاب، عدد طلباتهم، والتحكم بتفعيل أو تجميد
+                  الحسابات
+                </p>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn-success btn-sm fw-semibold"
+                  onclick="exportStudentsToExcel()"
+                >
+                  <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير
+                  الحسابات (Excel)
+                </button>
+                <span
+                  class="badge bg-primary fs-6 px-3 py-2"
+                  id="studentsCountLabel"
+                  >0 طالب</span
+                >
+              </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+              <div class="row g-2">
+                <div class="col-md-7">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"
+                      ><i class="bi bi-search"></i
+                    ></span>
+                    <input
+                      type="text"
+                      id="studentsSearchInput"
+                      class="form-control"
+                      placeholder="بحث بالاسم، الرقم الجامعي، أو رقم الواتساب..."
+                    />
+                  </div>
+                </div>
+                <div class="col-md-5">
+                  <select
+                    id="studentsProgramFilter"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="all">جميع الفروع الدراسية</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white"
+            >
+              <div class="table-responsive">
+                <table class="table table-hover table-admin mb-0">
+                  <thead>
+                    <tr>
+                      <th>الاسم الكامل</th>
+                      <th>الرقم الجامعي</th>
+                      <th>الفرع الدراسي</th>
+                      <th>الواتساب</th>
+                      <th>عدد الطلبات</th>
+                      <th>تاريخ التسجيل</th>
+                      <th>الحالة</th>
+                      <th>إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="studentsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+             القسم 5: إعدادات الدفع وباركود شام كاش (Payment Settings)
+             ===================================================== -->
+          <section id="section-settings" class="admin-section d-none">
+            <div class="mb-4">
+              <h3 class="fw-bold mb-1">إعدادات الدفع وباركود شام كاش</h3>
+              <p class="text-muted small mb-0">
+                أي تعديل تحفظه هنا يظهر فوراً للطلاب داخل صفحة تقديم الطلب عند
+                اختيار طريقة الدفع
+              </p>
+            </div>
+
+            <div class="row g-4">
+              <div class="col-lg-7">
+                <form
+                  id="paymentSettingsForm"
+                  class="card border-0 shadow-sm rounded-4 p-4 bg-white"
+                >
+                  <h5 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                    <i class="bi bi-qr-code me-1"></i> بيانات حساب شام كاش (Cham
+                    Cash)
+                  </h5>
+
+                  <div class="mb-3">
+                    <label
+                      for="setChamName"
+                      class="form-label fw-semibold small"
+                      >اسم الحساب / المستلم</label
+                    >
+                    <input
+                      type="text"
+                      id="setChamName"
+                      class="form-control"
+                      placeholder="مثال: المرشد الأكاديمي A+"
+                      required
+                    />
+                  </div>
+
+                  <div class="mb-3">
+                    <label
+                      for="setChamCode"
+                      class="form-label fw-semibold small"
+                      >رمز أو رقم حساب شام كاش (الذي ينسخه الطالب)</label
+                    >
+                    <input
+                      type="text"
+                      id="setChamCode"
+                      class="form-control fw-bold"
+                      dir="ltr"
+                      placeholder="أدخل رمز حساب شام كاش أو الرقم"
+                      required
+                    />
+                  </div>
+
+                  <div class="mb-3">
+                    <label
+                      for="setChamBarcodeInput"
+                      class="form-label fw-semibold small"
+                      >رفع صورة باركود شام كاش (QR Code)</label
+                    >
+                    <input
+                      type="file"
+                      id="setChamBarcodeInput"
+                      class="form-control"
+                      accept="image/*"
+                    />
+                    <div class="form-text">
+                      ارفع لقطة شاشة واضحة للباركود الخاص بحسابك في شام كاش.
+                    </div>
+                  </div>
+
+                  <div class="mb-4">
+                    <label
+                      for="setChamNote"
+                      class="form-label fw-semibold small"
+                      >ملاحظة تظهر للطالب تحت الباركود</label
+                    >
+                    <textarea
+                      id="setChamNote"
+                      class="form-control"
+                      rows="2"
+                    ></textarea>
+                  </div>
+
+                  <h5 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                    <i class="bi bi-bank me-1"></i> تعليمات حوالات الهرم والفؤاد
+                  </h5>
+                  <div class="mb-4">
+                    <label
+                      for="setTransferInfo"
+                      class="form-label fw-semibold small"
+                      >بيانات المستلم للهرم والفؤاد</label
+                    >
+                    <textarea
+                      id="setTransferInfo"
+                      class="form-control"
+                      rows="2"
+                      placeholder="الاسم الثلاثي والمحافظة أو رقم التواصل لاستلام الحوالة..."
+                    ></textarea>
+                  </div>
+
+                  <div class="d-grid">
+                    <button type="submit" class="btn btn-accent btn-lg fw-bold">
+                      <i class="bi bi-save2-fill me-1"></i> حفظ إعدادات الدفع
+                      وتحديثها للطلاب
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- معاينة مباشرة لباركود شام كاش -->
+              <div class="col-lg-5">
+                <div
+                  class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center"
+                >
+                  <h6 class="fw-bold text-muted mb-3">
+                    معاينة باركود شام كاش الحالي
+                  </h6>
+                  <div
+                    id="setChamBarcodeBox"
+                    class="bg-light rounded-4 p-4 mb-3"
+                  >
+                    <img
+                      id="setChamBarcodePreview"
+                      src=""
+                      alt="باركود شام كاش"
+                      class="img-fluid rounded-3 shadow-sm d-none"
+                      style="max-height: 240px"
+                    />
+                    <div id="noBarcodePlaceholder" class="text-muted py-4">
+                      <i
+                        class="bi bi-qr-code-scan display-3 opacity-25 d-block mb-2"
+                      ></i>
+                      <span class="small"
+                        >لم يتم رفع صورة باركود بعد.<br />ارفع الصورة من النموذج
+                        ليراها الطلاب.</span
+                      >
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    id="removeBarcodeBtn"
+                    class="btn btn-outline-danger btn-sm d-none"
+                  >
+                    <i class="bi bi-trash me-1"></i> إزالة صورة الباركود
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       النوافذ المنبثقة (Modals)
+       ========================================================= -->
+
+    <!-- 1. نافذة تفاصيل الطلب وتعديل السعر -->
+    <div class="modal fade" id="orderDetailsModal" tabindex="-1">
+      <div
+        class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"
+      >
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+          <div class="modal-header bg-primary text-white border-0">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-file-earmark-text me-1"></i> تفاصيل الطلب
+              <span
+                id="detailOrderId"
+                class="badge bg-warning text-dark ms-1"
+              ></span>
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body p-4">
+            <div
+              id="detailCancelBox"
+              class="alert alert-danger small d-none mb-3"
+            >
+              <strong
+                ><i class="bi bi-x-octagon-fill me-1"></i> طلب ملغي من
+                الطالب:</strong
+              >
+              <span id="detailCancelReason"></span>
+            </div>
+
+            <div class="row g-3 mb-3 small">
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <div class="text-muted mb-1">بيانات الطالب</div>
+                  <div id="detailStudentInfo" class="fw-bold"></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <div class="text-muted mb-1">المادة والخدمة والفرع</div>
+                  <div id="detailCourseInfo" class="fw-bold"></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <div class="text-muted mb-1">موعد التسليم وملف الوظيفة</div>
+                  <div id="detailDeadlineInfo"></div>
+                  <div class="mt-1 text-primary fw-semibold">
+                    <i class="bi bi-paperclip"></i>
+                    <span id="detailTaskFile"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <div class="text-muted mb-1">تفاصيل الدفع والإشعار</div>
+                  <div id="detailPaymentInfo" class="fw-bold"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small text-muted fw-bold"
+                >ملاحظات الطالب وتفاصيل الوظيفة:</label
+              >
+              <div
+                id="detailDetailsText"
+                class="p-3 bg-light rounded-3 small"
+              ></div>
+            </div>
+
+            <div id="detailReceiptBox" class="mb-3 d-none">
+              <label class="form-label small text-muted fw-bold"
+                >صورة إشعار الدفع المرفقة (اضغط للتكبير):</label
+              >
+              <div>
+                <img
+                  id="detailReceiptImg"
+                  src=""
+                  alt="إشعار الدفع"
+                  class="img-thumbnail rounded-3"
+                  style="max-height: 200px; cursor: zoom-in"
+                />
+              </div>
+            </div>
+
+            <hr />
+            <div class="row g-3 align-items-end">
+              <div class="col-md-6">
+                <label for="detailPriceInput" class="form-label small fw-bold"
+                  >تعديل السعر النهائي (ل.س)</label
+                >
+                <input
+                  type="number"
+                  id="detailPriceInput"
+                  class="form-control"
+                  min="0"
+                  step="5000"
+                />
+              </div>
+              <div class="col-md-6">
+                <label for="detailStatusSelect" class="form-label small fw-bold"
+                  >حالة الطلب</label
+                >
+                <select id="detailStatusSelect" class="form-select">
+                  <option value="pending">قيد المراجعة</option>
+                  <option value="paid">تم تأكيد الدفع</option>
+                  <option value="progress">قيد الإنجاز</option>
+                  <option value="done">جاهز للاستلام</option>
+                  <option value="cancelled">ملغي من الطالب</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div
+            class="modal-footer border-0 bg-light d-flex flex-wrap justify-content-between gap-2"
+          >
+            <a
+              href="#"
+              id="detailWhatsappBtn"
+              target="_blank"
+              class="btn btn-success btn-sm fw-semibold"
+            >
+              <i class="bi bi-whatsapp me-1"></i> مراسلة الطالب على واتساب
+            </a>
+            <div class="d-flex gap-2">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-bs-dismiss="modal"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                id="saveOrderDetailBtn"
+                class="btn btn-primary btn-sm px-4 fw-bold"
+              >
+                <i class="bi bi-check2-circle me-1"></i> حفظ التعديلات
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. نافذة رفع ملف الحل النهائي -->
+    <div class="modal fade" id="uploadSolutionModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+          <div class="modal-header bg-success text-white border-0">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> رفع الحل النهائي
+              للطلب
+              <span
+                id="solOrderId"
+                class="badge bg-light text-dark ms-1"
+              ></span>
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="mb-3">
+              <label for="solFileNameInput" class="form-label small fw-bold"
+                >اسم ملف الحل (يظهر للطالب)</label
+              >
+              <input
+                type="text"
+                id="solFileNameInput"
+                class="form-control"
+                placeholder="مثال: BWP401_Final_Solution.pdf"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="solLinkInput" class="form-label small fw-bold"
+                >رابط التحميل (Google Drive / MediaFire / Telegram) —
+                <span class="text-success"
+                  >مُوصى به للملفات الكبيرة</span
+                ></label
+              >
+              <input
+                type="url"
+                id="solLinkInput"
+                class="form-control"
+                dir="ltr"
+                placeholder="https://drive.google.com/..."
+              />
+            </div>
+
+            <div class="text-center text-muted small my-2">
+              — أو ارفع ملفاً صغيراً مباشرة (أقل من 1.5 ميغابايت) —
+            </div>
+
+            <div class="mb-3">
+              <input
+                type="file"
+                id="solFileInput"
+                class="form-control form-control-sm"
+              />
+            </div>
+
+            <div class="form-check">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="solMarkDoneCheck"
+                checked
+              />
+              <label
+                class="form-check-label small fw-semibold"
+                for="solMarkDoneCheck"
+              >
+                تحويل حالة الطلب تلقائياً إلى
+                <strong>"جاهز للاستلام"</strong> وتفعيل زر التحميل للطالب
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer border-0 bg-light">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              data-bs-dismiss="modal"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              id="saveSolutionBtn"
+              class="btn btn-success btn-sm px-4 fw-bold"
+            >
+              <i class="bi bi-check-lg me-1"></i> حفظ ورفع الحل
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. نافذة تكبير صورة إشعار الدفع -->
+    <div class="modal fade" id="imageZoomModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark border-0 rounded-4 overflow-hidden">
+          <div class="modal-header border-0 py-2">
+            <span class="text-white small fw-bold">معاينة إشعار الدفع</span>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body text-center p-2">
+            <img
+              id="zoomedImageEl"
+              src=""
+              alt="إشعار الدفع مكبر"
+              class="img-fluid rounded-3"
+              style="max-height: 80vh"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- مكتبة تصدير ملفات Excel الحقيقية (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- ملفات المنصة -->
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/admin.js"></script>
+  </body>
+</html>

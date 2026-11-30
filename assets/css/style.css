@@ -1,0 +1,407 @@
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --primary-color: #0f2942;
+  --secondary-color: #1e56a0;
+  --accent-color: #f59e0b;
+  --accent-hover: #d97706;
+  --whatsapp-green: #25d366;
+  --whatsapp-dark: #128c7e;
+  --light-bg: #f8fafc;
+  --text-dark: #1e293b;
+  --text-muted: #64748b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: "Cairo", sans-serif;
+  background-color: var(--light-bg);
+  color: var(--text-dark);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================================================
+   الهيدر (Navbar)
+   ========================================================= */
+.navbar-custom {
+  background-color: var(--primary-color);
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.12);
+}
+
+.navbar-brand {
+  white-space: nowrap;
+}
+
+.navbar-brand span {
+  color: var(--accent-color);
+}
+
+.navbar-custom .nav-link {
+  white-space: nowrap;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+/* =========================================================
+   القسم الترحيبي (Hero Section)
+   ========================================================= */
+.hero-section {
+  background: linear-gradient(
+    135deg,
+    var(--primary-color) 0%,
+    var(--secondary-color) 100%
+  );
+  color: #ffffff;
+  padding: 85px 0;
+  position: relative;
+}
+
+.btn-accent {
+  background-color: var(--accent-color);
+  color: #fff;
+  font-weight: 700;
+  border: none;
+  transition: all 0.25s ease;
+}
+
+.btn-accent:hover {
+  background-color: var(--accent-hover);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   بطاقات الخدمات (Services Cards)
+   ========================================================= */
+.service-card {
+  border: none;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  height: 100%;
+}
+
+.service-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 25px rgba(30, 86, 160, 0.14);
+}
+
+.icon-box {
+  width: 62px;
+  height: 62px;
+  border-radius: 14px;
+  background-color: rgba(30, 86, 160, 0.1);
+  color: var(--secondary-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  margin-bottom: 1.15rem;
+}
+
+/* =========================================================
+   قسم كيف تطلب خدمتك (4 خطوات)
+   ========================================================= */
+.step-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 26px 18px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+  height: 100%;
+  position: relative;
+  border-top: 4px solid var(--secondary-color);
+  transition: transform 0.3s ease;
+}
+
+.step-card:hover {
+  transform: translateY(-5px);
+}
+
+.step-number {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(
+    135deg,
+    var(--primary-color),
+    var(--secondary-color)
+  );
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  box-shadow: 0 4px 12px rgba(30, 86, 160, 0.25);
+}
+
+/* =========================================================
+   قسم العروض وقناة الواتساب
+   ========================================================= */
+.offer-banner {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-right: 6px solid var(--accent-color);
+  border-radius: 16px;
+  color: #ffffff;
+}
+
+.whatsapp-channel-card {
+  background: linear-gradient(135deg, #075e54 0%, #128c7e 100%);
+  border-radius: 18px;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-whatsapp-light {
+  background-color: #ffffff;
+  color: #075e54;
+  font-weight: 700;
+  border: none;
+  transition: all 0.25s ease;
+}
+
+.btn-whatsapp-light:hover {
+  background-color: #dcf8c6;
+  color: #075e54;
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   الأسئلة الشائعة (FAQ)
+   ========================================================= */
+.faq-accordion .accordion-item {
+  border: none;
+  border-radius: 12px !important;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+.faq-accordion .accordion-button {
+  font-weight: 700;
+  color: var(--primary-color);
+  background-color: #ffffff;
+  padding: 16px 18px;
+  line-height: 1.5;
+}
+
+.faq-accordion .accordion-button:not(.collapsed) {
+  background-color: rgba(30, 86, 160, 0.06);
+  color: var(--secondary-color);
+  box-shadow: none;
+}
+
+.faq-accordion .accordion-button:focus {
+  box-shadow: none;
+}
+
+/* =========================================================
+   زر الواتساب العائم
+   ========================================================= */
+.floating-whatsapp {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 1050;
+  background-color: var(--whatsapp-green);
+  color: #ffffff;
+  height: 54px;
+  padding: 0 20px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.45);
+  transition: all 0.3s ease;
+}
+
+.floating-whatsapp:hover {
+  background-color: var(--whatsapp-dark);
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.floating-whatsapp i {
+  font-size: 1.45rem;
+}
+
+/* =========================================================
+   الفوتر وشارات الحالة والإشعارات
+   ========================================================= */
+.footer-custom {
+  background-color: var(--primary-color);
+  color: #cbd5e1;
+}
+
+.footer-custom a {
+  color: #cbd5e1;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer-custom a:hover {
+  color: var(--accent-color);
+}
+
+.badge-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.badge-paid {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+.badge-progress {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+.badge-done {
+  background-color: #dcfce7;
+  color: #166534;
+}
+.badge-cancelled {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.toast-container-svu {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 2000;
+}
+
+/* =========================================================
+   قواعد التجاوب (لابتوب + آيباد + هاتف)
+   ========================================================= */
+
+/* 1. اللابتوب والشاشات الكبيرة (>= 992px): تثبيت الهيدر على سطر واحد */
+@media (min-width: 992px) {
+  #navAuthArea {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+  }
+
+  #navAuthArea .btn {
+    white-space: nowrap;
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+    font-size: 0.88rem;
+  }
+
+  .navbar-custom .navbar-nav {
+    gap: 0.25rem !important;
+  }
+}
+
+/* 2. الآيباد والتابلت (< 992px): ترتيب القائمة المنسدلة وإلغاء التثبيت العائم للسايدبار */
+@media (max-width: 991.98px) {
+  .navbar-custom .navbar-collapse {
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    margin-top: 10px;
+  }
+
+  #navAuthArea {
+    margin-top: 12px;
+    padding-bottom: 6px;
+    width: 100%;
+  }
+
+  #navAuthArea > .btn,
+  #navAuthArea > .dropdown {
+    flex: 1 1 auto;
+  }
+
+  #navAuthArea > .dropdown > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hero-section {
+    padding: 60px 0;
+  }
+
+  /* منع تداخل حاسبة السعر مع النموذج على الآيباد والهاتف */
+  main .sticky-top {
+    position: static !important;
+  }
+}
+
+/* 3. الهواتف الذكية (< 576px) */
+@media (max-width: 575.98px) {
+  .hero-section {
+    padding: 46px 0;
+  }
+
+  .hero-section .display-5 {
+    font-size: 1.7rem;
+    line-height: 1.45 !important;
+  }
+
+  .hero-section .lead {
+    font-size: 0.98rem;
+  }
+
+  .hero-section .btn-lg {
+    width: 100%;
+    font-size: 1rem;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+  }
+
+  .offer-banner h3,
+  .whatsapp-channel-card h3 {
+    font-size: 1.25rem;
+  }
+
+  .offer-banner .btn-lg,
+  .whatsapp-channel-card .btn-lg {
+    width: 100%;
+    font-size: 1rem;
+  }
+
+  /* منع تكبير المتصفح التلقائي عند الكتابة في الحقول على iPhone/iPad */
+  input.form-control,
+  select.form-select,
+  textarea.form-control {
+    font-size: 16px !important;
+  }
+
+  /* زر واتساب دائري أنيق على الهاتف */
+  .floating-whatsapp {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    bottom: 16px;
+    left: 16px;
+  }
+
+  /* إشعارات متمركزة بعرض مناسب للهاتف */
+  .toast-container-svu {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .toast-container-svu > div {
+    min-width: unset !important;
+    max-width: 100% !important;
+    width: 100%;
+  }
+}
