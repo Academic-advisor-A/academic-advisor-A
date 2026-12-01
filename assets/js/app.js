@@ -2,7 +2,12 @@
    منصة المرشد الأكاديمي (SVU) - منطق واجهة الطلاب (app.js)
    ========================================================= */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  // انتظار جاهزية الاتصال بقاعدة بيانات Firebase قبل تشغيل الصفحة
+  if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
+    await SVU_CLOUD.ready;
+  }
+
   // 1. تحديث أزرار الحساب في الهيدر بكل الصفحات
   renderNavbarAuth();
 
@@ -19,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ---------------------------------------------------------
-   0. تحديث شريط التنقل (زر تسجيل الدخول / قائمة اسم الطالب)
+0. تحديث شريط التنقل (زر تسجيل الدخول / قائمة اسم الطالب)
    --------------------------------------------------------- */
 function renderNavbarAuth() {
   const navArea = document.getElementById("navAuthArea");
@@ -86,7 +91,7 @@ function renderNavbarAuth() {
 }
 
 /* ---------------------------------------------------------
-   1. منطق صفحة تسجيل الدخول وحساب جديد (auth.html)
+1. منطق صفحة تسجيل الدخول وحساب جديد (auth.html)
    --------------------------------------------------------- */
 function initAuthPage() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -141,7 +146,7 @@ function initAuthPage() {
     });
   });
 
-  // أزرار التعبئة السريعة للحسابات التجريبية
+  // أزرار التعبئة السريعة إن كانت ما زالت موجودة في HTML
   document.querySelectorAll(".fill-demo-login").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById("loginIdentifier").value = btn.dataset.id;
@@ -175,11 +180,11 @@ function initAuthPage() {
     }, 600);
   });
 
-  // معالجة إنشاء حساب جديد
+  // معالجة إنشاء حساب جديد (مع انتظار الحفظ في Firestore)
   const registerForm = document.getElementById("studentRegisterForm");
   const registerErrorBox = document.getElementById("registerErrorBox");
 
-  registerForm.addEventListener("submit", (e) => {
+  registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     registerErrorBox.classList.add("d-none");
 
@@ -193,34 +198,49 @@ function initAuthPage() {
       return;
     }
 
-    const res = SVU_AUTH.register({
-      fullName: document.getElementById("regFullName").value,
-      studentId: document.getElementById("regStudentId").value,
-      phone: document.getElementById("regPhone").value,
-      program: document.getElementById("regProgram").value,
-      password,
-    });
-
-    if (!res.ok) {
-      registerErrorBox.textContent = res.error;
-      registerErrorBox.classList.remove("d-none");
-      playNotificationSound("error");
-      return;
+    const submitBtn = registerForm.querySelector('button[type="submit"]');
+    const originalHtml = submitBtn ? submitBtn.innerHTML : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span> جاري إنشاء الحساب...';
     }
 
-    playNotificationSound("success");
-    showToast(
-      `تم إنشاء حسابك بنجاح، أهلاً بك ${res.student.fullName}!`,
-      "success",
-    );
-    setTimeout(() => {
-      window.location.href = redirectTarget;
-    }, 700);
+    try {
+      const res = await SVU_AUTH.register({
+        fullName: document.getElementById("regFullName").value,
+        studentId: document.getElementById("regStudentId").value,
+        phone: document.getElementById("regPhone").value,
+        program: document.getElementById("regProgram").value,
+        password,
+      });
+
+      if (!res.ok) {
+        registerErrorBox.textContent = res.error;
+        registerErrorBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return;
+      }
+
+      playNotificationSound("success");
+      showToast(
+        `تم إنشاء حسابك بنجاح، أهلاً بك ${res.student.fullName}!`,
+        "success",
+      );
+      setTimeout(() => {
+        window.location.href = redirectTarget;
+      }, 700);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+      }
+    }
   });
 }
 
 /* ---------------------------------------------------------
-   2. منطق صفحة تقديم الطلب وحاسبة السعر (order-request.html)
+2. منطق صفحة تقديم الطلب وحاسبة السعر (order-request.html)
    --------------------------------------------------------- */
 function initOrderRequestPage() {
   const authGuard = document.getElementById("orderAuthGuard");
@@ -404,6 +424,7 @@ function initOrderRequestPage() {
   };
 
   paymentMethodSelect.addEventListener("change", renderPaymentDetails);
+  window.addEventListener("svu:settings-updated", renderPaymentDetails);
 
   // زر نسخ رمز شام كاش
   const copyChamBtn = document.getElementById("copyChamCodeBtn");
@@ -450,11 +471,10 @@ function initOrderRequestPage() {
 
   updateCalculator();
 
-  // 8. إرسال الطلب وربطه بحساب الطالب
-  form.addEventListener("submit", (e) => {
+  // 8. إرسال الطلب وربطه بحساب الطالب (مع انتظار الحفظ في Firestore)
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    // التحقق من الموافقة على سياسة الدفع وعدم الاسترداد بعد بدء العمل
     const policyCheck = document.getElementById("policyAgreeCheck");
     if (policyCheck && !policyCheck.checked) {
       showToast(
@@ -466,79 +486,101 @@ function initOrderRequestPage() {
       return;
     }
 
-    const priceResult = updateCalculator();
-    const taskFileEl = document.getElementById("taskFile");
-    const taskFileName = taskFileEl.files[0]
-      ? taskFileEl.files[0].name
-      : "لم يُرفق ملف (سيُرسل عبر واتساب)";
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span> جاري تثبيت الطلب...';
+    }
 
-    const orderPayload = {
-      studentAccountId: currentStudent.id,
-      studentName: currentStudent.fullName,
-      studentId: currentStudent.studentId,
-      phone: document.getElementById("studentPhone").value.trim(),
-      program: programSelect.value,
-      service: serviceSelect.value,
-      courseCode: document.getElementById("courseCode").value.trim(),
-      details: document.getElementById("orderDetails").value.trim(),
-      deadline: deadlineInput.value,
-      paymentMethod: paymentMethodSelect.value,
-      paymentRef: document.getElementById("paymentRef").value.trim(),
-      receiptImage: uploadedReceiptBase64,
-      taskFileName: taskFileName,
-      price: priceResult.finalPrice,
-      policyAgreed: true,
-    };
+    try {
+      const priceResult = updateCalculator();
+      const taskFileEl = document.getElementById("taskFile");
+      const taskFileName = taskFileEl.files[0]
+        ? taskFileEl.files[0].name
+        : "لم يُرفق ملف (سيُرسل عبر واتساب)";
 
-    const createdOrder = SVU_DB.createOrder(orderPayload);
+      const orderPayload = {
+        studentAccountId: currentStudent.id,
+        studentName: currentStudent.fullName,
+        studentId: currentStudent.studentId,
+        phone: document.getElementById("studentPhone").value.trim(),
+        program: programSelect.value,
+        service: serviceSelect.value,
+        courseCode: document.getElementById("courseCode").value.trim(),
+        details: document.getElementById("orderDetails").value.trim(),
+        deadline: deadlineInput.value,
+        paymentMethod: paymentMethodSelect.value,
+        paymentRef: document.getElementById("paymentRef").value.trim(),
+        receiptImage: uploadedReceiptBase64,
+        taskFileName: taskFileName,
+        price: priceResult.finalPrice,
+        policyAgreed: true,
+      };
 
-    playNotificationSound("success");
-    showToast(`تم تسجيل طلبك بنجاح برقم ${createdOrder.id}`, "success");
+      const createdOrder = await SVU_DB.createOrder(orderPayload);
 
-    const progName =
-      SVU_PROGRAMS[createdOrder.program]?.name || createdOrder.program;
-    const srvName =
-      SVU_SERVICES[createdOrder.service]?.name || createdOrder.service;
-    const payName =
-      SVU_PAYMENT_METHODS[createdOrder.paymentMethod]?.name ||
-      createdOrder.paymentMethod;
+      playNotificationSound("success");
+      showToast(`تم تسجيل طلبك بنجاح برقم ${createdOrder.id}`, "success");
 
-    const waMessage = [
-      `مرحباً منصة المرشد الأكاديمي A+، أرغب بتأكيد طلبي الجديد:`,
-      `• رقم الطلب: ${createdOrder.id}`,
-      `• اسم الطالب: ${createdOrder.studentName} (${createdOrder.studentId})`,
-      `• الفرع: ${progName}`,
-      `• الخدمة: ${srvName}`,
-      `• المادة: ${createdOrder.courseCode}`,
-      `• تاريخ التسليم المطلوب: ${createdOrder.deadline}`,
-      `• التكلفة التقديرية: ${formatPrice(createdOrder.price)}`,
-      `• طريقة الدفع: ${payName}`,
-      `• رقم الإشعار: ${createdOrder.paymentRef}`,
-    ].join("\n");
+      const progName =
+        SVU_PROGRAMS[createdOrder.program]?.name || createdOrder.program;
+      const srvName =
+        SVU_SERVICES[createdOrder.service]?.name || createdOrder.service;
+      const payName =
+        SVU_PAYMENT_METHODS[createdOrder.paymentMethod]?.name ||
+        createdOrder.paymentMethod;
 
-    const waLink = `https://wa.me/${SVU_CONFIG.whatsappNumber}?text=${encodeURIComponent(waMessage)}`;
+      const waMessage = [
+        `مرحباً منصة المرشد الأكاديمي A+، أرغب بتأكيد طلبي الجديد:`,
+        `• رقم الطلب: ${createdOrder.id}`,
+        `• اسم الطالب: ${createdOrder.studentName} (${createdOrder.studentId})`,
+        `• الفرع: ${progName}`,
+        `• الخدمة: ${srvName}`,
+        `• المادة: ${createdOrder.courseCode}`,
+        `• تاريخ التسليم المطلوب: ${createdOrder.deadline}`,
+        `• التكلفة التقديرية: ${formatPrice(createdOrder.price)}`,
+        `• طريقة الدفع: ${payName}`,
+        `• رقم الإشعار: ${createdOrder.paymentRef}`,
+      ].join("\n");
 
-    document.getElementById("modalOrderId").textContent = createdOrder.id;
-    document.getElementById("modalWhatsappConfirmBtn").href = waLink;
-    document.getElementById("modalTrackBtn").href = `student-dashboard.html`;
+      const waLink = `https://wa.me/${SVU_CONFIG.whatsappNumber}?text=${encodeURIComponent(waMessage)}`;
 
-    const successModal = new bootstrap.Modal(
-      document.getElementById("orderSuccessModal"),
-    );
-    successModal.show();
+      document.getElementById("modalOrderId").textContent = createdOrder.id;
+      document.getElementById("modalWhatsappConfirmBtn").href = waLink;
+      document.getElementById("modalTrackBtn").href = `student-dashboard.html`;
 
-    form.reset();
-    fillStudentInfo();
-    uploadedReceiptBase64 = "";
-    receiptPreviewWrapper.classList.add("d-none");
-    chamCashCard.classList.add("d-none");
-    paymentHintBox.classList.add("d-none");
-    updateCalculator();
+      const successModal = new bootstrap.Modal(
+        document.getElementById("orderSuccessModal"),
+      );
+      successModal.show();
+
+      form.reset();
+      fillStudentInfo();
+      uploadedReceiptBase64 = "";
+      receiptPreviewWrapper.classList.add("d-none");
+      chamCashCard.classList.add("d-none");
+      paymentHintBox.classList.add("d-none");
+      updateCalculator();
+    } catch (err) {
+      console.error("Create order failed:", err);
+      playNotificationSound("error");
+      showToast(
+        "تعذر إرسال الطلب إلى قاعدة البيانات، يرجى التحقق من الإنترنت والمحاولة مجدداً.",
+        "danger",
+      );
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+    }
   });
 }
 
 /* ---------------------------------------------------------
-   3. منطق لوحة متابعة طلبات الطالب (student-dashboard.html)
+3. منطق لوحة متابعة طلبات الطالب (student-dashboard.html)
    --------------------------------------------------------- */
 function initStudentDashboardPage() {
   const authGuard = document.getElementById("dashboardAuthGuard");
@@ -683,12 +725,22 @@ function initStudentDashboardPage() {
   filterInput.addEventListener("input", renderMyOrders);
   renderMyOrders();
 
-  // استماع لحظي لتحديثات الأدمن من تبويب آخر + صوت التنبيه
-  window.addEventListener("storage", (e) => {
-    if (e.key === SVU_DB.ORDERS_KEY) {
-      renderMyOrders();
+  // استماع لحظي من Firebase لتحديثات الأدمن + صوت التنبيه
+  window.addEventListener("svu:orders-updated", (e) => {
+    renderMyOrders();
+    if (!e.detail?.isLocal) {
       playNotificationSound("status");
       showToast("تم تحديث حالة أحد طلباتك للتو من قبل المشرف!", "info");
+    }
+  });
+
+  // في حال تم تجميد الحساب من قبل الأدمن أثناء فتح الصفحة
+  window.addEventListener("svu:students-updated", () => {
+    if (!SVU_AUTH.getCurrentStudent()) {
+      showToast("تم إيقاف الجلسة أو تجميد الحساب من قبل الإدارة.", "warning");
+      setTimeout(() => {
+        window.location.href = "auth.html";
+      }, 1000);
     }
   });
 }
@@ -715,7 +767,6 @@ function buildStudentOrderCard(order) {
     }
   }
 
-  // شريط المراحل أو رسالة الإلغاء
   let progressSectionHtml = "";
   if (isCancelled) {
     progressSectionHtml = `
@@ -779,7 +830,6 @@ function buildStudentOrderCard(order) {
       : `مرحباً المرشد الأكاديمي A+، أستفسر عن حالة طلبي رقم ${order.id} لمادة ${order.courseCode}.`,
   );
 
-  // أزرار التحكم للطالب حسب الحالة
   let actionButtonsHtml = "";
   if (isReady) {
     actionButtonsHtml = `
@@ -806,7 +856,6 @@ function buildStudentOrderCard(order) {
       </div>
     `;
   } else {
-    // حالة قيد الإنجاز: لا يمكن الإلغاء أو الاسترداد
     actionButtonsHtml = `
       <div class="d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-light text-muted border px-3" disabled>

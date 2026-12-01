@@ -1,5 +1,5 @@
 /* =========================================================
-   منصة المرشد الأكاديمي (SVU) - ملف البيانات والإعدادات العامة
+   منصة المرشد الأكاديمي (SVU) - البيانات والربط مع Firebase Firestore
    ========================================================= */
 
 const SVU_CONFIG = {
@@ -7,11 +7,20 @@ const SVU_CONFIG = {
   whatsappNumber: "963936460067",
   whatsappChannel: "https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04",
   currency: "ل.س",
-  // بيانات دخول لوحة الأدمن (يمكنك تغييرها متى شئت)
   adminCredentials: {
     username: "admin",
     password: "svu2026",
   },
+};
+
+// إعدادات مشروعك في Firebase
+const SVU_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC9UFqZbMDfloFNxr4vvMXntCmJku74J_Q",
+  authDomain: "svu-services-platform.firebaseapp.com",
+  projectId: "svu-services-platform",
+  storageBucket: "svu-services-platform.firebasestorage.app",
+  messagingSenderId: "74837643611",
+  appId: "1:74837643611:web:f17acbc30ac46c7788ca7e",
 };
 
 // 1. الفروع الدراسية في الجامعة الافتراضية
@@ -95,7 +104,7 @@ const SVU_PAYMENT_METHODS = {
   },
 };
 
-// 4. حالات الطلب الأربعة
+// 4. حالات الطلب
 const SVU_STATUSES = {
   pending: {
     label: "قيد المراجعة",
@@ -130,11 +139,197 @@ const SVU_STATUSES = {
 };
 
 /* =========================================================
+   محرك الاتصال السحابي والمزامنة اللحظية (SVU_CLOUD)
+   ========================================================= */
+let svuFirestore = null;
+let _studentsCache = [];
+let _ordersCache = [];
+let _paymentSettingsCache = null;
+
+// لمنع تكرار صوت التنبيه عند التعديلات التي يجريها نفس الجهاز
+let _lastLocalOrdersWrite = 0;
+let _lastLocalStudentsWrite = 0;
+
+function _showCloudSplash() {
+  const needsSplash = Boolean(
+    document.getElementById("studentLoginForm") ||
+    document.getElementById("orderRequestForm") ||
+    document.getElementById("dashboardMainContent") ||
+    document.getElementById("adminLockScreen"),
+  );
+  if (!needsSplash || document.getElementById("svuCloudSplash")) return;
+
+  const splash = document.createElement("div");
+  splash.id = "svuCloudSplash";
+  splash.style.cssText =
+    "position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#0b2239 0%,#124e66 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;transition:opacity 0.35s ease;";
+  splash.innerHTML = `
+    <div style="font-size:1.7rem;font-weight:800;margin-bottom:14px;letter-spacing:0.5px;">
+      ${SVU_CONFIG.brandName}
+    </div>
+    <div class="spinner-border text-light mb-3" role="status" style="width:2.5rem;height:2.5rem;"></div>
+    <div style="font-size:0.95rem;opacity:0.9;">جاري تهيئة النظام والاتصال بقاعدة البيانات...</div>
+  `;
+  document.body.appendChild(splash);
+}
+
+function _hideCloudSplash() {
+  const splash = document.getElementById("svuCloudSplash");
+  if (!splash) return;
+  splash.style.opacity = "0";
+  setTimeout(() => splash.remove(), 350);
+}
+
+const SVU_CLOUD = {
+  isReady: false,
+  hasError: false,
+  ready: null,
+
+  init() {
+    _showCloudSplash();
+
+    if (typeof firebase === "undefined") {
+      this.isReady = true;
+      this.hasError = true;
+      _hideCloudSplash();
+      console.error("مكتبات Firebase غير محمّلة في صفحة HTML.");
+      return Promise.resolve();
+    }
+
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(SVU_FIREBASE_CONFIG);
+      }
+      svuFirestore = firebase.firestore();
+    } catch (err) {
+      this.isReady = true;
+      this.hasError = true;
+      _hideCloudSplash();
+      console.error("خطأ في تهيئة Firebase:", err);
+      return Promise.resolve();
+    }
+
+    let studentsLoaded = false;
+    let ordersLoaded = false;
+    let settingsLoaded = false;
+    let resolved = false;
+
+    return new Promise((resolve) => {
+      const finishInit = () => {
+        if (resolved) return;
+        resolved = true;
+        this.isReady = true;
+        _hideCloudSplash();
+        resolve();
+      };
+
+      const checkAllLoaded = () => {
+        if (studentsLoaded && ordersLoaded && settingsLoaded) {
+          finishInit();
+        }
+      };
+
+      // مهلة أمان (8 ثوانٍ) حتى لا تعلق الصفحة إذا كان الإنترنت مقطوعاً
+      setTimeout(() => {
+        if (!resolved) {
+          this.hasError = true;
+          finishInit();
+          showToast(
+            "الاتصال بقاعدة البيانات بطيء أو غير متوفر حالياً، تحقق من الإنترنت.",
+            "warning",
+          );
+        }
+      }, 8000);
+
+      // 1. الاستماع اللحظي لجدول الطلاب
+      svuFirestore.collection("students").onSnapshot(
+        (snap) => {
+          const list = [];
+          snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+          list.sort(
+            (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+          );
+          _studentsCache = list;
+
+          const wasLoaded = studentsLoaded;
+          studentsLoaded = true;
+          checkAllLoaded();
+
+          if (wasLoaded) {
+            const isLocal = Date.now() - _lastLocalStudentsWrite < 2500;
+            window.dispatchEvent(
+              new CustomEvent("svu:students-updated", {
+                detail: { isLocal },
+              }),
+            );
+          }
+        },
+        (err) => {
+          console.error("Firestore students error:", err);
+          studentsLoaded = true;
+          checkAllLoaded();
+        },
+      );
+
+      // 2. الاستماع اللحظي لجدول الطلبات
+      svuFirestore.collection("orders").onSnapshot(
+        (snap) => {
+          const list = [];
+          snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+          list.sort(
+            (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+          );
+          _ordersCache = list;
+
+          const wasLoaded = ordersLoaded;
+          ordersLoaded = true;
+          checkAllLoaded();
+
+          if (wasLoaded) {
+            const isLocal = Date.now() - _lastLocalOrdersWrite < 2500;
+            window.dispatchEvent(
+              new CustomEvent("svu:orders-updated", {
+                detail: { isLocal },
+              }),
+            );
+          }
+        },
+        (err) => {
+          console.error("Firestore orders error:", err);
+          ordersLoaded = true;
+          checkAllLoaded();
+        },
+      );
+
+      // 3. الاستماع اللحظي لإعدادات الدفع وشام كاش
+      svuFirestore
+        .collection("payment_settings")
+        .doc("main")
+        .onSnapshot(
+          (doc) => {
+            _paymentSettingsCache = doc.exists ? doc.data() : null;
+            const wasLoaded = settingsLoaded;
+            settingsLoaded = true;
+            checkAllLoaded();
+
+            if (wasLoaded) {
+              window.dispatchEvent(new CustomEvent("svu:settings-updated"));
+            }
+          },
+          (err) => {
+            console.error("Firestore settings error:", err);
+            settingsLoaded = true;
+            checkAllLoaded();
+          },
+        );
+    });
+  },
+};
+
+/* =========================================================
    إعدادات استلام الدفعات (باركود ورمز شام كاش + الهرم/الفؤاد)
    ========================================================= */
 const SVU_PAYMENT_SETTINGS = {
-  KEY: "svu_payment_settings_v1",
-
   getDefaults() {
     return {
       chamCashAccountName: "المرشد الأكاديمي A+",
@@ -148,73 +343,40 @@ const SVU_PAYMENT_SETTINGS = {
   },
 
   get() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.KEY));
-      return saved ? { ...this.getDefaults(), ...saved } : this.getDefaults();
-    } catch {
-      return this.getDefaults();
-    }
+    return _paymentSettingsCache
+      ? { ...this.getDefaults(), ..._paymentSettingsCache }
+      : this.getDefaults();
   },
 
-  save(settings) {
-    const merged = { ...this.get(), ...settings };
-    localStorage.setItem(this.KEY, JSON.stringify(merged));
+  async save(settings) {
+    const merged = {
+      ...this.get(),
+      ...settings,
+      updatedAt: new Date().toISOString(),
+    };
+    _paymentSettingsCache = merged;
+
+    if (svuFirestore) {
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("main")
+        .set(merged, { merge: true });
+    }
     return merged;
   },
 };
 
 /* =========================================================
-   نظام حسابات الطلاب (SVU_AUTH)
+   نظام حسابات الطلاب (SVU_AUTH) - مربوط بـ Firestore
    ========================================================= */
 const SVU_AUTH = {
-  USERS_KEY: "svu_students_accounts_v1",
   SESSION_KEY: "svu_current_student_id_v1",
-  INIT_KEY: "svu_students_initialized_v1",
-
-  initDemoStudents() {
-    if (localStorage.getItem(this.INIT_KEY)) return;
-
-    const demoStudents = [
-      {
-        id: "STU-1",
-        fullName: "أحمد العلي",
-        studentId: "184520",
-        phone: "0944112233",
-        program: "tic",
-        password: "123456",
-        status: "active",
-        createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-      },
-      {
-        id: "STU-2",
-        fullName: "سارة محمود",
-        studentId: "201944",
-        phone: "0933556677",
-        program: "educ",
-        password: "123456",
-        status: "active",
-        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-      },
-    ];
-
-    localStorage.setItem(this.USERS_KEY, JSON.stringify(demoStudents));
-    localStorage.setItem(this.INIT_KEY, "true");
-  },
 
   getStudents() {
-    this.initDemoStudents();
-    try {
-      return JSON.parse(localStorage.getItem(this.USERS_KEY)) || [];
-    } catch {
-      return [];
-    }
+    return _studentsCache;
   },
 
-  saveStudents(students) {
-    localStorage.setItem(this.USERS_KEY, JSON.stringify(students));
-  },
-
-  register({ fullName, studentId, phone, program, password }) {
+  async register({ fullName, studentId, phone, program, password }) {
     const students = this.getStudents();
     const cleanStudentId = String(studentId || "").trim();
     const cleanPhone = String(phone || "").trim();
@@ -231,7 +393,9 @@ const SVU_AUTH = {
     }
 
     const existsStudentId = students.some(
-      (s) => s.studentId.toLowerCase() === cleanStudentId.toLowerCase(),
+      (s) =>
+        String(s.studentId || "").toLowerCase() ===
+        cleanStudentId.toLowerCase(),
     );
     if (existsStudentId) {
       return {
@@ -246,7 +410,7 @@ const SVU_AUTH = {
     }
 
     const newStudent = {
-      id: `STU-${Date.now().toString().slice(-5)}`,
+      id: `STU-${Date.now().toString().slice(-6)}`,
       fullName: fullName.trim(),
       studentId: cleanStudentId,
       phone: cleanPhone,
@@ -256,11 +420,27 @@ const SVU_AUTH = {
       createdAt: new Date().toISOString(),
     };
 
-    students.unshift(newStudent);
-    this.saveStudents(students);
-    localStorage.setItem(this.SESSION_KEY, newStudent.id);
-
-    return { ok: true, student: newStudent };
+    try {
+      _lastLocalStudentsWrite = Date.now();
+      if (svuFirestore) {
+        await svuFirestore
+          .collection("students")
+          .doc(newStudent.id)
+          .set(newStudent);
+      }
+      _studentsCache = [
+        newStudent,
+        ..._studentsCache.filter((s) => s.id !== newStudent.id),
+      ];
+      localStorage.setItem(this.SESSION_KEY, newStudent.id);
+      return { ok: true, student: newStudent };
+    } catch (err) {
+      console.error("Register error:", err);
+      return {
+        ok: false,
+        error: "تعذر حفظ الحساب في قاعدة البيانات. تحقق من اتصالك بالإنترنت.",
+      };
+    }
   },
 
   login(identifier, password) {
@@ -271,8 +451,8 @@ const SVU_AUTH = {
 
     const found = students.find(
       (s) =>
-        s.studentId.toLowerCase() === cleanId ||
-        s.phone.toLowerCase() === cleanId,
+        String(s.studentId || "").toLowerCase() === cleanId ||
+        String(s.phone || "").toLowerCase() === cleanId,
     );
 
     if (!found || found.password !== password) {
@@ -304,28 +484,178 @@ const SVU_AUTH = {
 
     const student = this.getStudents().find((s) => s.id === sessionId) || null;
     if (!student || student.status === "suspended") {
-      this.logout();
+      if (SVU_CLOUD.isReady) this.logout();
       return null;
     }
     return student;
   },
 
   toggleStudentStatus(accountId) {
-    const students = this.getStudents();
-    const idx = students.findIndex((s) => s.id === accountId);
+    const idx = _studentsCache.findIndex((s) => s.id === accountId);
     if (idx === -1) return null;
 
-    students[idx].status =
-      students[idx].status === "active" ? "suspended" : "active";
-    this.saveStudents(students);
-    return students[idx];
+    const nextStatus =
+      _studentsCache[idx].status === "active" ? "suspended" : "active";
+    _studentsCache[idx] = { ..._studentsCache[idx], status: nextStatus };
+
+    _lastLocalStudentsWrite = Date.now();
+    if (svuFirestore) {
+      svuFirestore
+        .collection("students")
+        .doc(accountId)
+        .update({ status: nextStatus })
+        .catch((err) => {
+          console.error("Toggle student error:", err);
+          showToast("تعذر تحديث حالة الحساب على السيرفر.", "danger");
+        });
+    }
+    return _studentsCache[idx];
   },
 
   deleteStudent(accountId) {
-    const students = this.getStudents().filter((s) => s.id !== accountId);
-    this.saveStudents(students);
+    _studentsCache = _studentsCache.filter((s) => s.id !== accountId);
     if (localStorage.getItem(this.SESSION_KEY) === accountId) {
       this.logout();
+    }
+
+    _lastLocalStudentsWrite = Date.now();
+    if (svuFirestore) {
+      svuFirestore
+        .collection("students")
+        .doc(accountId)
+        .delete()
+        .catch((err) => {
+          console.error("Delete student error:", err);
+          showToast("تعذر حذف الحساب من السيرفر.", "danger");
+        });
+    }
+  },
+};
+
+/* =========================================================
+   إدارة الطلبات السحابية (SVU_DB) - مربوطة بـ Firestore
+   ========================================================= */
+const SVU_DB = {
+  getOrders() {
+    return _ordersCache;
+  },
+
+  async getNextOrderId() {
+    if (!svuFirestore) {
+      return `SVU-${Date.now().toString().slice(-4)}`;
+    }
+
+    const counterRef = svuFirestore
+      .collection("payment_settings")
+      .doc("counter");
+
+    try {
+      const nextNum = await svuFirestore.runTransaction(async (tx) => {
+        const doc = await tx.get(counterRef);
+        let current = 100;
+
+        if (doc.exists && typeof doc.data().lastOrderSeq === "number") {
+          current = doc.data().lastOrderSeq;
+        } else {
+          // في أول طلب، نفحص أعلى رقم موجود لتجنب أي تكرار
+          _ordersCache.forEach((o) => {
+            const num = parseInt(String(o.id || "").replace(/\D/g, ""), 10);
+            if (!isNaN(num) && num > current) current = num;
+          });
+        }
+
+        const next = current + 1;
+        tx.set(counterRef, { lastOrderSeq: next }, { merge: true });
+        return next;
+      });
+
+      return `SVU-${nextNum}`;
+    } catch (err) {
+      console.error("Order counter error:", err);
+      return `SVU-${Date.now().toString().slice(-5)}`;
+    }
+  },
+
+  async createOrder(orderData) {
+    const newId = await this.getNextOrderId();
+    const newOrder = {
+      id: newId,
+      ...orderData,
+      status: "pending",
+      solutionFileName: "",
+      solutionLink: "",
+      createdAt: new Date().toISOString(),
+    };
+
+    _lastLocalOrdersWrite = Date.now();
+    if (svuFirestore) {
+      await svuFirestore.collection("orders").doc(newOrder.id).set(newOrder);
+    }
+
+    _ordersCache = [
+      newOrder,
+      ..._ordersCache.filter((o) => o.id !== newOrder.id),
+    ];
+    return newOrder;
+  },
+
+  getOrdersByStudent(student) {
+    if (!student) return [];
+    return this.getOrders().filter(
+      (o) =>
+        o.studentAccountId === student.id ||
+        String(o.studentId || "")
+          .trim()
+          .toLowerCase() ===
+          String(student.studentId || "")
+            .trim()
+            .toLowerCase(),
+    );
+  },
+
+  getOrderById(orderId) {
+    const cleanId = String(orderId || "")
+      .trim()
+      .toUpperCase();
+    return this.getOrders().find((o) => o.id.toUpperCase() === cleanId) || null;
+  },
+
+  updateOrder(orderId, updates) {
+    const index = _ordersCache.findIndex((o) => o.id === orderId);
+    if (index !== -1) {
+      _ordersCache[index] = { ..._ordersCache[index], ...updates };
+    }
+
+    _lastLocalOrdersWrite = Date.now();
+    if (svuFirestore) {
+      svuFirestore
+        .collection("orders")
+        .doc(orderId)
+        .update(updates)
+        .catch((err) => {
+          console.error("Update order error:", err);
+          showToast(
+            "تعذر حفظ التعديل على السيرفر. تأكد من حجم الملف والإنترنت.",
+            "danger",
+          );
+        });
+    }
+    return index !== -1 ? _ordersCache[index] : null;
+  },
+
+  deleteOrder(orderId) {
+    _ordersCache = _ordersCache.filter((o) => o.id !== orderId);
+
+    _lastLocalOrdersWrite = Date.now();
+    if (svuFirestore) {
+      svuFirestore
+        .collection("orders")
+        .doc(orderId)
+        .delete()
+        .catch((err) => {
+          console.error("Delete order error:", err);
+          showToast("تعذر حذف الطلب من السيرفر.", "danger");
+        });
     }
   },
 };
@@ -406,144 +736,6 @@ function formatArabicDate(dateStr) {
     return dateStr;
   }
 }
-
-/* =========================================================
-   إدارة التخزين المحلي للطلبات (SVU_DB)
-   ========================================================= */
-const SVU_DB = {
-  ORDERS_KEY: "svu_platform_orders_v1",
-  SEQ_KEY: "svu_platform_seq_v1",
-  INIT_KEY: "svu_platform_initialized_v1",
-
-  initDemoData() {
-    if (localStorage.getItem(this.INIT_KEY)) return;
-
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 2);
-    const nextWeek = new Date();
-    nextWeek.setDate(nextWeek.getDate() + 7);
-
-    const demoOrders = [
-      {
-        id: "SVU-101",
-        studentAccountId: "STU-1",
-        studentName: "أحمد العلي",
-        studentId: "184520",
-        phone: "0944112233",
-        program: "tic",
-        service: "assignment",
-        courseCode: "BWP401",
-        details: "وظيفة برمجة الويب المطلوبة مع ملف التوثيق الكامل.",
-        deadline: tomorrow.toISOString().split("T")[0],
-        paymentMethod: "chamcash",
-        paymentRef: "CH-889412",
-        receiptImage: "",
-        taskFileName: "BWP401_Task.pdf",
-        solutionFileName: "",
-        solutionLink: "",
-        price: 185000,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-      },
-      {
-        id: "SVU-102",
-        studentAccountId: "STU-2",
-        studentName: "سارة محمود",
-        studentId: "201944",
-        phone: "0933556677",
-        program: "educ",
-        service: "project",
-        courseCode: "EDU302",
-        details: "حلقة بحث حول طرائق التدريس الحديثة مع عرض PowerPoint.",
-        deadline: nextWeek.toISOString().split("T")[0],
-        paymentMethod: "haram",
-        paymentRef: "HR-55102",
-        receiptImage: "",
-        taskFileName: "Research_Guidelines.docx",
-        solutionFileName: "EDU302_Final_Solution.pdf",
-        solutionLink: "#",
-        price: 575000,
-        status: "done",
-        createdAt: new Date().toISOString(),
-      },
-    ];
-
-    localStorage.setItem(this.ORDERS_KEY, JSON.stringify(demoOrders));
-    localStorage.setItem(this.SEQ_KEY, "102");
-    localStorage.setItem(this.INIT_KEY, "true");
-  },
-
-  getOrders() {
-    this.initDemoData();
-    try {
-      return JSON.parse(localStorage.getItem(this.ORDERS_KEY)) || [];
-    } catch {
-      return [];
-    }
-  },
-
-  saveOrders(orders) {
-    localStorage.setItem(this.ORDERS_KEY, JSON.stringify(orders));
-  },
-
-  getNextOrderId() {
-    this.initDemoData();
-    const current = parseInt(localStorage.getItem(this.SEQ_KEY) || "100", 10);
-    const next = current + 1;
-    localStorage.setItem(this.SEQ_KEY, String(next));
-    return `SVU-${next}`;
-  },
-
-  createOrder(orderData) {
-    const orders = this.getOrders();
-    const newOrder = {
-      id: this.getNextOrderId(),
-      ...orderData,
-      status: "pending",
-      solutionFileName: "",
-      solutionLink: "",
-      createdAt: new Date().toISOString(),
-    };
-    orders.unshift(newOrder);
-    this.saveOrders(orders);
-    return newOrder;
-  },
-
-  getOrdersByStudent(student) {
-    if (!student) return [];
-    return this.getOrders().filter(
-      (o) =>
-        o.studentAccountId === student.id ||
-        String(o.studentId || "")
-          .trim()
-          .toLowerCase() ===
-          String(student.studentId || "")
-            .trim()
-            .toLowerCase(),
-    );
-  },
-
-  getOrderById(orderId) {
-    const cleanId = String(orderId || "")
-      .trim()
-      .toUpperCase();
-    return this.getOrders().find((o) => o.id.toUpperCase() === cleanId) || null;
-  },
-
-  updateOrder(orderId, updates) {
-    const orders = this.getOrders();
-    const index = orders.findIndex((o) => o.id === orderId);
-    if (index === -1) return null;
-    orders[index] = { ...orders[index], ...updates };
-    this.saveOrders(orders);
-    return orders[index];
-  },
-
-  deleteOrder(orderId) {
-    const orders = this.getOrders().filter((o) => o.id !== orderId);
-    this.saveOrders(orders);
-  },
-};
 
 /* =========================================================
    محرك الصوت (Web Audio API) - بدون ملفات خارجية
@@ -637,6 +829,5 @@ function showToast(message, type = "success") {
   }, 3800);
 }
 
-// تهيئة البيانات التجريبية عند تحميل أي صفحة
-SVU_AUTH.initDemoStudents();
-SVU_DB.initDemoData();
+// بدء الاتصال السحابي فور تحميل الملف
+SVU_CLOUD.ready = SVU_CLOUD.init();

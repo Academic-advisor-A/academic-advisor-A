@@ -6,13 +6,18 @@ const ADMIN_SESSION_KEY = "svu_admin_authenticated_v1";
 let currentDetailOrderId = null;
 let currentSolutionOrderId = null;
 let uploadedSolutionDataUrl = "";
-let pendingBarcodeDataUrl = null; // null يعني لم تتغير الصورة الحالية
+let pendingBarcodeDataUrl = null;
 
 let orderDetailsModal = null;
 let uploadSolutionModal = null;
 let imageZoomModal = null;
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  // انتظار جاهزية الاتصال بـ Firebase Firestore قبل تحميل اللوحة
+  if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
+    await SVU_CLOUD.ready;
+  }
+
   initAdminLockScreen();
   populateProgramFilters();
   initNavigationEvents();
@@ -20,14 +25,13 @@ document.addEventListener("DOMContentLoaded", () => {
   initPaymentSettingsForm();
   initLiveSyncListener();
 
-  // إذا كان المشرف مسجلاً دخوله في الجلسة الحالية، افتح اللوحة مباشرة
   if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "true") {
     unlockAdminDashboard(false);
   }
 });
 
 /* ---------------------------------------------------------
-   1. شاشة القفل والدخول والخروج
+1. شاشة القفل والدخول والخروج
    --------------------------------------------------------- */
 function initAdminLockScreen() {
   const loginForm = document.getElementById("adminLoginForm");
@@ -66,7 +70,6 @@ function initAdminLockScreen() {
     }
   });
 
-  // أزرار قفل اللوحة والخروج
   document.querySelectorAll(".admin-logout-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
@@ -90,14 +93,13 @@ function unlockAdminDashboard(showWelcomeToast = true) {
 }
 
 /* ---------------------------------------------------------
-   2. التنقل بين أقسام اللوحة + التحديث الشامل
+2. التنقل بين أقسام اللوحة + التحديث الشامل
    --------------------------------------------------------- */
 function initNavigationEvents() {
   document.querySelectorAll(".admin-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       switchAdminSection(btn.dataset.section);
 
-      // إغلاق قائمة الموبايل تلقائياً بعد الاختيار
       const offcanvasEl = document.getElementById("adminMobileSidebar");
       if (offcanvasEl) {
         const instance = bootstrap.Offcanvas.getInstance(offcanvasEl);
@@ -114,7 +116,6 @@ function initNavigationEvents() {
     });
   }
 
-  // أحداث فلاتر الطلبات والطلاب
   document
     .getElementById("ordersSearchInput")
     .addEventListener("input", renderOrdersTable);
@@ -183,7 +184,7 @@ function renderAllAdminViews() {
 }
 
 /* ---------------------------------------------------------
-   3. القسم الأول: الإحصائيات العامة وأقرب المواعيد
+3. القسم الأول: الإحصائيات العامة وأقرب المواعيد
    --------------------------------------------------------- */
 function renderOverviewSection() {
   const orders = SVU_DB.getOrders();
@@ -200,7 +201,6 @@ function renderOverviewSection() {
   const doneCount = orders.filter((o) => o.status === "done").length;
   const cancelledCount = orders.filter((o) => o.status === "cancelled").length;
 
-  // الإيرادات المؤكدة (بعد تأكيد الدفع أو الإنجاز أو الإتمام)
   const confirmedRevenue = orders
     .filter(
       (o) =>
@@ -217,13 +217,11 @@ function renderOverviewSection() {
   document.getElementById("kpiRevenue").textContent =
     formatPrice(confirmedRevenue);
 
-  // تحديث شارة التنبيه الحمراء على تبويب مراجعة الدفع
   document.querySelectorAll(".pending-payments-badge").forEach((badge) => {
     badge.textContent = pendingCount;
     badge.classList.toggle("d-none", pendingCount === 0);
   });
 
-  // أقرب 5 مواعيد تسليم للطلبات النشطة فقط
   const urgentBody = document.getElementById("urgentDeadlinesBody");
   const activeOrders = orders
     .filter((o) => o.status !== "done" && o.status !== "cancelled")
@@ -264,7 +262,7 @@ function renderOverviewSection() {
 }
 
 /* ---------------------------------------------------------
-   4. القسم الثاني: جدول إدارة الطلبات الواردة (مرتب حسب العاجل)
+4. القسم الثاني: جدول إدارة الطلبات الواردة (مرتب حسب العاجل)
    --------------------------------------------------------- */
 function renderOrdersTable() {
   const allOrders = SVU_DB.getOrders();
@@ -293,7 +291,6 @@ function renderOrdersTable() {
     return matchStatus && matchProg && matchQuery;
   });
 
-  // الترتيب التلقائي: الطلبات النشطة أولاً حسب الأقرب موعداً للتسليم، ثم المكتملة، ثم الملغية
   const priorityWeight = (status) => {
     if (status === "done") return 2;
     if (status === "cancelled") return 3;
@@ -394,7 +391,7 @@ function adminDeleteOrder(orderId) {
 }
 
 /* ---------------------------------------------------------
-   5. القسم الثالث: مراجعة إشعارات الدفع والتسعير
+5. القسم الثالث: مراجعة إشعارات الدفع والتسعير
    --------------------------------------------------------- */
 function renderPaymentsSection() {
   const allOrders = SVU_DB.getOrders();
@@ -469,7 +466,6 @@ function renderPaymentsSection() {
       .join("");
   }
 
-  // الطلبات الملغية (لمراجعة الحوالات إن كان الطالب قد حول قبل بدء العمل)
   const cancelledOrders = allOrders.filter((o) => o.status === "cancelled");
   const cancelledSection = document.getElementById("cancelledPaymentsSection");
   const cancelledContainer = document.getElementById(
@@ -532,7 +528,7 @@ function approveOrderPayment(orderId, nextStatus) {
 }
 
 /* ---------------------------------------------------------
-   6. القسم الرابع: إدارة حسابات الطلاب المسجلين
+6. القسم الرابع: إدارة حسابات الطلاب المسجلين
    --------------------------------------------------------- */
 function renderStudentsTable() {
   const allStudents = SVU_AUTH.getStudents();
@@ -653,7 +649,7 @@ function adminDeleteStudent(accountId, name) {
 }
 
 /* ---------------------------------------------------------
-   7. القسم الخامس: إعدادات الدفع وباركود شام كاش
+7. القسم الخامس: إعدادات الدفع وباركود شام كاش
    --------------------------------------------------------- */
 function initPaymentSettingsForm() {
   const form = document.getElementById("paymentSettingsForm");
@@ -664,7 +660,6 @@ function initPaymentSettingsForm() {
     const file = e.target.files[0];
     if (!file) return;
 
-    // جودة عالية (0.88) لضمان بقاء رمز الـ QR واضحاً وقابلاً للمسح
     compressImageToDataURL(file, 550, 0.88)
       .then((dataUrl) => {
         pendingBarcodeDataUrl = dataUrl;
@@ -688,31 +683,55 @@ function initPaymentSettingsForm() {
     );
   });
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const current = SVU_PAYMENT_SETTINGS.get();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalHtml = submitBtn ? submitBtn.innerHTML : "";
 
-    const updatedData = {
-      chamCashAccountName: document.getElementById("setChamName").value.trim(),
-      chamCashCode: document.getElementById("setChamCode").value.trim(),
-      chamCashNote: document.getElementById("setChamNote").value.trim(),
-      transferRecipientInfo: document
-        .getElementById("setTransferInfo")
-        .value.trim(),
-      chamCashBarcodeImage:
-        pendingBarcodeDataUrl !== null
-          ? pendingBarcodeDataUrl
-          : current.chamCashBarcodeImage,
-    };
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span> جاري الحفظ...';
+    }
 
-    SVU_PAYMENT_SETTINGS.save(updatedData);
-    pendingBarcodeDataUrl = null;
-    barcodeInput.value = "";
-    playNotificationSound("success");
-    showToast(
-      "تم حفظ إعدادات شام كاش والباركود وتحديثها للطلاب فوراً!",
-      "success",
-    );
+    try {
+      const updatedData = {
+        chamCashAccountName: document
+          .getElementById("setChamName")
+          .value.trim(),
+        chamCashCode: document.getElementById("setChamCode").value.trim(),
+        chamCashNote: document.getElementById("setChamNote").value.trim(),
+        transferRecipientInfo: document
+          .getElementById("setTransferInfo")
+          .value.trim(),
+        chamCashBarcodeImage:
+          pendingBarcodeDataUrl !== null
+            ? pendingBarcodeDataUrl
+            : current.chamCashBarcodeImage,
+      };
+
+      await SVU_PAYMENT_SETTINGS.save(updatedData);
+      pendingBarcodeDataUrl = null;
+      barcodeInput.value = "";
+      playNotificationSound("success");
+      showToast(
+        "تم حفظ إعدادات شام كاش والباركود وتحديثها للطلاب فوراً!",
+        "success",
+      );
+    } catch (err) {
+      console.error("Save payment settings error:", err);
+      playNotificationSound("error");
+      showToast(
+        "تعذر حفظ الإعدادات على السيرفر. تحقق من الإنترنت وحاول مجدداً.",
+        "danger",
+      );
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+      }
+    }
   });
 }
 
@@ -747,7 +766,7 @@ function updateBarcodePreviewUI(dataUrl) {
 }
 
 /* ---------------------------------------------------------
-   8. النوافذ المنبثقة (التفاصيل + رفع الحل + تكبير الصورة)
+8. النوافذ المنبثقة (التفاصيل + رفع الحل + تكبير الصورة)
    --------------------------------------------------------- */
 function initModalsAndHandlers() {
   orderDetailsModal = new bootstrap.Modal(
@@ -760,7 +779,6 @@ function initModalsAndHandlers() {
     document.getElementById("imageZoomModal"),
   );
 
-  // حفظ تعديلات نافذة التفاصيل
   document
     .getElementById("saveOrderDetailBtn")
     .addEventListener("click", () => {
@@ -784,7 +802,7 @@ function initModalsAndHandlers() {
       renderAllAdminViews();
     });
 
-  // قراءة ملف الحل المرفوع مباشرة (للملفات الصغيرة)
+  // قراءة ملف الحل المرفوع مباشرة (بحد أقصى 600KB ليتوافق مع Firestore)
   document.getElementById("solFileInput").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) {
@@ -792,9 +810,9 @@ function initModalsAndHandlers() {
       return;
     }
 
-    if (file.size > 1.5 * 1024 * 1024) {
+    if (file.size > 600 * 1024) {
       showToast(
-        "حجم الملف أكبر من 1.5MB. يُفضّل رفعه على Google Drive ولصق الرابط هنا.",
+        "حجم الملف أكبر من 600KB. يُفضّل رفعه على Google Drive ولصق الرابط هنا.",
         "warning",
       );
       e.target.value = "";
@@ -810,7 +828,6 @@ function initModalsAndHandlers() {
     reader.readAsDataURL(file);
   });
 
-  // حفظ ورفع الحل النهائي
   document.getElementById("saveSolutionBtn").addEventListener("click", () => {
     if (!currentSolutionOrderId) return;
 
@@ -873,7 +890,6 @@ function openOrderDetailsModal(orderId) {
   document.getElementById("detailDetailsText").textContent =
     order.details || "لا توجد ملاحظات إضافية من الطالب.";
 
-  // حالة الإلغاء إن وُجدت
   const cancelBox = document.getElementById("detailCancelBox");
   if (order.status === "cancelled") {
     cancelBox.classList.remove("d-none");
@@ -883,7 +899,6 @@ function openOrderDetailsModal(orderId) {
     cancelBox.classList.add("d-none");
   }
 
-  // صورة الإشعار
   const receiptBox = document.getElementById("detailReceiptBox");
   const receiptImg = document.getElementById("detailReceiptImg");
   if (order.receiptImage) {
@@ -934,29 +949,40 @@ function openZoomImage(src) {
 }
 
 /* ---------------------------------------------------------
-   9. التحديث التلقائي اللحظي عند وصول طلب أو حساب جديد
+9. التحديث التلقائي اللحظي من Firebase Firestore
    --------------------------------------------------------- */
 function initLiveSyncListener() {
-  window.addEventListener("storage", (e) => {
+  window.addEventListener("svu:orders-updated", (e) => {
     if (sessionStorage.getItem(ADMIN_SESSION_KEY) !== "true") return;
+    renderAllAdminViews();
 
-    if (e.key === SVU_DB.ORDERS_KEY) {
-      renderAllAdminViews();
+    if (!e.detail?.isLocal) {
       playNotificationSound("success");
       showToast(
         "تحديث جديد: وصل طلب جديد أو تم تعديل طلب من أحد الطلاب!",
         "info",
       );
-    } else if (e.key === SVU_AUTH.USERS_KEY) {
-      renderAllAdminViews();
+    }
+  });
+
+  window.addEventListener("svu:students-updated", (e) => {
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) !== "true") return;
+    renderAllAdminViews();
+
+    if (!e.detail?.isLocal) {
       playNotificationSound("status");
       showToast("تم تسجيل حساب طالب جديد على المنصة!", "info");
     }
   });
+
+  window.addEventListener("svu:settings-updated", () => {
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) !== "true") return;
+    loadPaymentSettingsIntoForm();
+  });
 }
 
 /* ---------------------------------------------------------
-   10. أدوات مساعدة
+10. أدوات مساعدة
    --------------------------------------------------------- */
 function buildDeadlineHtml(deadlineStr, status) {
   const dateText = formatArabicDate(deadlineStr);
@@ -1021,15 +1047,14 @@ function compressImageToDataURL(file, maxWidth = 550, quality = 0.88) {
     reader.readAsDataURL(file);
   });
 }
-/* =========================================================
-   11. تصدير البيانات إلى ملفات Excel (.xlsx)
-   ========================================================= */
 
+/* =========================================================
+11. تصدير البيانات إلى ملفات Excel (.xlsx)
+   ========================================================= */
 function getTodayFileStamp() {
   return new Date().toISOString().split("T")[0];
 }
 
-// تجهيز صفوف الطلبات
 function buildOrdersExcelRows() {
   return SVU_DB.getOrders().map((o) => ({
     "رقم الطلب": o.id,
@@ -1053,7 +1078,6 @@ function buildOrdersExcelRows() {
   }));
 }
 
-// تجهيز صفوف الدفعات والسحوبات المالية
 function buildPaymentsExcelRows() {
   return SVU_DB.getOrders().map((o) => {
     let financialStatus = "بانتظار التأكيد";
@@ -1079,7 +1103,6 @@ function buildPaymentsExcelRows() {
   });
 }
 
-// تجهيز صفوف حسابات الطلاب المسجلين
 function buildStudentsExcelRows() {
   const allOrders = SVU_DB.getOrders();
   return SVU_AUTH.getStudents().map((s) => {
@@ -1115,7 +1138,6 @@ function buildStudentsExcelRows() {
   });
 }
 
-// دالة توليد وتنزيل ملف Excel (مع نظام احتياطي CSV في حال عدم توفر الإنترنت)
 function downloadExcelSheets(sheetsList, fileBaseName) {
   const hasData = sheetsList.some((sh) => sh.rows && sh.rows.length > 0);
   if (!hasData) {
@@ -1123,7 +1145,6 @@ function downloadExcelSheets(sheetsList, fileBaseName) {
     return;
   }
 
-  // إذا كانت مكتبة SheetJS متاحة -> تصدير ملف .xlsx حقيقي ومضبوط RTL
   if (typeof XLSX !== "undefined") {
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: true }] };
@@ -1133,7 +1154,6 @@ function downloadExcelSheets(sheetsList, fileBaseName) {
         rows.length > 0 ? rows : [{ ملاحظة: "لا توجد سجلات حالياً" }];
       const ws = XLSX.utils.json_to_sheet(safeRows);
 
-      // ضبط عرض الأعمدة تلقائياً لتكون واضحة في Excel
       const keys = Object.keys(safeRows[0]);
       ws["!cols"] = keys.map((k) => {
         const maxLen = Math.max(
@@ -1153,7 +1173,6 @@ function downloadExcelSheets(sheetsList, fileBaseName) {
     return;
   }
 
-  // نظام احتياطي (بدون إنترنت): تصدير الورقة الأولى بصيغة CSV تدعم العربية
   const firstSheet = sheetsList[0];
   const headers = Object.keys(firstSheet.rows[0]);
   const csvLines = [
