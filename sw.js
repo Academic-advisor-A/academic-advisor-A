@@ -11,7 +11,8 @@ const STATIC_ASSETS = [
   "./assets/js/data.js",
   "./assets/js/app.js",
   "./assets/js/admin.js",
-  "./assets/icons/logo.jpeg",
+  "./assets/icon/icon-192.png",
+  "./assets/icon/icon-512.png",
 ];
 
 self.addEventListener("install", function (event) {
