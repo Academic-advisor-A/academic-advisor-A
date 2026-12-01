@@ -1,5 +1,9 @@
 @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap");
-
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
 :root {
   --primary-color: #0f2942;
   --secondary-color: #1e56a0;
