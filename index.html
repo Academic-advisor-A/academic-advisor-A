@@ -26,7 +26,7 @@
       <div class="container">
         <a class="navbar-brand fw-bold fs-4" href="index.html">
           <i class="bi bi-mortarboard-fill text-warning me-1"></i>
-          <span>A+</span> المرشد الأكاديمي
+          <span class="svu-brand-name">المرشد الأكاديمي A+</span>
         </a>
         <button
           class="navbar-toggler"
@@ -97,9 +97,10 @@
                 اطلب خدمتك الآن <i class="bi bi-arrow-left ms-2"></i>
               </a>
               <a
-                href="https://wa.me/963936460067?text=مرحباً%20منصة%20المرشد%20الأكاديمي%20A%2B،%20أرغب%20بالاستفسار%20عن%20خدماتكم"
+                href="https://wa.me/963936460067"
+                data-wa-text="مرحباً، أرغب بالاستفسار عن خدماتكم الأكاديمية للجامعة الافتراضية"
                 target="_blank"
-                class="btn btn-outline-light btn-lg px-4 py-3"
+                class="btn btn-outline-light btn-lg px-4 py-3 svu-wa-link"
               >
                 <i class="bi bi-whatsapp text-success me-1"></i> تواصل معنا
                 فوراً
@@ -144,7 +145,7 @@
       </div>
     </header>
 
-    <!-- 3. قسم الخدمات المتاحة (Services Grid) -->
+    <!-- 3. قسم الخدمات المتاحة (يتحدث تلقائياً من لوحة التحكم) -->
     <section id="services" class="py-5 my-4">
       <div class="container">
         <div class="text-center mb-5">
@@ -154,86 +155,8 @@
           </p>
         </div>
 
-        <div class="row g-4">
-          <!-- خدمة 1 -->
-          <div class="col-md-6 col-lg-3">
-            <div class="card service-card p-4">
-              <div class="icon-box">
-                <i class="bi bi-file-earmark-code"></i>
-              </div>
-              <h5 class="fw-bold mb-3">حل الوظائف والتكليفات</h5>
-              <p class="text-muted small mb-4">
-                إنجاز الوظائف الفصلية لمختلف البرامج (TIC, ITE, BA, Law,
-                Media...) مع شرح وافٍ ومنهجية خالية من الانتحال العلمي.
-              </p>
-              <a
-                href="order-request.html?service=assignment"
-                class="btn btn-outline-primary mt-auto w-100 fw-semibold"
-              >
-                اطلب الخدمة
-              </a>
-            </div>
-          </div>
-
-          <!-- خدمة 2 -->
-          <div class="col-md-6 col-lg-3">
-            <div class="card service-card p-4">
-              <div class="icon-box">
-                <i class="bi bi-journal-bookmark-fill"></i>
-              </div>
-              <h5 class="fw-bold mb-3">حلقات البحث ومشاريع التخرج</h5>
-              <p class="text-muted small mb-4">
-                إعداد متكامل لحلقات البحث ومشاريع التخرج من اختيار العنوان وبناء
-                الكود البرمجي أو الدراسة، حتى التوثيق والعرض التقديمي.
-              </p>
-              <a
-                href="order-request.html?service=project"
-                class="btn btn-outline-primary mt-auto w-100 fw-semibold"
-              >
-                اطلب الخدمة
-              </a>
-            </div>
-          </div>
-
-          <!-- خدمة 3 -->
-          <div class="col-md-6 col-lg-3">
-            <div class="card service-card p-4">
-              <div class="icon-box">
-                <i class="bi bi-globe-americas"></i>
-              </div>
-              <h5 class="fw-bold mb-3">أعمال الخرائط و ArcGIS</h5>
-              <p class="text-muted small mb-4">
-                تصميم الخرائط الرقمية، التحليل المكاني، وتطبيقات نظم المعلومات
-                الجغرافية (ArcGIS) بدقة عالية ومطابقة للمعايير المطلوبة.
-              </p>
-              <a
-                href="order-request.html?service=arcgis"
-                class="btn btn-outline-primary mt-auto w-100 fw-semibold"
-              >
-                اطلب الخدمة
-              </a>
-            </div>
-          </div>
-
-          <!-- خدمة 4 -->
-          <div class="col-md-6 col-lg-3">
-            <div class="card service-card p-4">
-              <div class="icon-box">
-                <i class="bi bi-kanban"></i>
-              </div>
-              <h5 class="fw-bold mb-3">متابعة وتنسيق من A to Z</h5>
-              <p class="text-muted small mb-4">
-                تسجيل المواد، متابعة المواعيد الامتحانية، تنسيق الكروبات،
-                والخدمات الإدارية الكاملة لطالب الجامعة الافتراضية طوال الفصل.
-              </p>
-              <a
-                href="order-request.html?service=atoz"
-                class="btn btn-outline-primary mt-auto w-100 fw-semibold"
-              >
-                اطلب الخدمة
-              </a>
-            </div>
-          </div>
+        <div class="row g-4" id="homeServicesGrid">
+          <!-- يتم تعبئة بطاقات الخدمات تلقائياً من قاعدة البيانات -->
         </div>
       </div>
     </section>
@@ -297,21 +220,22 @@
       </div>
     </section>
 
-    <!-- 5. قسم العروض والخصومات -->
-    <section id="offers" class="py-5">
+    <!-- 5. قسم العروض والخصومات (يظهر/يختفي ويتعدل من لوحة التحكم) -->
+    <section id="offers" class="py-5 d-none">
       <div class="container">
         <div class="offer-banner p-4 p-md-5 shadow-lg">
           <div class="row align-items-center g-4">
             <div class="col-lg-8">
-              <span class="badge bg-warning text-dark fw-bold mb-2 px-3 py-1"
+              <span
+                id="homeOfferBadge"
+                class="badge bg-warning text-dark fw-bold mb-2 px-3 py-1"
                 >عروض الفصل الحالي</span
               >
-              <h3 class="fw-bold mb-3">
-                عروض خاصة لطلاب دبلوم التأهيل التربوي وحزم المواد!
+              <h3 id="homeOfferTitle" class="fw-bold mb-3">
+                عروض خاصة لطلاب الجامعة الافتراضية!
               </h3>
-              <p class="mb-0 text-light opacity-75">
-                استفد من أسعارنا التفضيلية عند طلب حزمة وظائف كاملة أو لطلاب
-                دبلوم التأهيل التربوي (EDUC) والمعاهد التقانية.
+              <p id="homeOfferDesc" class="mb-0 text-light opacity-75">
+                استفد من أسعارنا التفضيلية وحزم المواد.
               </p>
             </div>
             <div class="col-lg-4 text-lg-end">
@@ -337,7 +261,9 @@
                 >
               </div>
               <h3 class="fw-bold mb-2">
-                انضم إلى قناة المرشد الأكاديمي A+ على واتساب
+                انضم إلى قناة
+                <span class="svu-brand-name">المرشد الأكاديمي A+</span> على
+                واتساب
               </h3>
               <p class="mb-0 opacity-75">
                 ابقَ على اطلاع دائم بمواعيد المفاضلات، تعليمات التسجيل الفصلي،
@@ -349,7 +275,7 @@
               <a
                 href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
                 target="_blank"
-                class="btn btn-whatsapp-light btn-lg px-4 py-3 shadow-sm"
+                class="btn btn-whatsapp-light btn-lg px-4 py-3 shadow-sm svu-channel-link"
               >
                 <i class="bi bi-box-arrow-up-left me-1"></i> اشترك بالقناة الآن
               </a>
@@ -376,7 +302,6 @@
         <div class="row justify-content-center">
           <div class="col-lg-9">
             <div class="accordion faq-accordion" id="svuFaqAccordion">
-              <!-- سؤال 1 -->
               <div class="accordion-item">
                 <h2 class="accordion-header">
                   <button
@@ -402,7 +327,6 @@
                 </div>
               </div>
 
-              <!-- سؤال 2 -->
               <div class="accordion-item">
                 <h2 class="accordion-header">
                   <button
@@ -421,15 +345,13 @@
                 >
                   <div class="accordion-body text-muted">
                     نوفر طرق دفع مرنة ومناسبة لجميع الطلاب داخل سوريا وخارجها،
-                    تشمل التحويل عبر
-                    <strong>شام كاش</strong>، ، شركات الحوالات المحلية<strong>
-                      (الهرم / الفؤاد)</strong
-                    >، ويُرفق إشعار الدفع مباشرة ضمن نموذج الطلب.
+                    تشمل التحويل عبر <strong>شام كاش</strong> وشركات الحوالات
+                    المحلية <strong>(الهرم / الفؤاد)</strong>، ويُرفق إشعار
+                    الدفع مباشرة ضمن نموذج الطلب.
                   </div>
                 </div>
               </div>
 
-              <!-- سؤال 3 -->
               <div class="accordion-item">
                 <h2 class="accordion-header">
                   <button
@@ -454,7 +376,6 @@
                 </div>
               </div>
 
-              <!-- سؤال 4 -->
               <div class="accordion-item">
                 <h2 class="accordion-header">
                   <button
@@ -480,7 +401,6 @@
                 </div>
               </div>
 
-              <!-- سؤال 5 -->
               <div class="accordion-item">
                 <h2 class="accordion-header">
                   <button
@@ -516,8 +436,8 @@
         <div class="row g-4 mb-4">
           <div class="col-md-5">
             <h5 class="text-white fw-bold mb-3">
-              <i class="bi bi-mortarboard-fill text-warning me-1"></i> A+
-              Academic Advisor
+              <i class="bi bi-mortarboard-fill text-warning me-1"></i>
+              <span class="svu-brand-name">المرشد الأكاديمي A+</span>
             </h5>
             <p class="small">
               منصة المرشد الأكاديمي المتخصصة بخدمات طلاب الجامعة الافتراضية
@@ -540,20 +460,21 @@
                 <a
                   href="https://wa.me/963936460067"
                   target="_blank"
-                  class="d-flex align-items-center gap-2"
+                  class="d-flex align-items-center gap-2 svu-wa-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
-                  <span dir="ltr">0936 460 067</span> (واتساب / اتصال)
+                  <span dir="ltr" class="svu-wa-phone-text">963936460067</span>
+                  (واتساب / اتصال)
                 </a>
               </li>
               <li>
                 <a
                   href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
                   target="_blank"
-                  class="d-flex align-items-center gap-2"
+                  class="d-flex align-items-center gap-2 svu-channel-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
-                  <span>قناة الواتساب للمرشد الأكاديمي A+</span>
+                  <span>قناة الواتساب الرسمية</span>
                 </a>
               </li>
             </ul>
@@ -561,17 +482,19 @@
         </div>
         <hr class="border-secondary" />
         <div class="text-center small text-secondary">
-          جميع الحقوق محفوظة &copy; 2026 - منصة A+ Academic Advisor لخدمات
-          الجامعة الافتراضية
+          جميع الحقوق محفوظة &copy; 2026 -
+          <span class="svu-brand-name">المرشد الأكاديمي A+</span> لخدمات الجامعة
+          الافتراضية
         </div>
       </div>
     </footer>
 
     <!-- زر الواتساب العائم للتواصل الفوري -->
     <a
-      href="https://wa.me/963936460067?text=مرحباً%20منصة%20المرشد%20الأكاديمي%20A%2B،%20أحتاج%20لمساعدة%20في%20خدمات%20الجامعة%20الافتراضية"
+      href="https://wa.me/963936460067"
+      data-wa-text="مرحباً، أحتاج لمساعدة في خدمات الجامعة الافتراضية"
       target="_blank"
-      class="floating-whatsapp"
+      class="floating-whatsapp svu-wa-link"
       title="تواصل معنا عبر واتساب"
     >
       <i class="bi bi-whatsapp"></i>
@@ -580,10 +503,10 @@
 
     <!-- Bootstrap 5.3.3 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- ملفات الجافاسكريبت للمشروع -->
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <!-- ملفات الجافاسكريبت للمشروع -->
     <script src="assets/js/data.js"></script>
     <script src="assets/js/app.js"></script>
   </body>

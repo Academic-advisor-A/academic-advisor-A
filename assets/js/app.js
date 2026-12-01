@@ -2,16 +2,19 @@
    منصة المرشد الأكاديمي (SVU) - منطق واجهة الطلاب (app.js)
    ========================================================= */
 
-document.addEventListener("DOMContentLoaded", async () => {
-  // انتظار جاهزية الاتصال بقاعدة بيانات Firebase قبل تشغيل الصفحة
+document.addEventListener("DOMContentLoaded", async function () {
   if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
     await SVU_CLOUD.ready;
   }
 
-  // 1. تحديث أزرار الحساب في الهيدر بكل الصفحات
+  // 1. تحديث اسم المنصة وروابط الواتساب وبطاقات الصفحة الرئيسية تلقائياً
+  renderDynamicSiteBranding();
+  renderHomeServicesAndOffer();
+
+  // 2. تحديث أزرار الحساب في الهيدر بكل الصفحات
   renderNavbarAuth();
 
-  // 2. تشغيل الصفحة الحالية حسب العناصر الموجودة فيها
+  // 3. تشغيل الصفحة الحالية حسب العناصر الموجودة فيها
   if (document.getElementById("studentLoginForm")) {
     initAuthPage();
   }
@@ -21,10 +24,101 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (document.getElementById("dashboardMainContent")) {
     initStudentDashboardPage();
   }
+
+  // الاستماع اللحظي لأي تعديل في الكتالوج أو إعدادات الموقع من لوحة الأدمن
+  window.addEventListener("svu:catalog-updated", function () {
+    renderDynamicSiteBranding();
+    renderHomeServicesAndOffer();
+  });
 });
 
 /* ---------------------------------------------------------
-0. تحديث شريط التنقل (زر تسجيل الدخول / قائمة اسم الطالب)
+0. تحديث الهوية والروابط وبطاقات الصفحة الرئيسية من لوحة التحكم
+   --------------------------------------------------------- */
+function renderDynamicSiteBranding() {
+  document.querySelectorAll(".svu-brand-name").forEach(function (el) {
+    el.textContent = SVU_CONFIG.brandName || "المرشد الأكاديمي A+";
+  });
+
+  const cleanWa = String(SVU_CONFIG.whatsappNumber || "").replace(/[^\d]/g, "");
+  document.querySelectorAll(".svu-wa-link").forEach(function (a) {
+    const msg = a.getAttribute("data-wa-text");
+    a.href = msg
+      ? "https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(msg)
+      : "https://wa.me/" + cleanWa;
+  });
+
+  document.querySelectorAll(".svu-wa-phone-text").forEach(function (el) {
+    el.textContent = cleanWa;
+  });
+
+  if (SVU_CONFIG.whatsappChannel) {
+    document.querySelectorAll(".svu-channel-link").forEach(function (a) {
+      a.href = SVU_CONFIG.whatsappChannel;
+    });
+  }
+}
+
+function renderHomeServicesAndOffer() {
+  // 1. بطاقات الخدمات في الصفحة الرئيسية
+  const grid = document.getElementById("homeServicesGrid");
+  if (grid) {
+    const activeServices = SVU_CATALOG.getActiveServices();
+    if (activeServices.length === 0) {
+      grid.innerHTML =
+        '<div class="col-12 text-center text-muted py-4">لا توجد خدمات متاحة حالياً.</div>';
+    } else {
+      grid.innerHTML = activeServices
+        .map(function (entry) {
+          const key = entry[0];
+          const srv = entry[1];
+          const icon = srv.icon || "bi-patch-check-fill";
+          return (
+            '<div class="col-md-6 col-lg-3">' +
+            '<div class="card service-card p-4 h-100 d-flex flex-column">' +
+            '<div class="icon-box"><i class="bi ' +
+            escapeHtml(icon) +
+            '"></i></div>' +
+            '<h5 class="fw-bold mb-2">' +
+            escapeHtml(srv.name) +
+            "</h5>" +
+            '<div class="mb-2"><span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-2 py-1">' +
+            formatPrice(srv.basePrice) +
+            "</span></div>" +
+            '<p class="text-muted small mb-4 flex-grow-1">' +
+            escapeHtml(
+              srv.description || "خدمة أكاديمية متكاملة بإشراف مختصين.",
+            ) +
+            "</p>" +
+            '<a href="order-request.html?service=' +
+            encodeURIComponent(key) +
+            '" class="btn btn-outline-primary mt-auto w-100 fw-semibold">اطلب الخدمة</a>' +
+            "</div></div>"
+          );
+        })
+        .join("");
+    }
+  }
+
+  // 2. بانر العروض في الصفحة الرئيسية
+  const offerSection = document.getElementById("offers");
+  if (offerSection) {
+    if (SVU_CONFIG.showOfferBanner) {
+      offerSection.classList.remove("d-none");
+      const badgeEl = document.getElementById("homeOfferBadge");
+      const titleEl = document.getElementById("homeOfferTitle");
+      const descEl = document.getElementById("homeOfferDesc");
+      if (badgeEl) badgeEl.textContent = SVU_CONFIG.offerBannerBadge || "";
+      if (titleEl) titleEl.textContent = SVU_CONFIG.offerBannerTitle || "";
+      if (descEl) descEl.textContent = SVU_CONFIG.offerBannerDesc || "";
+    } else {
+      offerSection.classList.add("d-none");
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+1. تحديث شريط التنقل (زر تسجيل الدخول / قائمة اسم الطالب)
    --------------------------------------------------------- */
 function renderNavbarAuth() {
   const navArea = document.getElementById("navAuthArea");
@@ -33,56 +127,45 @@ function renderNavbarAuth() {
   const student = SVU_AUTH.getCurrentStudent();
 
   if (!student) {
-    navArea.innerHTML = `
-      <a href="auth.html" class="btn btn-outline-light px-3">
-        <i class="bi bi-person-circle me-1"></i> دخول / حساب جديد
-      </a>
-      <a href="order-request.html" class="btn btn-accent px-4">
-        <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
-      </a>
-    `;
+    navArea.innerHTML =
+      '<a href="auth.html" class="btn btn-outline-light px-3">' +
+      '<i class="bi bi-person-circle me-1"></i> دخول / حساب جديد</a>' +
+      '<a href="order-request.html" class="btn btn-accent px-4">' +
+      '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
   } else {
     const firstName = student.fullName.split(" ")[0] || student.fullName;
-    navArea.innerHTML = `
-      <div class="dropdown">
-        <button class="btn btn-outline-light dropdown-toggle d-flex align-items-center gap-2 px-3" type="button" data-bs-toggle="dropdown">
-          <i class="bi bi-person-check-fill text-warning"></i>
-          <span>${escapeHtml(firstName)}</span>
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2">
-          <li class="px-3 py-2 border-bottom">
-            <div class="fw-bold small text-dark">${escapeHtml(student.fullName)}</div>
-            <div class="text-muted" style="font-size: 0.78rem;">الرقم الجامعي: ${escapeHtml(student.studentId)}</div>
-          </li>
-          <li>
-            <a class="dropdown-item py-2 small" href="student-dashboard.html">
-              <i class="bi bi-list-check text-primary me-1"></i> متابعة طلباتي
-            </a>
-          </li>
-          <li>
-            <a class="dropdown-item py-2 small" href="order-request.html">
-              <i class="bi bi-plus-circle text-success me-1"></i> تقديم طلب جديد
-            </a>
-          </li>
-          <li><hr class="dropdown-divider my-1" /></li>
-          <li>
-            <button type="button" id="navLogoutBtn" class="dropdown-item py-2 small text-danger fw-semibold">
-              <i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج
-            </button>
-          </li>
-        </ul>
-      </div>
-      <a href="order-request.html" class="btn btn-accent px-4">
-        <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
-      </a>
-    `;
+    navArea.innerHTML =
+      '<div class="dropdown">' +
+      '<button class="btn btn-outline-light dropdown-toggle d-flex align-items-center gap-2 px-3" type="button" data-bs-toggle="dropdown">' +
+      '<i class="bi bi-person-check-fill text-warning"></i>' +
+      "<span>" +
+      escapeHtml(firstName) +
+      "</span></button>" +
+      '<ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2">' +
+      '<li class="px-3 py-2 border-bottom">' +
+      '<div class="fw-bold small text-dark">' +
+      escapeHtml(student.fullName) +
+      "</div>" +
+      '<div class="text-muted" style="font-size: 0.78rem;">الرقم الجامعي: ' +
+      escapeHtml(student.studentId) +
+      "</div></li>" +
+      '<li><a class="dropdown-item py-2 small" href="student-dashboard.html">' +
+      '<i class="bi bi-list-check text-primary me-1"></i> متابعة طلباتي</a></li>' +
+      '<li><a class="dropdown-item py-2 small" href="order-request.html">' +
+      '<i class="bi bi-plus-circle text-success me-1"></i> تقديم طلب جديد</a></li>' +
+      '<li><hr class="dropdown-divider my-1" /></li>' +
+      '<li><button type="button" id="navLogoutBtn" class="dropdown-item py-2 small text-danger fw-semibold">' +
+      '<i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج</button></li>' +
+      "</ul></div>" +
+      '<a href="order-request.html" class="btn btn-accent px-4">' +
+      '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
 
     const logoutBtn = document.getElementById("navLogoutBtn");
     if (logoutBtn) {
-      logoutBtn.addEventListener("click", () => {
+      logoutBtn.addEventListener("click", function () {
         SVU_AUTH.logout();
         showToast("تم تسجيل الخروج بنجاح.", "info");
-        setTimeout(() => {
+        setTimeout(function () {
           window.location.href = "index.html";
         }, 500);
       });
@@ -91,20 +174,18 @@ function renderNavbarAuth() {
 }
 
 /* ---------------------------------------------------------
-1. منطق صفحة تسجيل الدخول وحساب جديد (auth.html)
+2. منطق صفحة تسجيل الدخول وحساب جديد (auth.html)
    --------------------------------------------------------- */
 function initAuthPage() {
   const urlParams = new URLSearchParams(window.location.search);
   const redirectTarget = urlParams.get("redirect") || "student-dashboard.html";
   const initialTab = urlParams.get("tab");
 
-  // إذا كان الطالب مسجلاً دخوله أصلاً، يتم تحويله مباشرة
   if (SVU_AUTH.getCurrentStudent()) {
     window.location.href = redirectTarget;
     return;
   }
 
-  // إظهار رسالة تنبيه إذا جاء محولاً من صفحة الطلب أو لوحة المتابعة
   if (urlParams.get("redirect")) {
     const noticeBox = document.getElementById("authRedirectNotice");
     const noticeText = document.getElementById("authRedirectNoticeText");
@@ -116,26 +197,30 @@ function initAuthPage() {
     }
   }
 
-  // التبديل التلقائي لتبويب إنشاء الحساب إذا طُلب في الرابط
   if (initialTab === "register") {
     const regTabBtn = document.getElementById("register-tab");
     if (regTabBtn) new bootstrap.Tab(regTabBtn).show();
   }
 
-  // تعبئة قائمة الفروع الدراسية في نموذج التسجيل
   const regProgramSelect = document.getElementById("regProgram");
-  if (regProgramSelect) {
-    Object.entries(SVU_PROGRAMS).forEach(([key, prog]) => {
+  const fillRegPrograms = function () {
+    if (!regProgramSelect) return;
+    const prev = regProgramSelect.value;
+    regProgramSelect.innerHTML =
+      '<option value="" selected disabled>اختر فرعك الدراسي...</option>';
+    Object.entries(SVU_PROGRAMS).forEach(function (entry) {
       const opt = document.createElement("option");
-      opt.value = key;
-      opt.textContent = prog.name;
+      opt.value = entry[0];
+      opt.textContent = entry[1].name;
       regProgramSelect.appendChild(opt);
     });
-  }
+    if (prev && SVU_PROGRAMS[prev]) regProgramSelect.value = prev;
+  };
+  fillRegPrograms();
+  window.addEventListener("svu:catalog-updated", fillRegPrograms);
 
-  // أزرار إظهار / إخفاء كلمة المرور
-  document.querySelectorAll(".toggle-pass-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
+  document.querySelectorAll(".toggle-pass-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
       const input = document.getElementById(btn.dataset.target);
       if (!input) return;
       const isHidden = input.type === "password";
@@ -146,19 +231,10 @@ function initAuthPage() {
     });
   });
 
-  // أزرار التعبئة السريعة إن كانت ما زالت موجودة في HTML
-  document.querySelectorAll(".fill-demo-login").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.getElementById("loginIdentifier").value = btn.dataset.id;
-      document.getElementById("loginPassword").value = btn.dataset.pass;
-    });
-  });
-
-  // معالجة تسجيل الدخول
   const loginForm = document.getElementById("studentLoginForm");
   const loginErrorBox = document.getElementById("loginErrorBox");
 
-  loginForm.addEventListener("submit", (e) => {
+  loginForm.addEventListener("submit", function (e) {
     e.preventDefault();
     loginErrorBox.classList.add("d-none");
 
@@ -174,17 +250,16 @@ function initAuthPage() {
     }
 
     playNotificationSound("success");
-    showToast(`أهلاً بعودتك، ${res.student.fullName}!`, "success");
-    setTimeout(() => {
+    showToast("أهلاً بعودتك، " + res.student.fullName + "!", "success");
+    setTimeout(function () {
       window.location.href = redirectTarget;
     }, 600);
   });
 
-  // معالجة إنشاء حساب جديد (مع انتظار الحفظ في Firestore)
   const registerForm = document.getElementById("studentRegisterForm");
   const registerErrorBox = document.getElementById("registerErrorBox");
 
-  registerForm.addEventListener("submit", async (e) => {
+  registerForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     registerErrorBox.classList.add("d-none");
 
@@ -212,7 +287,7 @@ function initAuthPage() {
         studentId: document.getElementById("regStudentId").value,
         phone: document.getElementById("regPhone").value,
         program: document.getElementById("regProgram").value,
-        password,
+        password: password,
       });
 
       if (!res.ok) {
@@ -224,10 +299,10 @@ function initAuthPage() {
 
       playNotificationSound("success");
       showToast(
-        `تم إنشاء حسابك بنجاح، أهلاً بك ${res.student.fullName}!`,
+        "تم إنشاء حسابك بنجاح، أهلاً بك " + res.student.fullName + "!",
         "success",
       );
-      setTimeout(() => {
+      setTimeout(function () {
         window.location.href = redirectTarget;
       }, 700);
     } finally {
@@ -240,14 +315,13 @@ function initAuthPage() {
 }
 
 /* ---------------------------------------------------------
-2. منطق صفحة تقديم الطلب وحاسبة السعر (order-request.html)
+3. منطق صفحة تقديم الطلب وحاسبة السعر (order-request.html)
    --------------------------------------------------------- */
 function initOrderRequestPage() {
   const authGuard = document.getElementById("orderAuthGuard");
   const mainContent = document.getElementById("orderMainContent");
   const currentStudent = SVU_AUTH.getCurrentStudent();
 
-  // قفل الحماية: إذا لم يسجل الطالب دخوله نُظهر شاشة القفل فقط
   if (!currentStudent) {
     authGuard.classList.remove("d-none");
     mainContent.classList.add("d-none");
@@ -257,13 +331,12 @@ function initOrderRequestPage() {
     );
     const loginLink = document.getElementById("guardLoginLink");
     const registerLink = document.getElementById("guardRegisterLink");
-    if (loginLink) loginLink.href = `auth.html?redirect=${currentPath}`;
+    if (loginLink) loginLink.href = "auth.html?redirect=" + currentPath;
     if (registerLink)
-      registerLink.href = `auth.html?tab=register&redirect=${currentPath}`;
+      registerLink.href = "auth.html?tab=register&redirect=" + currentPath;
     return;
   }
 
-  // الطالب مسجل دخوله -> إظهار النموذج
   authGuard.classList.add("d-none");
   mainContent.classList.remove("d-none");
 
@@ -281,7 +354,6 @@ function initOrderRequestPage() {
   );
   const receiptPreviewImg = document.getElementById("receiptPreviewImg");
 
-  // عناصر حاسبة السعر
   const calcBasePrice = document.getElementById("calcBasePrice");
   const calcUrgentRow = document.getElementById("calcUrgentRow");
   const calcUrgentFee = document.getElementById("calcUrgentFee");
@@ -293,30 +365,49 @@ function initOrderRequestPage() {
 
   let uploadedReceiptBase64 = "";
 
-  // 1. تعبئة القوائم المنسدلة
-  Object.entries(SVU_PROGRAMS).forEach(([key, prog]) => {
-    const opt = document.createElement("option");
-    opt.value = key;
-    opt.textContent = prog.name;
-    programSelect.appendChild(opt);
-  });
+  const populateOrderDropdowns = function () {
+    const prevProg = programSelect.value;
+    const prevSrv = serviceSelect.value;
 
-  Object.entries(SVU_SERVICES).forEach(([key, srv]) => {
-    const opt = document.createElement("option");
-    opt.value = key;
-    opt.textContent = `${srv.name} (${formatPrice(srv.basePrice)})`;
-    serviceSelect.appendChild(opt);
-  });
+    programSelect.innerHTML =
+      '<option value="" disabled selected>اختر الفرع الدراسي...</option>';
+    Object.entries(SVU_PROGRAMS).forEach(function (entry) {
+      const opt = document.createElement("option");
+      opt.value = entry[0];
+      opt.textContent = entry[1].name;
+      programSelect.appendChild(opt);
+    });
 
-  Object.entries(SVU_PAYMENT_METHODS).forEach(([key, pm]) => {
+    serviceSelect.innerHTML =
+      '<option value="" disabled selected>اختر نوع الخدمة...</option>';
+    SVU_CATALOG.getActiveServices().forEach(function (entry) {
+      const opt = document.createElement("option");
+      opt.value = entry[0];
+      opt.textContent =
+        entry[1].name + " (" + formatPrice(entry[1].basePrice) + ")";
+      serviceSelect.appendChild(opt);
+    });
+
+    if (prevProg && SVU_PROGRAMS[prevProg]) programSelect.value = prevProg;
+    if (
+      prevSrv &&
+      SVU_SERVICES[prevSrv] &&
+      SVU_SERVICES[prevSrv].active !== false
+    ) {
+      serviceSelect.value = prevSrv;
+    }
+  };
+
+  populateOrderDropdowns();
+
+  Object.entries(SVU_PAYMENT_METHODS).forEach(function (entry) {
     const opt = document.createElement("option");
-    opt.value = key;
-    opt.textContent = pm.name;
+    opt.value = entry[0];
+    opt.textContent = entry[1].name;
     paymentMethodSelect.appendChild(opt);
   });
 
-  // 2. دالة تعبئة بيانات الطالب تلقائياً من حسابه
-  const fillStudentInfo = () => {
+  const fillStudentInfo = function () {
     document.getElementById("bannerStudentName").textContent =
       currentStudent.fullName;
     document.getElementById("bannerStudentId").textContent =
@@ -330,19 +421,20 @@ function initOrderRequestPage() {
   };
   fillStudentInfo();
 
-  // 3. منع اختيار تاريخ تسليم في الماضي
   const todayStr = new Date().toISOString().split("T")[0];
   deadlineInput.setAttribute("min", todayStr);
 
-  // 4. التقاط الخدمة القادمة من رابط الصفحة الرئيسية (?service=...)
   const urlParams = new URLSearchParams(window.location.search);
   const preselectedService = urlParams.get("service");
-  if (preselectedService && SVU_SERVICES[preselectedService]) {
+  if (
+    preselectedService &&
+    SVU_SERVICES[preselectedService] &&
+    SVU_SERVICES[preselectedService].active !== false
+  ) {
     serviceSelect.value = preselectedService;
   }
 
-  // 5. تحديث حاسبة السعر الفورية
-  const updateCalculator = () => {
+  const updateCalculator = function () {
     const result = calculateOrderPrice(
       programSelect.value,
       serviceSelect.value,
@@ -354,13 +446,17 @@ function initOrderRequestPage() {
 
     if (result.isUrgent && result.urgentFee > 0) {
       calcUrgentRow.classList.remove("d-none");
-      calcUrgentFee.textContent = `+ ${formatPrice(result.urgentFee)}`;
-      deadlineAlert.innerHTML = `<span class="text-danger fw-semibold"><i class="bi bi-alarm-fill"></i> موعد تسليم مستعجل (أقل من 3 أيام) - تم إضافة أولوية تنفيذ.</span>`;
+      calcUrgentFee.textContent = "+ " + formatPrice(result.urgentFee);
+      deadlineAlert.innerHTML =
+        '<span class="text-danger fw-semibold"><i class="bi bi-alarm-fill"></i> موعد تسليم مستعجل - تم إضافة أولوية تنفيذ.</span>';
     } else {
       calcUrgentRow.classList.add("d-none");
       if (deadlineInput.value) {
         const days = getDaysRemaining(deadlineInput.value);
-        deadlineAlert.innerHTML = `<span class="text-success"><i class="bi bi-calendar-check"></i> متبقي ${days} يوم على التسليم.</span>`;
+        deadlineAlert.innerHTML =
+          '<span class="text-success"><i class="bi bi-calendar-check"></i> متبقي ' +
+          days +
+          " يوم على التسليم.</span>";
       } else {
         deadlineAlert.textContent = "";
       }
@@ -368,10 +464,12 @@ function initOrderRequestPage() {
 
     if (result.discount > 0 && result.basePrice > 0) {
       calcDiscountRow.classList.remove("d-none");
-      calcOfferLabel.innerHTML = `<i class="bi bi-stars"></i> عرض خاص:`;
-      calcDiscountAmount.textContent = `- ${formatPrice(result.discount)}`;
+      calcOfferLabel.innerHTML = '<i class="bi bi-stars"></i> عرض خاص:';
+      calcDiscountAmount.textContent = "- " + formatPrice(result.discount);
       calcOfferBadge.classList.remove("d-none");
-      calcOfferBadge.innerHTML = `<i class="bi bi-patch-check-fill me-1"></i> ${result.offerNote}`;
+      calcOfferBadge.innerHTML =
+        '<i class="bi bi-patch-check-fill me-1"></i> ' +
+        escapeHtml(result.offerNote);
     } else {
       calcDiscountRow.classList.add("d-none");
       calcOfferBadge.classList.add("d-none");
@@ -384,8 +482,12 @@ function initOrderRequestPage() {
   serviceSelect.addEventListener("change", updateCalculator);
   deadlineInput.addEventListener("change", updateCalculator);
 
-  // 6. عرض بيانات شام كاش (الرمز والباركود) أو تعليمات الهرم/الفؤاد
-  const renderPaymentDetails = () => {
+  window.addEventListener("svu:catalog-updated", function () {
+    populateOrderDropdowns();
+    updateCalculator();
+  });
+
+  const renderPaymentDetails = function () {
     const selectedMethod = paymentMethodSelect.value;
     const settings = SVU_PAYMENT_SETTINGS.get();
 
@@ -394,7 +496,7 @@ function initOrderRequestPage() {
       paymentHintBox.classList.add("d-none");
 
       document.getElementById("chamAccountNameDisplay").textContent =
-        settings.chamCashAccountName || "المرشد الأكاديمي A+";
+        settings.chamCashAccountName || SVU_CONFIG.brandName;
       document.getElementById("chamCodeDisplay").value =
         settings.chamCashCode || "";
       document.getElementById("chamNoteDisplay").textContent =
@@ -413,10 +515,14 @@ function initOrderRequestPage() {
       chamCashCard.classList.add("d-none");
       paymentHintBox.classList.remove("d-none");
       const pm = SVU_PAYMENT_METHODS[selectedMethod];
-      paymentHintBox.innerHTML = `
-        <i class="bi bi-wallet2 me-1"></i> <strong>${pm.name}:</strong> ${pm.details}
-        <div class="mt-1 fw-semibold text-dark">${escapeHtml(settings.transferRecipientInfo)}</div>
-      `;
+      paymentHintBox.innerHTML =
+        '<i class="bi bi-wallet2 me-1"></i> <strong>' +
+        pm.name +
+        ":</strong> " +
+        pm.details +
+        '<div class="mt-1 fw-semibold text-dark">' +
+        escapeHtml(settings.transferRecipientInfo) +
+        "</div>";
     } else {
       chamCashCard.classList.add("d-none");
       paymentHintBox.classList.add("d-none");
@@ -426,19 +532,18 @@ function initOrderRequestPage() {
   paymentMethodSelect.addEventListener("change", renderPaymentDetails);
   window.addEventListener("svu:settings-updated", renderPaymentDetails);
 
-  // زر نسخ رمز شام كاش
   const copyChamBtn = document.getElementById("copyChamCodeBtn");
   if (copyChamBtn) {
-    copyChamBtn.addEventListener("click", () => {
+    copyChamBtn.addEventListener("click", function () {
       const codeInput = document.getElementById("chamCodeDisplay");
       if (!codeInput || !codeInput.value) return;
 
       navigator.clipboard
         .writeText(codeInput.value)
-        .then(() => {
+        .then(function () {
           showToast("تم نسخ رمز حساب شام كاش بنجاح!", "success");
         })
-        .catch(() => {
+        .catch(function () {
           codeInput.select();
           document.execCommand("copy");
           showToast("تم نسخ رمز حساب شام كاش بنجاح!", "success");
@@ -446,8 +551,7 @@ function initOrderRequestPage() {
     });
   }
 
-  // 7. ضغط ومعاينة صورة إشعار الدفع
-  receiptInput.addEventListener("change", (e) => {
+  receiptInput.addEventListener("change", function (e) {
     const file = e.target.files[0];
     if (!file) {
       uploadedReceiptBase64 = "";
@@ -456,12 +560,12 @@ function initOrderRequestPage() {
     }
 
     compressImageToDataURL(file, 650, 0.72)
-      .then((dataUrl) => {
+      .then(function (dataUrl) {
         uploadedReceiptBase64 = dataUrl;
         receiptPreviewImg.src = dataUrl;
         receiptPreviewWrapper.classList.remove("d-none");
       })
-      .catch(() => {
+      .catch(function () {
         showToast(
           "تعذر قراءة صورة الإشعار، يرجى اختيار صورة صالحة.",
           "warning",
@@ -471,8 +575,7 @@ function initOrderRequestPage() {
 
   updateCalculator();
 
-  // 8. إرسال الطلب وربطه بحساب الطالب (مع انتظار الحفظ في Firestore)
-  form.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", async function (e) {
     e.preventDefault();
 
     const policyCheck = document.getElementById("policyAgreeCheck");
@@ -522,34 +625,44 @@ function initOrderRequestPage() {
       const createdOrder = await SVU_DB.createOrder(orderPayload);
 
       playNotificationSound("success");
-      showToast(`تم تسجيل طلبك بنجاح برقم ${createdOrder.id}`, "success");
+      showToast("تم تسجيل طلبك بنجاح برقم " + createdOrder.id, "success");
 
-      const progName =
-        SVU_PROGRAMS[createdOrder.program]?.name || createdOrder.program;
-      const srvName =
-        SVU_SERVICES[createdOrder.service]?.name || createdOrder.service;
-      const payName =
-        SVU_PAYMENT_METHODS[createdOrder.paymentMethod]?.name ||
-        createdOrder.paymentMethod;
+      const progName = SVU_PROGRAMS[createdOrder.program]
+        ? SVU_PROGRAMS[createdOrder.program].name
+        : createdOrder.program;
+      const srvName = SVU_SERVICES[createdOrder.service]
+        ? SVU_SERVICES[createdOrder.service].name
+        : createdOrder.service;
+      const payName = SVU_PAYMENT_METHODS[createdOrder.paymentMethod]
+        ? SVU_PAYMENT_METHODS[createdOrder.paymentMethod].name
+        : createdOrder.paymentMethod;
 
       const waMessage = [
-        `مرحباً منصة المرشد الأكاديمي A+، أرغب بتأكيد طلبي الجديد:`,
-        `• رقم الطلب: ${createdOrder.id}`,
-        `• اسم الطالب: ${createdOrder.studentName} (${createdOrder.studentId})`,
-        `• الفرع: ${progName}`,
-        `• الخدمة: ${srvName}`,
-        `• المادة: ${createdOrder.courseCode}`,
-        `• تاريخ التسليم المطلوب: ${createdOrder.deadline}`,
-        `• التكلفة التقديرية: ${formatPrice(createdOrder.price)}`,
-        `• طريقة الدفع: ${payName}`,
-        `• رقم الإشعار: ${createdOrder.paymentRef}`,
+        "مرحباً منصة " + SVU_CONFIG.brandName + "، أرغب بتأكيد طلبي الجديد:",
+        "• رقم الطلب: " + createdOrder.id,
+        "• اسم الطالب: " +
+          createdOrder.studentName +
+          " (" +
+          createdOrder.studentId +
+          ")",
+        "• الفرع: " + progName,
+        "• الخدمة: " + srvName,
+        "• المادة: " + createdOrder.courseCode,
+        "• تاريخ التسليم المطلوب: " + createdOrder.deadline,
+        "• التكلفة التقديرية: " + formatPrice(createdOrder.price),
+        "• طريقة الدفع: " + payName,
+        "• رقم الإشعار: " + createdOrder.paymentRef,
       ].join("\n");
 
-      const waLink = `https://wa.me/${SVU_CONFIG.whatsappNumber}?text=${encodeURIComponent(waMessage)}`;
+      const waLink =
+        "https://wa.me/" +
+        SVU_CONFIG.whatsappNumber +
+        "?text=" +
+        encodeURIComponent(waMessage);
 
       document.getElementById("modalOrderId").textContent = createdOrder.id;
       document.getElementById("modalWhatsappConfirmBtn").href = waLink;
-      document.getElementById("modalTrackBtn").href = `student-dashboard.html`;
+      document.getElementById("modalTrackBtn").href = "student-dashboard.html";
 
       const successModal = new bootstrap.Modal(
         document.getElementById("orderSuccessModal"),
@@ -580,7 +693,7 @@ function initOrderRequestPage() {
 }
 
 /* ---------------------------------------------------------
-3. منطق لوحة متابعة طلبات الطالب (student-dashboard.html)
+4. منطق لوحة متابعة طلبات الطالب (student-dashboard.html)
    --------------------------------------------------------- */
 function initStudentDashboardPage() {
   const authGuard = document.getElementById("dashboardAuthGuard");
@@ -596,88 +709,95 @@ function initStudentDashboardPage() {
   authGuard.classList.add("d-none");
   mainContent.classList.remove("d-none");
 
-  const progName =
-    SVU_PROGRAMS[currentStudent.program]?.name || currentStudent.program;
+  const progName = SVU_PROGRAMS[currentStudent.program]
+    ? SVU_PROGRAMS[currentStudent.program].name
+    : currentStudent.program;
   document.getElementById("dashStudentName").textContent =
-    `أهلاً بك، ${currentStudent.fullName}`;
+    "أهلاً بك، " + currentStudent.fullName;
   document.getElementById("dashStudentMeta").textContent =
-    `الرقم الجامعي: ${currentStudent.studentId} • ${progName}`;
+    "الرقم الجامعي: " + currentStudent.studentId + " • " + progName;
 
   const container = document.getElementById("studentOrdersContainer");
   const filterInput = document.getElementById("dashFilterInput");
 
-  // عناصر نافذة إلغاء الطلب
   const cancelModalEl = document.getElementById("cancelOrderModal");
   const cancelModal = cancelModalEl ? new bootstrap.Modal(cancelModalEl) : null;
   const confirmCancelBtn = document.getElementById("confirmCancelOrderBtn");
   let pendingCancelOrderId = null;
 
-  const renderMyOrders = () => {
+  const renderMyOrders = function () {
     const allMyOrders = SVU_DB.getOrdersByStudent(currentStudent);
 
-    // تحديث الإحصائيات السريعة للطالب
     document.getElementById("statMyTotal").textContent = allMyOrders.length;
     document.getElementById("statMyPending").textContent = allMyOrders.filter(
-      (o) => o.status === "pending" || o.status === "paid",
+      function (o) {
+        return o.status === "pending" || o.status === "paid";
+      },
     ).length;
     document.getElementById("statMyProgress").textContent = allMyOrders.filter(
-      (o) => o.status === "progress",
+      function (o) {
+        return o.status === "progress";
+      },
     ).length;
     document.getElementById("statMyDone").textContent = allMyOrders.filter(
-      (o) => o.status === "done",
+      function (o) {
+        return o.status === "done";
+      },
     ).length;
 
     const query = String(filterInput.value || "")
       .trim()
       .toLowerCase();
     const filtered = query
-      ? allMyOrders.filter(
-          (o) =>
+      ? allMyOrders.filter(function (o) {
+          return (
             o.id.toLowerCase().includes(query) ||
             String(o.courseCode || "")
               .toLowerCase()
-              .includes(query),
-        )
+              .includes(query)
+          );
+        })
       : allMyOrders;
 
     if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="col-12">
-          <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
-            <i class="bi bi-inbox display-4 text-primary opacity-50 mb-3"></i>
-            <h5 class="fw-bold mb-2">${query ? "لا توجد طلبات مطابقة للفلتر" : "لا توجد طلبات مسجلة في حسابك بعد"}</h5>
-            <p class="text-muted small mb-4">
-              ${query ? "جرّب مسح خانة البحث لعرض جميع طلباتك." : "ابدأ الآن بتقديم أول طلب خدمة أكاديمية وسيظهر هنا فوراً لمتابعته."}
-            </p>
-            <div>
-              <a href="order-request.html" class="btn btn-accent px-4">
-                <i class="bi bi-send-check me-1"></i> تقديم طلب جديد
-              </a>
-            </div>
-          </div>
-        </div>
-      `;
+      container.innerHTML =
+        '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">' +
+        '<i class="bi bi-inbox display-4 text-primary opacity-50 mb-3"></i>' +
+        '<h5 class="fw-bold mb-2">' +
+        (query
+          ? "لا توجد طلبات مطابقة للفلتر"
+          : "لا توجد طلبات مسجلة في حسابك بعد") +
+        "</h5>" +
+        '<p class="text-muted small mb-4">' +
+        (query
+          ? "جرّب مسح خانة البحث لعرض جميع طلباتك."
+          : "ابدأ الآن بتقديم أول طلب خدمة أكاديمية وسيظهر هنا فوراً لمتابعته.") +
+        "</p>" +
+        '<div><a href="order-request.html" class="btn btn-accent px-4"><i class="bi bi-send-check me-1"></i> تقديم طلب جديد</a></div>' +
+        "</div></div>";
       return;
     }
 
     container.innerHTML = filtered
-      .map((order) => buildStudentOrderCard(order))
+      .map(function (order) {
+        return buildStudentOrderCard(order);
+      })
       .join("");
 
-    // ربط أزرار تحميل الحل
-    container.querySelectorAll(".btn-download-solution").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        handleSolutionDownload(
-          btn.dataset.filename || "Solution.pdf",
-          btn.dataset.link || "",
-          btn.dataset.orderid,
-        );
+    container
+      .querySelectorAll(".btn-download-solution")
+      .forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          handleSolutionDownload(
+            btn.dataset.filename || "Solution.pdf",
+            btn.dataset.link || "",
+            btn.dataset.orderid,
+          );
+        });
       });
-    });
 
-    // ربط أزرار إلغاء الطلب (متاحة فقط قبل "قيد الإنجاز")
-    container.querySelectorAll(".btn-cancel-order").forEach((btn) => {
-      btn.addEventListener("click", () => {
+    container.querySelectorAll(".btn-cancel-order").forEach(function (btn) {
+      btn.addEventListener("click", function () {
         pendingCancelOrderId = btn.dataset.orderid;
         document.getElementById("cancelModalOrderId").textContent =
           pendingCancelOrderId;
@@ -687,9 +807,8 @@ function initStudentDashboardPage() {
     });
   };
 
-  // تنفيذ الإلغاء بعد التأكيد مع فحص فوري للحالة
   if (confirmCancelBtn) {
-    confirmCancelBtn.addEventListener("click", () => {
+    confirmCancelBtn.addEventListener("click", function () {
       if (!pendingCancelOrderId) return;
 
       const latestOrder = SVU_DB.getOrderById(pendingCancelOrderId);
@@ -708,11 +827,19 @@ function initStudentDashboardPage() {
       }
 
       const reason = document.getElementById("cancelReasonInput").value.trim();
-      SVU_DB.updateOrder(pendingCancelOrderId, {
-        status: "cancelled",
-        cancelReason: reason || "إلغاء بناءً على رغبة الطالب قبل بدء العمل",
-        cancelledAt: new Date().toISOString(),
-      });
+      SVU_DB.updateOrder(
+        pendingCancelOrderId,
+        {
+          status: "cancelled",
+          cancelReason: reason || "إلغاء بناءً على رغبة الطالب قبل بدء العمل",
+          cancelledAt: new Date().toISOString(),
+        },
+        "قام الطالب بإلغاء الطلب" + (reason ? " (" + reason + ")" : ""),
+        {
+          name: currentStudent.fullName + " (الطالب)",
+          username: currentStudent.studentId,
+        },
+      );
 
       if (cancelModal) cancelModal.hide();
       pendingCancelOrderId = null;
@@ -725,20 +852,18 @@ function initStudentDashboardPage() {
   filterInput.addEventListener("input", renderMyOrders);
   renderMyOrders();
 
-  // استماع لحظي من Firebase لتحديثات الأدمن + صوت التنبيه
-  window.addEventListener("svu:orders-updated", (e) => {
+  window.addEventListener("svu:orders-updated", function (e) {
     renderMyOrders();
-    if (!e.detail?.isLocal) {
+    if (!e.detail || !e.detail.isLocal) {
       playNotificationSound("status");
       showToast("تم تحديث حالة أحد طلباتك للتو من قبل المشرف!", "info");
     }
   });
 
-  // في حال تم تجميد الحساب من قبل الأدمن أثناء فتح الصفحة
-  window.addEventListener("svu:students-updated", () => {
+  window.addEventListener("svu:students-updated", function () {
     if (!SVU_AUTH.getCurrentStudent()) {
       showToast("تم إيقاف الجلسة أو تجميد الحساب من قبل الإدارة.", "warning");
-      setTimeout(() => {
+      setTimeout(function () {
         window.location.href = "auth.html";
       }, 1000);
     }
@@ -752,32 +877,44 @@ function buildStudentOrderCard(order) {
   const canCancel = order.status === "pending" || order.status === "paid";
   const isReady = order.status === "done";
 
-  const progName = SVU_PROGRAMS[order.program]?.name || order.program;
-  const srvName = SVU_SERVICES[order.service]?.name || order.service;
-  const payName =
-    SVU_PAYMENT_METHODS[order.paymentMethod]?.name || order.paymentMethod;
+  const progName = SVU_PROGRAMS[order.program]
+    ? SVU_PROGRAMS[order.program].name
+    : order.program;
+  const srvName = SVU_SERVICES[order.service]
+    ? SVU_SERVICES[order.service].name
+    : order.service;
+  const payName = SVU_PAYMENT_METHODS[order.paymentMethod]
+    ? SVU_PAYMENT_METHODS[order.paymentMethod].name
+    : order.paymentMethod;
   const daysLeft = getDaysRemaining(order.deadline);
 
-  let deadlineBadge = `<span class="badge bg-light text-dark border"><i class="bi bi-calendar3 me-1"></i> ${formatArabicDate(order.deadline)}</span>`;
+  let deadlineBadge =
+    '<span class="badge bg-light text-dark border"><i class="bi bi-calendar3 me-1"></i> ' +
+    formatArabicDate(order.deadline) +
+    "</span>";
   if (!isReady && !isCancelled) {
     if (daysLeft < 0) {
-      deadlineBadge += ` <span class="badge bg-danger">تجاوز الموعد</span>`;
+      deadlineBadge += ' <span class="badge bg-danger">تجاوز الموعد</span>';
     } else if (daysLeft <= 3) {
-      deadlineBadge += ` <span class="badge bg-danger bg-opacity-75">عاجل (${daysLeft} يوم)</span>`;
+      deadlineBadge +=
+        ' <span class="badge bg-danger bg-opacity-75">عاجل (' +
+        daysLeft +
+        " يوم)</span>";
     }
   }
 
   let progressSectionHtml = "";
   if (isCancelled) {
-    progressSectionHtml = `
-      <div class="alert alert-danger border-0 rounded-3 mb-4 small d-flex align-items-center gap-2">
-        <i class="bi bi-x-octagon-fill fs-5"></i>
-        <div>
-          <strong>تم إلغاء هذا الطلب.</strong>
-          ${order.cancelReason ? `<span class="d-block text-muted">السبب: ${escapeHtml(order.cancelReason)}</span>` : ""}
-        </div>
-      </div>
-    `;
+    progressSectionHtml =
+      '<div class="alert alert-danger border-0 rounded-3 mb-4 small d-flex align-items-center gap-2">' +
+      '<i class="bi bi-x-octagon-fill fs-5"></i>' +
+      "<div><strong>تم إلغاء هذا الطلب.</strong>" +
+      (order.cancelReason
+        ? '<span class="d-block text-muted">السبب: ' +
+          escapeHtml(order.cancelReason) +
+          "</span>"
+        : "") +
+      "</div></div>";
   } else {
     const steps = [
       { key: "pending", label: "قيد المراجعة", step: 1 },
@@ -788,7 +925,7 @@ function buildStudentOrderCard(order) {
     const progressPercent = ((currentStep - 1) / 3) * 100;
 
     const stepsHtml = steps
-      .map((s) => {
+      .map(function (s) {
         const isDone = currentStep >= s.step;
         const isCurrent = currentStep === s.step;
         const circleClass = isDone
@@ -800,123 +937,135 @@ function buildStudentOrderCard(order) {
             ? "fw-semibold text-dark"
             : "text-muted";
 
-        return `
-          <div class="text-center" style="z-index: 2; width: 25%;">
-            <div class="mx-auto rounded-circle border d-flex align-items-center justify-content-center mb-1 ${circleClass}"
-                 style="width: 34px; height: 34px; font-size: 0.85rem;">
-              ${isDone ? '<i class="bi bi-check-lg"></i>' : s.step}
-            </div>
-            <div class="small ${textClass}" style="font-size: 0.78rem;">${s.label}</div>
-          </div>
-        `;
+        return (
+          '<div class="text-center" style="z-index: 2; width: 25%;">' +
+          '<div class="mx-auto rounded-circle border d-flex align-items-center justify-content-center mb-1 ' +
+          circleClass +
+          '" style="width: 34px; height: 34px; font-size: 0.85rem;">' +
+          (isDone ? '<i class="bi bi-check-lg"></i>' : s.step) +
+          "</div>" +
+          '<div class="small ' +
+          textClass +
+          '" style="font-size: 0.78rem;">' +
+          s.label +
+          "</div></div>"
+        );
       })
       .join("");
 
-    progressSectionHtml = `
-      <div class="position-relative mb-4 pt-2 pb-1">
-        <div class="progress position-absolute start-0 end-0" style="height: 4px; top: 24px; z-index: 1; margin: 0 12%;">
-          <div class="progress-bar bg-primary" role="progressbar" style="width: ${progressPercent}%;"></div>
-        </div>
-        <div class="d-flex justify-content-between position-relative">
-          ${stepsHtml}
-        </div>
-      </div>
-    `;
+    progressSectionHtml =
+      '<div class="position-relative mb-4 pt-2 pb-1">' +
+      '<div class="progress position-absolute start-0 end-0" style="height: 4px; top: 24px; z-index: 1; margin: 0 12%;">' +
+      '<div class="progress-bar bg-primary" role="progressbar" style="width: ' +
+      progressPercent +
+      '%;"></div></div>' +
+      '<div class="d-flex justify-content-between position-relative">' +
+      stepsHtml +
+      "</div></div>";
   }
 
   const waFollowText = encodeURIComponent(
     isCancelled
-      ? `مرحباً المرشد الأكاديمي A+، قمت بإلغاء الطلب رقم ${order.id} وأرغب بالمتابعة بخصوص الحوالة.`
-      : `مرحباً المرشد الأكاديمي A+، أستفسر عن حالة طلبي رقم ${order.id} لمادة ${order.courseCode}.`,
+      ? "مرحباً " +
+          SVU_CONFIG.brandName +
+          "، قمت بإلغاء الطلب رقم " +
+          order.id +
+          " وأرغب بالمتابعة بخصوص الحوالة."
+      : "مرحباً " +
+          SVU_CONFIG.brandName +
+          "، أستفسر عن حالة طلبي رقم " +
+          order.id +
+          " لمادة " +
+          order.courseCode +
+          ".",
   );
 
   let actionButtonsHtml = "";
   if (isReady) {
-    actionButtonsHtml = `
-      <button type="button" class="btn btn-success fw-bold px-4 btn-download-solution"
-        data-orderid="${escapeHtml(order.id)}"
-        data-filename="${escapeHtml(order.solutionFileName || order.id + "_Solution.pdf")}"
-        data-link="${escapeHtml(order.solutionLink || "")}">
-        <i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل الحل النهائي (${escapeHtml(order.solutionFileName || "ملف الحل")})
-      </button>
-    `;
+    actionButtonsHtml =
+      '<button type="button" class="btn btn-success fw-bold px-4 btn-download-solution" ' +
+      'data-orderid="' +
+      escapeHtml(order.id) +
+      '" data-filename="' +
+      escapeHtml(order.solutionFileName || order.id + "_Solution.pdf") +
+      '" data-link="' +
+      escapeHtml(order.solutionLink || "") +
+      '">' +
+      '<i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل الحل النهائي (' +
+      escapeHtml(order.solutionFileName || "ملف الحل") +
+      ")</button>";
   } else if (isCancelled) {
-    actionButtonsHtml = `
-      <span class="text-muted small"><i class="bi bi-slash-circle me-1"></i> الطلب متوقف وملغي.</span>
-    `;
+    actionButtonsHtml =
+      '<span class="text-muted small"><i class="bi bi-slash-circle me-1"></i> الطلب متوقف وملغي.</span>';
   } else if (canCancel) {
-    actionButtonsHtml = `
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-light text-muted border px-3" disabled>
-          <i class="bi bi-lock-fill me-1"></i> التحميل يتفعّل فور جهوزية الحل
-        </button>
-        <button type="button" class="btn btn-outline-danger fw-semibold btn-cancel-order" data-orderid="${escapeHtml(order.id)}">
-          <i class="bi bi-x-circle me-1"></i> إلغاء الطلب
-        </button>
-      </div>
-    `;
+    actionButtonsHtml =
+      '<div class="d-flex flex-wrap gap-2">' +
+      '<button type="button" class="btn btn-light text-muted border px-3" disabled>' +
+      '<i class="bi bi-lock-fill me-1"></i> التحميل يتفعّل فور جهوزية الحل</button>' +
+      '<button type="button" class="btn btn-outline-danger fw-semibold btn-cancel-order" data-orderid="' +
+      escapeHtml(order.id) +
+      '"><i class="bi bi-x-circle me-1"></i> إلغاء الطلب</button></div>';
   } else {
-    actionButtonsHtml = `
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-light text-muted border px-3" disabled>
-          <i class="bi bi-gear-wide-connected me-1"></i> جاري العمل على طلبك
-        </button>
-        <span class="small text-muted">
-          <i class="bi bi-shield-check text-primary me-1"></i> بدأ العمل الفعلي (لا يمكن الإلغاء أو استرداد المبلغ)
-        </span>
-      </div>
-    `;
+    actionButtonsHtml =
+      '<div class="d-flex flex-wrap align-items-center gap-2">' +
+      '<button type="button" class="btn btn-light text-muted border px-3" disabled>' +
+      '<i class="bi bi-gear-wide-connected me-1"></i> جاري العمل على طلبك</button>' +
+      '<span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i> بدأ العمل الفعلي (لا يمكن الإلغاء أو استرداد المبلغ)</span></div>';
   }
 
-  return `
-    <div class="col-12">
-      <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white ${isCancelled ? "opacity-75" : ""}">
-        <div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div class="d-flex align-items-center gap-2">
-            <span class="badge ${isCancelled ? "bg-danger" : "bg-primary"} fs-6 px-3 py-2">${escapeHtml(order.id)}</span>
-            <div>
-              <h5 class="fw-bold mb-0">${escapeHtml(order.courseCode)}</h5>
-              <small class="text-muted">${escapeHtml(srvName)} • ${escapeHtml(progName)}</small>
-            </div>
-          </div>
-          <span class="badge ${statusInfo.badgeClass} fs-6 px-3 py-2 rounded-pill">
-            <i class="bi ${statusInfo.icon} me-1"></i> ${statusInfo.label}
-          </span>
-        </div>
-
-        <div class="card-body p-4">
-          ${progressSectionHtml}
-
-          <div class="row g-3 bg-light rounded-3 p-3 mb-4 small">
-            <div class="col-sm-6 col-md-3">
-              <span class="text-muted d-block">تاريخ التسليم المطلوب</span>
-              <div class="mt-1">${deadlineBadge}</div>
-            </div>
-            <div class="col-sm-6 col-md-3">
-              <span class="text-muted d-block">التكلفة المقدرة</span>
-              <strong class="text-primary fs-6">${formatPrice(order.price)}</strong>
-            </div>
-            <div class="col-sm-6 col-md-3">
-              <span class="text-muted d-block">طريقة الدفع / الإشعار</span>
-              <strong>${escapeHtml(payName)}</strong>
-              <span class="d-block text-muted">${escapeHtml(order.paymentRef || "-")}</span>
-            </div>
-            <div class="col-sm-6 col-md-3">
-              <span class="text-muted d-block">ملف الوظيفة المرفق</span>
-              <strong class="text-truncate d-block">${escapeHtml(order.taskFileName || "-")}</strong>
-            </div>
-          </div>
-
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            ${actionButtonsHtml}
-            <a href="https://wa.me/${SVU_CONFIG.whatsappNumber}?text=${waFollowText}" target="_blank" class="btn btn-outline-success fw-semibold">
-              <i class="bi bi-whatsapp me-1"></i> ${isCancelled ? "متابعة الحوالة عبر واتساب" : "استفسار عبر واتساب"}
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
+  return (
+    '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white ' +
+    (isCancelled ? "opacity-75" : "") +
+    '">' +
+    '<div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">' +
+    '<div class="d-flex align-items-center gap-2">' +
+    '<span class="badge ' +
+    (isCancelled ? "bg-danger" : "bg-primary") +
+    ' fs-6 px-3 py-2">' +
+    escapeHtml(order.id) +
+    "</span>" +
+    '<div><h5 class="fw-bold mb-0">' +
+    escapeHtml(order.courseCode) +
+    '</h5><small class="text-muted">' +
+    escapeHtml(srvName) +
+    " • " +
+    escapeHtml(progName) +
+    "</small></div></div>" +
+    '<span class="badge ' +
+    statusInfo.badgeClass +
+    ' fs-6 px-3 py-2 rounded-pill"><i class="bi ' +
+    statusInfo.icon +
+    ' me-1"></i> ' +
+    statusInfo.label +
+    "</span></div>" +
+    '<div class="card-body p-4">' +
+    progressSectionHtml +
+    '<div class="row g-3 bg-light rounded-3 p-3 mb-4 small">' +
+    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">تاريخ التسليم المطلوب</span><div class="mt-1">' +
+    deadlineBadge +
+    "</div></div>" +
+    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">التكلفة المقدرة</span><strong class="text-primary fs-6">' +
+    formatPrice(order.price) +
+    "</strong></div>" +
+    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">طريقة الدفع / الإشعار</span><strong>' +
+    escapeHtml(payName) +
+    '</strong><span class="d-block text-muted">' +
+    escapeHtml(order.paymentRef || "-") +
+    "</span></div>" +
+    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">ملف الوظيفة المرفق</span><strong class="text-truncate d-block">' +
+    escapeHtml(order.taskFileName || "-") +
+    "</strong></div></div>" +
+    '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">' +
+    actionButtonsHtml +
+    '<a href="https://wa.me/' +
+    SVU_CONFIG.whatsappNumber +
+    "?text=" +
+    waFollowText +
+    '" target="_blank" class="btn btn-outline-success fw-semibold">' +
+    '<i class="bi bi-whatsapp me-1"></i> ' +
+    (isCancelled ? "متابعة الحوالة عبر واتساب" : "استفسار عبر واتساب") +
+    "</a></div></div></div></div>"
+  );
 }
 
 function handleSolutionDownload(fileName, fileLink, orderId) {
@@ -931,11 +1080,18 @@ function handleSolutionDownload(fileName, fileLink, orderId) {
     } else {
       window.open(fileLink, "_blank");
     }
-    showToast(`جاري تحميل الحل النهائي للطلب ${orderId}...`, "success");
+    showToast("جاري تحميل الحل النهائي للطلب " + orderId + "...", "success");
     return;
   }
 
-  const sampleText = `منصة المرشد الأكاديمي A+ (SVU)\nرقم الطلب: ${orderId}\nاسم الملف: ${fileName}\n\nهذه نسخة معاينة لملف الحل النهائي. عند رفع المشرف لملف فعلي أو رابط Google Drive من لوحة الأدمن، سيُحمّل الملف الحقيقي هنا مباشرة.`;
+  const sampleText =
+    "منصة " +
+    SVU_CONFIG.brandName +
+    " (SVU)\nرقم الطلب: " +
+    orderId +
+    "\nاسم الملف: " +
+    fileName +
+    "\n\nهذه نسخة معاينة لملف الحل النهائي.";
   const blob = new Blob([sampleText], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -945,7 +1101,7 @@ function handleSolutionDownload(fileName, fileLink, orderId) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  showToast(`تم تنزيل ملف الحل (${fileName}) بنجاح`, "success");
+  showToast("تم تنزيل ملف الحل (" + fileName + ") بنجاح", "success");
 }
 
 /* ---------------------------------------------------------
@@ -960,28 +1116,30 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
-function compressImageToDataURL(file, maxWidth = 650, quality = 0.72) {
-  return new Promise((resolve, reject) => {
+function compressImageToDataURL(file, maxWidth, quality) {
+  const mw = maxWidth || 650;
+  const q = quality || 0.72;
+  return new Promise(function (resolve, reject) {
     const reader = new FileReader();
     reader.onerror = reject;
-    reader.onload = (event) => {
+    reader.onload = function (event) {
       const img = new Image();
       img.onerror = reject;
-      img.onload = () => {
+      img.onload = function () {
         const canvas = document.createElement("canvas");
         let width = img.width;
         let height = img.height;
 
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
+        if (width > mw) {
+          height = Math.round((height * mw) / width);
+          width = mw;
         }
 
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
+        resolve(canvas.toDataURL("image/jpeg", q));
       };
       img.src = event.target.result;
     };
