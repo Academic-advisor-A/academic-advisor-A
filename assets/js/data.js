@@ -1443,3 +1443,11 @@ function showToast(message, type) {
 
 // بدء الاتصال السحابي فور تحميل الملف
 SVU_CLOUD.ready = SVU_CLOUD.init();
+// تسجيل تطبيق الويب التقدّمي (PWA)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (err) {
+      console.log("PWA ServiceWorker skipped:", err);
+    });
+  });
+}

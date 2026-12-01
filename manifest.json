@@ -1,0 +1,21 @@
+{
+  "name": "المرشد الأكاديمي A+ | خدمات الجامعة الافتراضية",
+  "short_name": "المرشد A+",
+  "description": "منصة خدمات طلاب الجامعة الافتراضية السورية (SVU)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2942",
+  "theme_color": "#0f2942",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./assets/icons/logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
