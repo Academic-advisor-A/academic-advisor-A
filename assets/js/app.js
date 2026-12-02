@@ -709,6 +709,11 @@ function initStudentDashboardPage() {
   authGuard.classList.add("d-none");
   mainContent.classList.remove("d-none");
 
+  // طلب إذن الإشعارات من موبايل الطالب
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+
   const progName = SVU_PROGRAMS[currentStudent.program]
     ? SVU_PROGRAMS[currentStudent.program].name
     : currentStudent.program;
@@ -857,6 +862,33 @@ function initStudentDashboardPage() {
     if (!e.detail || !e.detail.isLocal) {
       playNotificationSound("status");
       showToast("تم تحديث حالة أحد طلباتك للتو من قبل المشرف!", "info");
+
+      // إظهار إشعار حقيقي في شريط إشعارات الموبايل
+      if ("Notification" in window && Notification.permission === "granted") {
+        const notifTitle =
+          "تحديث على طلبك - " + (SVU_CONFIG.brandName || "المرشد الأكاديمي A+");
+        const notifOptions = {
+          body: "تم تحديث حالة أحد طلباتك الآن، اضغط للمتابعة.",
+          icon: "assets/icon/icon-192.png",
+          badge: "assets/icon/icon-192.png",
+          vibrate: [200, 100, 200],
+        };
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.ready
+            .then(function (reg) {
+              reg.showNotification(notifTitle, notifOptions);
+            })
+            .catch(function () {
+              try {
+                new Notification(notifTitle, notifOptions);
+              } catch (err) {}
+            });
+        } else {
+          try {
+            new Notification(notifTitle, notifOptions);
+          } catch (err) {}
+        }
+      }
     }
   });
 
