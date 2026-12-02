@@ -1014,6 +1014,79 @@ const SVU_AUTH = {
     return student;
   },
 
+  async updateProfile(accountId, data) {
+    const idx = _studentsCache.findIndex(function (s) {
+      return s.id === accountId;
+    });
+    if (idx === -1) {
+      return { ok: false, error: "الحساب غير موجود." };
+    }
+
+    const current = _studentsCache[idx];
+    const cleanName = String(data.fullName || "").trim();
+    const cleanPhone = String(data.phone || "").trim();
+    const cleanProgram = String(data.program || "").trim();
+    const newPassword = String(data.newPassword || "");
+    const currentPassword = String(data.currentPassword || "");
+
+    if (!cleanName || !cleanPhone || !cleanProgram) {
+      return {
+        ok: false,
+        error: "يرجى تعبئة الاسم ورقم الواتساب والفرع الدراسي.",
+      };
+    }
+
+    const existsPhone = _studentsCache.some(function (s) {
+      return s.id !== accountId && s.phone === cleanPhone;
+    });
+    if (existsPhone) {
+      return { ok: false, error: "رقم الواتساب هذا مرتبط بحساب آخر مسبقاً." };
+    }
+
+    const updates = {
+      fullName: cleanName,
+      phone: cleanPhone,
+      program: cleanProgram,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (newPassword) {
+      if (currentPassword !== current.password) {
+        return { ok: false, error: "كلمة المرور الحالية غير صحيحة." };
+      }
+      if (newPassword.length < 6) {
+        return {
+          ok: false,
+          error:
+            "يجب أن تتكون كلمة المرور الجديدة من 6 أحرف أو أرقام على الأقل.",
+        };
+      }
+      updates.password = newPassword;
+    }
+
+    try {
+      _lastLocalStudentsWrite = Date.now();
+      if (svuFirestore) {
+        await svuFirestore
+          .collection("students")
+          .doc(accountId)
+          .update(updates);
+      }
+      _studentsCache[idx] = Object.assign({}, current, updates);
+      window.dispatchEvent(
+        new CustomEvent("svu:students-updated", { detail: { isLocal: true } }),
+      );
+      return { ok: true, student: _studentsCache[idx] };
+    } catch (err) {
+      console.error("Update profile error:", err);
+      return {
+        ok: false,
+        error:
+          "تعذر حفظ التعديلات في قاعدة البيانات. تحقق من اتصالك بالإنترنت.",
+      };
+    }
+  },
+
   toggleStudentStatus(accountId) {
     const idx = _studentsCache.findIndex(function (s) {
       return s.id === accountId;
@@ -1443,6 +1516,7 @@ function showToast(message, type) {
 
 // بدء الاتصال السحابي فور تحميل الملف
 SVU_CLOUD.ready = SVU_CLOUD.init();
+
 // تسجيل تطبيق الويب التقدّمي (PWA)
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
@@ -1451,3 +1525,4 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+/* === نهاية ملف data.js === */

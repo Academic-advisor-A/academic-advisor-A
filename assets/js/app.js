@@ -155,12 +155,19 @@ function renderNavbarAuth() {
       '<i class="bi bi-list-check text-primary me-1"></i> متابعة طلباتي</a></li>' +
       '<li><a class="dropdown-item py-2 small" href="order-request.html">' +
       '<i class="bi bi-plus-circle text-success me-1"></i> تقديم طلب جديد</a></li>' +
+      '<li><button type="button" id="navEditProfileBtn" class="dropdown-item py-2 small">' +
+      '<i class="bi bi-person-gear text-warning me-1"></i> تعديل بياناتي</button></li>' +
       '<li><hr class="dropdown-divider my-1" /></li>' +
       '<li><button type="button" id="navLogoutBtn" class="dropdown-item py-2 small text-danger fw-semibold">' +
       '<i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج</button></li>' +
       "</ul></div>" +
       '<a href="order-request.html" class="btn btn-accent px-4">' +
       '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
+
+    const editProfileNavBtn = document.getElementById("navEditProfileBtn");
+    if (editProfileNavBtn) {
+      editProfileNavBtn.addEventListener("click", openStudentProfileModal);
+    }
 
     const logoutBtn = document.getElementById("navLogoutBtn");
     if (logoutBtn) {
@@ -410,15 +417,16 @@ function initOrderRequestPage() {
   });
 
   const fillStudentInfo = function () {
+    const latestStudent = SVU_AUTH.getCurrentStudent() || currentStudent;
     document.getElementById("bannerStudentName").textContent =
-      currentStudent.fullName;
+      latestStudent.fullName;
     document.getElementById("bannerStudentId").textContent =
-      currentStudent.studentId;
-    document.getElementById("studentName").value = currentStudent.fullName;
-    document.getElementById("studentId").value = currentStudent.studentId;
-    document.getElementById("studentPhone").value = currentStudent.phone;
-    if (currentStudent.program && SVU_PROGRAMS[currentStudent.program]) {
-      programSelect.value = currentStudent.program;
+      latestStudent.studentId;
+    document.getElementById("studentName").value = latestStudent.fullName;
+    document.getElementById("studentId").value = latestStudent.studentId;
+    document.getElementById("studentPhone").value = latestStudent.phone;
+    if (latestStudent.program && SVU_PROGRAMS[latestStudent.program]) {
+      programSelect.value = latestStudent.program;
     }
   };
   fillStudentInfo();
@@ -600,6 +608,7 @@ function initOrderRequestPage() {
     }
 
     try {
+      const activeStudent = SVU_AUTH.getCurrentStudent() || currentStudent;
       const priceResult = updateCalculator();
       const taskFileEl = document.getElementById("taskFile");
       const taskFileName = taskFileEl.files[0]
@@ -607,9 +616,9 @@ function initOrderRequestPage() {
         : "لم يُرفق ملف (سيُرسل عبر واتساب)";
 
       const orderPayload = {
-        studentAccountId: currentStudent.id,
-        studentName: currentStudent.fullName,
-        studentId: currentStudent.studentId,
+        studentAccountId: activeStudent.id,
+        studentName: activeStudent.fullName,
+        studentId: activeStudent.studentId,
         phone: document.getElementById("studentPhone").value.trim(),
         program: programSelect.value,
         service: serviceSelect.value,
@@ -744,6 +753,18 @@ function initStudentDashboardPage() {
   document.getElementById("dashStudentMeta").textContent =
     "الرقم الجامعي: " + currentStudent.studentId + " • " + progName;
 
+  // زر تعديل بيانات الطالب داخل لوحة المتابعة
+  const metaEl = document.getElementById("dashStudentMeta");
+  if (metaEl && !document.getElementById("dashEditProfileBtn")) {
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.id = "dashEditProfileBtn";
+    editBtn.className = "btn btn-sm btn-outline-primary mt-2 fw-semibold";
+    editBtn.innerHTML = '<i class="bi bi-person-gear me-1"></i> تعديل بياناتي';
+    editBtn.addEventListener("click", openStudentProfileModal);
+    metaEl.insertAdjacentElement("afterend", editBtn);
+  }
+
   const container = document.getElementById("studentOrdersContainer");
   const filterInput = document.getElementById("dashFilterInput");
 
@@ -755,7 +776,8 @@ function initStudentDashboardPage() {
   let pendingCancelOrderId = null;
 
   const renderMyOrders = function () {
-    const allMyOrders = SVU_DB.getOrdersByStudent(currentStudent);
+    const activeStudent = SVU_AUTH.getCurrentStudent() || currentStudent;
+    const allMyOrders = SVU_DB.getOrdersByStudent(activeStudent);
 
     document.getElementById("statMyTotal").textContent = allMyOrders.length;
     document.getElementById("statMyPending").textContent = allMyOrders.filter(
@@ -865,6 +887,7 @@ function initStudentDashboardPage() {
     // إرسال التقييم وحفظه في Firebase
     container.querySelectorAll(".btn-submit-rating").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        const activeStu = SVU_AUTH.getCurrentStudent() || currentStudent;
         const orderId = btn.dataset.orderid;
         const box = container.querySelector(
           '.rating-box[data-orderid="' + orderId + '"]',
@@ -888,8 +911,8 @@ function initStudentDashboardPage() {
             "/5 نجوم)" +
             (comment ? ": " + comment : ""),
           {
-            name: currentStudent.fullName + " (الطالب)",
-            username: currentStudent.studentId,
+            name: activeStu.fullName + " (الطالب)",
+            username: activeStu.studentId,
           },
         );
         playNotificationSound("success");
@@ -902,6 +925,7 @@ function initStudentDashboardPage() {
   if (confirmCancelBtn) {
     confirmCancelBtn.addEventListener("click", function () {
       if (!pendingCancelOrderId) return;
+      const activeStu = SVU_AUTH.getCurrentStudent() || currentStudent;
 
       const latestOrder = SVU_DB.getOrderById(pendingCancelOrderId);
       if (
@@ -928,8 +952,8 @@ function initStudentDashboardPage() {
         },
         "قام الطالب بإلغاء الطلب" + (reason ? " (" + reason + ")" : ""),
         {
-          name: currentStudent.fullName + " (الطالب)",
-          username: currentStudent.studentId,
+          name: activeStu.fullName + " (الطالب)",
+          username: activeStu.studentId,
         },
       );
 
@@ -980,12 +1004,21 @@ function initStudentDashboardPage() {
   });
 
   window.addEventListener("svu:students-updated", function () {
-    if (!SVU_AUTH.getCurrentStudent()) {
+    const active = SVU_AUTH.getCurrentStudent();
+    if (!active) {
       showToast("تم إيقاف الجلسة أو تجميد الحساب من قبل الإدارة.", "warning");
       setTimeout(function () {
         window.location.href = "auth.html";
       }, 1000);
+      return;
     }
+    const pName = SVU_PROGRAMS[active.program]
+      ? SVU_PROGRAMS[active.program].name
+      : active.program;
+    document.getElementById("dashStudentName").textContent =
+      "أهلاً بك، " + active.fullName;
+    document.getElementById("dashStudentMeta").textContent =
+      "الرقم الجامعي: " + active.studentId + " • " + pName;
   });
 }
 
@@ -1415,6 +1448,167 @@ function downloadOrderReceiptImage(order) {
 
   playNotificationSound("success");
   showToast("تم حفظ إيصال الطلب كصورة بنجاح!", "success");
+}
+
+/* ---------------------------------------------------------
+   نافذة تعديل بيانات الطالب (Profile Modal)
+   --------------------------------------------------------- */
+function openStudentProfileModal() {
+  const student = SVU_AUTH.getCurrentStudent();
+  if (!student) return;
+
+  let modalEl = document.getElementById("studentProfileModal");
+  if (!modalEl) {
+    modalEl = document.createElement("div");
+    modalEl.id = "studentProfileModal";
+    modalEl.className = "modal fade";
+    modalEl.tabIndex = -1;
+    modalEl.innerHTML =
+      '<div class="modal-dialog modal-dialog-centered">' +
+      '<div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +
+      '<div class="modal-header border-bottom py-3">' +
+      '<h5 class="modal-title fw-bold"><i class="bi bi-person-gear text-warning me-1"></i> تعديل بياناتي</h5>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
+      "</div>" +
+      '<form id="studentProfileForm">' +
+      '<div class="modal-body p-4">' +
+      '<div id="profErrorBox" class="alert alert-danger py-2 px-3 small d-none"></div>' +
+      '<div class="mb-3">' +
+      '<label class="form-label small fw-semibold">الرقم الجامعي</label>' +
+      '<input type="text" id="profStudentId" class="form-control" disabled />' +
+      '<div class="form-text small">الرقم الجامعي ثابت ومرتبط بطلباتك ولا يمكن تغييره.</div>' +
+      "</div>" +
+      '<div class="mb-3">' +
+      '<label for="profFullName" class="form-label small fw-semibold">الاسم الكامل <span class="text-danger">*</span></label>' +
+      '<input type="text" id="profFullName" class="form-control" required />' +
+      "</div>" +
+      '<div class="mb-3">' +
+      '<label for="profPhone" class="form-label small fw-semibold">رقم الواتساب <span class="text-danger">*</span></label>' +
+      '<input type="tel" id="profPhone" class="form-control" dir="ltr" required />' +
+      "</div>" +
+      '<div class="mb-3">' +
+      '<label for="profProgram" class="form-label small fw-semibold">الفرع الدراسي <span class="text-danger">*</span></label>' +
+      '<select id="profProgram" class="form-select" required></select>' +
+      "</div>" +
+      '<hr class="my-3" />' +
+      '<div class="small fw-bold text-primary mb-2"><i class="bi bi-key me-1"></i> تغيير كلمة المرور (اختياري)</div>' +
+      '<div class="mb-2">' +
+      '<input type="password" id="profCurrentPass" class="form-control form-control-sm" placeholder="كلمة المرور الحالية" />' +
+      "</div>" +
+      '<div class="row g-2">' +
+      '<div class="col-6"><input type="password" id="profNewPass" class="form-control form-control-sm" placeholder="الجديدة (6 أحرف+)" minlength="6" /></div>' +
+      '<div class="col-6"><input type="password" id="profConfirmPass" class="form-control form-control-sm" placeholder="تأكيد الجديدة" minlength="6" /></div>' +
+      "</div>" +
+      '<div class="form-text small mt-1">اترك حقول كلمة المرور فارغة إذا لم ترغب بتغييرها.</div>' +
+      "</div>" +
+      '<div class="modal-footer border-top py-3">' +
+      '<button type="button" class="btn btn-light border" data-bs-dismiss="modal">إلغاء</button>' +
+      '<button type="submit" id="saveProfileSubmitBtn" class="btn btn-accent fw-bold px-4">حفظ التعديلات</button>' +
+      "</div></form></div></div>";
+
+    document.body.appendChild(modalEl);
+
+    const form = document.getElementById("studentProfileForm");
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const activeStudent = SVU_AUTH.getCurrentStudent();
+      if (!activeStudent) return;
+
+      const errBox = document.getElementById("profErrorBox");
+      errBox.classList.add("d-none");
+
+      const newPass = document.getElementById("profNewPass").value;
+      const confirmPass = document.getElementById("profConfirmPass").value;
+      if (newPass && newPass !== confirmPass) {
+        errBox.textContent = "كلمتا المرور الجديدتان غير متطابقتين.";
+        errBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return;
+      }
+
+      const btn = document.getElementById("saveProfileSubmitBtn");
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span> جاري الحفظ...';
+
+      try {
+        const res = await SVU_AUTH.updateProfile(activeStudent.id, {
+          fullName: document.getElementById("profFullName").value,
+          phone: document.getElementById("profPhone").value,
+          program: document.getElementById("profProgram").value,
+          currentPassword: document.getElementById("profCurrentPass").value,
+          newPassword: newPass,
+        });
+
+        if (!res.ok) {
+          errBox.textContent = res.error;
+          errBox.classList.remove("d-none");
+          playNotificationSound("error");
+          return;
+        }
+
+        // تحديث الهيدر ولوحة الطالب وصفحة الطلب فوراً بالبيانات الجديدة
+        renderNavbarAuth();
+        initDarkMode();
+        initShareButton();
+
+        const updated = res.student;
+        const pName = SVU_PROGRAMS[updated.program]
+          ? SVU_PROGRAMS[updated.program].name
+          : updated.program;
+
+        const dashName = document.getElementById("dashStudentName");
+        const dashMeta = document.getElementById("dashStudentMeta");
+        if (dashName) dashName.textContent = "أهلاً بك، " + updated.fullName;
+        if (dashMeta) {
+          dashMeta.textContent =
+            "الرقم الجامعي: " + updated.studentId + " • " + pName;
+        }
+
+        const bannerName = document.getElementById("bannerStudentName");
+        const orderName = document.getElementById("studentName");
+        const orderPhone = document.getElementById("studentPhone");
+        const orderProg = document.getElementById("programSelect");
+        if (bannerName) bannerName.textContent = updated.fullName;
+        if (orderName) orderName.value = updated.fullName;
+        if (orderPhone) orderPhone.value = updated.phone;
+        if (orderProg && SVU_PROGRAMS[updated.program]) {
+          orderProg.value = updated.program;
+        }
+
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        playNotificationSound("success");
+        showToast("تم تحديث بيانات حسابك بنجاح!", "success");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
+    });
+  }
+
+  // تعبئة البيانات الحالية للطالب في كل مرة تُفتح فيها النافذة
+  document.getElementById("profErrorBox").classList.add("d-none");
+  document.getElementById("profStudentId").value = student.studentId || "";
+  document.getElementById("profFullName").value = student.fullName || "";
+  document.getElementById("profPhone").value = student.phone || "";
+  document.getElementById("profCurrentPass").value = "";
+  document.getElementById("profNewPass").value = "";
+  document.getElementById("profConfirmPass").value = "";
+
+  const progSelect = document.getElementById("profProgram");
+  progSelect.innerHTML = "";
+  Object.entries(SVU_PROGRAMS).forEach(function (entry) {
+    const opt = document.createElement("option");
+    opt.value = entry[0];
+    opt.textContent = entry[1].name;
+    progSelect.appendChild(opt);
+  });
+  if (student.program && SVU_PROGRAMS[student.program]) {
+    progSelect.value = student.program;
+  }
+
+  bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 
 /* ---------------------------------------------------------
