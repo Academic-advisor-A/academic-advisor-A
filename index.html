@@ -168,8 +168,10 @@
     <section id="services" class="py-5 my-4">
       <div class="container">
         <div class="text-center mb-5">
-          <h2 class="fw-bold">خدماتنا الأكاديمية المتكاملة</h2>
-          <p class="text-muted">
+          <h2 id="homeServicesTitle" class="fw-bold">
+            خدماتنا الأكاديمية المتكاملة
+          </h2>
+          <p id="homeServicesSubtitle" class="text-muted">
             اختر الخدمة التي تحتاجها ودع فريقنا المختص يتولى المهمة باحترافية
           </p>
         </div>
@@ -304,7 +306,7 @@
       </div>
     </section>
 
-    <!-- 7. قسم الأسئلة الشائعة (FAQ) -->
+    <!-- 7. قسم الأسئلة الشائعة (FAQ - يتحدث تلقائياً من لوحة التحكم) -->
     <section id="faq" class="py-5 bg-white">
       <div class="container">
         <div class="text-center mb-5">
@@ -320,129 +322,8 @@
 
         <div class="row justify-content-center">
           <div class="col-lg-9">
-            <div class="accordion faq-accordion" id="svuFaqAccordion">
-              <div class="accordion-item">
-                <h2 class="accordion-header">
-                  <button
-                    class="accordion-button collapsed"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#faq1"
-                  >
-                    1. هل الحلول والوظائف خالية من الانتحال العلمي (الاقتباس)؟
-                  </button>
-                </h2>
-                <div
-                  id="faq1"
-                  class="accordion-collapse collapse"
-                  data-bs-parent="#svuFaqAccordion"
-                >
-                  <div class="accordion-body text-muted">
-                    نعم بالتأكيد. يتم إعداد كل وظيفة أو حلقة بحث بشكل مخصص
-                    ومستقل لكل طالب بإشراف مختصين في المادة، مع مراعاة شروط
-                    التوثيق الأكاديمي الصارمة في الجامعة الافتراضية لتجنب أي
-                    تشابه أو اقتباس.
-                  </div>
-                </div>
-              </div>
-
-              <div class="accordion-item">
-                <h2 class="accordion-header">
-                  <button
-                    class="accordion-button collapsed"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#faq2"
-                  >
-                    2. ما هي طرق الدفع المتاحة لتأكيد الطلب؟
-                  </button>
-                </h2>
-                <div
-                  id="faq2"
-                  class="accordion-collapse collapse"
-                  data-bs-parent="#svuFaqAccordion"
-                >
-                  <div class="accordion-body text-muted">
-                    نوفر طرق دفع مرنة ومناسبة لجميع الطلاب داخل سوريا وخارجها،
-                    تشمل التحويل عبر <strong>شام كاش</strong> وشركات الحوالات
-                    المحلية <strong>(الهرم / الفؤاد)</strong>، ويُرفق إشعار
-                    الدفع مباشرة ضمن نموذج الطلب.
-                  </div>
-                </div>
-              </div>
-
-              <div class="accordion-item">
-                <h2 class="accordion-header">
-                  <button
-                    class="accordion-button collapsed"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#faq3"
-                  >
-                    3. هل بياناتي الجامعية وملفاتي سرية بالكامل؟
-                  </button>
-                </h2>
-                <div
-                  id="faq3"
-                  class="accordion-collapse collapse"
-                  data-bs-parent="#svuFaqAccordion"
-                >
-                  <div class="accordion-body text-muted">
-                    نلتزم بالسرية التامة لجميع معلومات الطالب (الاسم، الرقم
-                    الجامعي، وملفات المواد). لا يتم مشاركة بياناتك أو ملفاتك مع
-                    أي طرف ثالث نهائياً.
-                  </div>
-                </div>
-              </div>
-
-              <div class="accordion-item">
-                <h2 class="accordion-header">
-                  <button
-                    class="accordion-button collapsed"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#faq4"
-                  >
-                    4. كيف أتابع حالة طلبي وأستلم الحل النهائي؟
-                  </button>
-                </h2>
-                <div
-                  id="faq4"
-                  class="accordion-collapse collapse"
-                  data-bs-parent="#svuFaqAccordion"
-                >
-                  <div class="accordion-body text-muted">
-                    فور إرسال الطلب ستحصل على <strong>رقم طلب خاص بك</strong>،
-                    ويمكنك متابعة حالته لحظياً من صفحة "متابعة طلباتي" ومعرفة
-                    انتقاله بين مراحل العمل حتى يصبح "جاهزاً" لتحميل ملف الحل
-                    مباشرة.
-                  </div>
-                </div>
-              </div>
-
-              <div class="accordion-item">
-                <h2 class="accordion-header">
-                  <button
-                    class="accordion-button collapsed"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#faq5"
-                  >
-                    5. هل يمكن طلب تعديل أو استفسار بعد استلام الوظيفة؟
-                  </button>
-                </h2>
-                <div
-                  id="faq5"
-                  class="accordion-collapse collapse"
-                  data-bs-parent="#svuFaqAccordion"
-                >
-                  <div class="accordion-body text-muted">
-                    بالتأكيد، نتابع معك حتى لحظة رفع الوظيفة على نظام الجامعة
-                    (LMS). إذا كان لديك أي ملاحظة أو استفسار لفهم الحل قبل
-                    المناقشة أو التسليم، فريقنا جاهز لدعمك عبر الواتساب.
-                  </div>
-                </div>
-              </div>
+            <div class="accordion faq-accordion" id="homeFaqAccordion">
+              <!-- يتم تعبئة الأسئلة الشائعة تلقائياً من لوحة التحكم -->
             </div>
           </div>
         </div>
