@@ -1072,7 +1072,7 @@ const SVU_DB = {
 
   async getNextOrderId() {
     if (!svuFirestore) {
-      return "SVU-" + Date.now().toString().slice(-4);
+      return "#" + Date.now().toString().slice(-4);
     }
 
     const counterRef = svuFirestore
@@ -1082,7 +1082,7 @@ const SVU_DB = {
     try {
       const nextNum = await svuFirestore.runTransaction(async function (tx) {
         const doc = await tx.get(counterRef);
-        let current = 100;
+        let current = 0;
 
         if (doc.exists && typeof doc.data().lastOrderSeq === "number") {
           current = doc.data().lastOrderSeq;
@@ -1098,10 +1098,10 @@ const SVU_DB = {
         return next;
       });
 
-      return "SVU-" + nextNum;
+      return "#" + nextNum;
     } catch (err) {
       console.error("Order counter error:", err);
-      return "SVU-" + Date.now().toString().slice(-5);
+      return "#" + Date.now().toString().slice(-5);
     }
   },
 
