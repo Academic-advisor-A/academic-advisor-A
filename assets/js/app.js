@@ -768,6 +768,49 @@ function initStudentDashboardPage() {
   const container = document.getElementById("studentOrdersContainer");
   const filterInput = document.getElementById("dashFilterInput");
 
+  // حقن القائمة المنسدلة لاختيار معيار البحث بجانب خانة البحث
+  let searchBySelect = document.getElementById("dashSearchBy");
+  if (filterInput && !searchBySelect) {
+    searchBySelect = document.createElement("select");
+    searchBySelect.id = "dashSearchBy";
+    searchBySelect.className = "form-select";
+    searchBySelect.style.maxWidth = "155px";
+    searchBySelect.style.flex = "0 0 auto";
+    searchBySelect.innerHTML =
+      '<option value="id">رقم الطلب</option>' +
+      '<option value="course">المادة</option>' +
+      '<option value="service">نوع الخدمة</option>' +
+      '<option value="paymentRef">رقم الإشعار</option>' +
+      '<option value="all">الكل</option>';
+
+    if (
+      filterInput.parentElement &&
+      filterInput.parentElement.classList.contains("input-group")
+    ) {
+      filterInput.parentElement.insertBefore(searchBySelect, filterInput);
+    } else if (filterInput.parentElement) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "input-group";
+      filterInput.parentElement.insertBefore(wrapper, filterInput);
+      wrapper.appendChild(searchBySelect);
+      wrapper.appendChild(filterInput);
+    }
+  }
+
+  const updateDashSearchPlaceholder = function () {
+    if (!filterInput || !searchBySelect) return;
+    const placeholders = {
+      id: "أدخل رقم الطلب بدقة (مثال: 2 أو #2)...",
+      course: "ابحث برمز أو اسم المادة...",
+      service: "ابحث بنوع الخدمة...",
+      paymentRef: "ابحث برقم الإشعار أو الحوالة...",
+      all: "بحث شامل في طلباتك...",
+    };
+    filterInput.placeholder =
+      placeholders[searchBySelect.value] || "ابحث في طلباتك...";
+  };
+  updateDashSearchPlaceholder();
+
   const cancelModalEl = document.getElementById("cancelOrderModal");
   const cancelModal = cancelModalEl
     ? bootstrap.Modal.getOrCreateInstance(cancelModalEl)
@@ -796,17 +839,11 @@ function initStudentDashboardPage() {
       },
     ).length;
 
-    const query = String(filterInput.value || "")
-      .trim()
-      .toLowerCase();
-    const filtered = query
+    const rawQuery = String(filterInput ? filterInput.value : "").trim();
+    const searchMode = searchBySelect ? searchBySelect.value : "id";
+    const filtered = rawQuery
       ? allMyOrders.filter(function (o) {
-          return (
-            o.id.toLowerCase().includes(query) ||
-            String(o.courseCode || "")
-              .toLowerCase()
-              .includes(query)
-          );
+          return matchesStudentOrderSearch(o, rawQuery, searchMode);
         })
       : allMyOrders;
 
@@ -815,13 +852,13 @@ function initStudentDashboardPage() {
         '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">' +
         '<i class="bi bi-inbox display-4 text-primary opacity-50 mb-3"></i>' +
         '<h5 class="fw-bold mb-2">' +
-        (query
+        (rawQuery
           ? "لا توجد طلبات مطابقة للفلتر"
           : "لا توجد طلبات مسجلة في حسابك بعد") +
         "</h5>" +
         '<p class="text-muted small mb-4">' +
-        (query
-          ? "جرّب مسح خانة البحث لعرض جميع طلباتك."
+        (rawQuery
+          ? "تأكّد من اختيار معيار البحث الصحيح من القائمة أو امسح خانة البحث."
           : "ابدأ الآن بتقديم أول طلب خدمة أكاديمية وسيظهر هنا فوراً لمتابعته.") +
         "</p>" +
         '<div><a href="order-request.html" class="btn btn-accent px-4"><i class="bi bi-send-check me-1"></i> تقديم طلب جديد</a></div>' +
@@ -965,7 +1002,15 @@ function initStudentDashboardPage() {
     });
   }
 
-  filterInput.addEventListener("input", renderMyOrders);
+  if (filterInput) {
+    filterInput.addEventListener("input", renderMyOrders);
+  }
+  if (searchBySelect) {
+    searchBySelect.addEventListener("change", function () {
+      updateDashSearchPlaceholder();
+      renderMyOrders();
+    });
+  }
   renderMyOrders();
 
   window.addEventListener("svu:orders-updated", function (e) {
@@ -1609,6 +1654,50 @@ function openStudentProfileModal() {
   }
 
   bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+/* ---------------------------------------------------------
+   دالة البحث الدقيق في طلبات الطالب حسب القائمة المنسدلة
+   --------------------------------------------------------- */
+function normalizeArabicDigits(str) {
+  return String(str || "").replace(/[٠-٩]/g, function (d) {
+    return String("٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  });
+}
+
+function matchesStudentOrderSearch(order, rawQuery, searchBy) {
+  const q = normalizeArabicDigits(rawQuery).trim().toLowerCase();
+  if (!q) return true;
+
+  const mode = searchBy || "id";
+  const orderId = normalizeArabicDigits(order.id).trim().toLowerCase();
+  const course = normalizeArabicDigits(order.courseCode).toLowerCase();
+  const srvName = SVU_SERVICES[order.service]
+    ? normalizeArabicDigits(SVU_SERVICES[order.service].name).toLowerCase()
+    : "";
+  const payRef = normalizeArabicDigits(order.paymentRef).toLowerCase();
+
+  if (mode === "id") {
+    const cleanNum = q.replace(/^#/, "");
+    return orderId === "#" + cleanNum || orderId === q;
+  }
+  if (mode === "course") {
+    return course.includes(q);
+  }
+  if (mode === "service") {
+    return srvName.includes(q);
+  }
+  if (mode === "paymentRef") {
+    return payRef.includes(q);
+  }
+
+  // mode === "all"
+  return (
+    orderId.includes(q) ||
+    course.includes(q) ||
+    srvName.includes(q) ||
+    payRef.includes(q)
+  );
 }
 
 /* ---------------------------------------------------------

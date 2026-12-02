@@ -191,8 +191,67 @@ function getPermForSection(sectionName) {
 }
 
 /* ---------------------------------------------------------
-2. التنقل بين أقسام اللوحة + التحديث الشامل
+2. التنقل بين أقسام اللوحة + حقن قوائم معايير البحث + التحديث الشامل
    --------------------------------------------------------- */
+function injectSearchByDropdown(inputEl, selectId, optionsHtml) {
+  if (!inputEl) return null;
+  let sel = document.getElementById(selectId);
+  if (sel) return sel;
+
+  sel = document.createElement("select");
+  sel.id = selectId;
+  sel.className = "form-select";
+  sel.style.maxWidth = "155px";
+  sel.style.flex = "0 0 auto";
+  sel.innerHTML = optionsHtml;
+
+  if (
+    inputEl.parentElement &&
+    inputEl.parentElement.classList.contains("input-group")
+  ) {
+    inputEl.parentElement.insertBefore(sel, inputEl);
+  } else if (inputEl.parentElement) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "input-group";
+    inputEl.parentElement.insertBefore(wrapper, inputEl);
+    wrapper.appendChild(sel);
+    wrapper.appendChild(inputEl);
+  }
+
+  return sel;
+}
+
+function updateOrdersSearchPlaceholder() {
+  const input = document.getElementById("ordersSearchInput");
+  const sel = document.getElementById("ordersSearchBy");
+  if (!input || !sel) return;
+
+  const placeholders = {
+    id: "أدخل رقم الطلب بدقة (مثال: 2 أو #2)...",
+    studentName: "ابحث باسم الطالب...",
+    studentId: "ابحث بالرقم الجامعي...",
+    course: "ابحث برمز أو اسم المادة...",
+    phone: "ابحث برقم الواتساب...",
+    paymentRef: "ابحث برقم الإشعار أو الحوالة...",
+    all: "بحث شامل في الطلبات...",
+  };
+  input.placeholder = placeholders[sel.value] || "ابحث في الطلبات...";
+}
+
+function updateStudentsSearchPlaceholder() {
+  const input = document.getElementById("studentsSearchInput");
+  const sel = document.getElementById("studentsSearchBy");
+  if (!input || !sel) return;
+
+  const placeholders = {
+    name: "ابحث باسم الطالب...",
+    studentId: "ابحث بالرقم الجامعي...",
+    phone: "ابحث برقم الواتساب...",
+    all: "بحث شامل في حسابات الطلاب...",
+  };
+  input.placeholder = placeholders[sel.value] || "ابحث في حسابات الطلاب...";
+}
+
 function initNavigationEvents() {
   document.querySelectorAll(".admin-nav-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -214,9 +273,29 @@ function initNavigationEvents() {
     });
   }
 
-  document
-    .getElementById("ordersSearchInput")
-    .addEventListener("input", renderOrdersTable);
+  // حقن القائمة المنسدلة لاختيار معيار البحث في جدول الطلبات
+  const ordersSearchInput = document.getElementById("ordersSearchInput");
+  const ordersSearchBy = injectSearchByDropdown(
+    ordersSearchInput,
+    "ordersSearchBy",
+    '<option value="id">رقم الطلب</option>' +
+      '<option value="studentName">اسم الطالب</option>' +
+      '<option value="studentId">الرقم الجامعي</option>' +
+      '<option value="course">المادة</option>' +
+      '<option value="phone">رقم الواتساب</option>' +
+      '<option value="paymentRef">رقم الإشعار</option>' +
+      '<option value="all">الكل</option>',
+  );
+  updateOrdersSearchPlaceholder();
+
+  if (ordersSearchBy) {
+    ordersSearchBy.addEventListener("change", function () {
+      updateOrdersSearchPlaceholder();
+      renderOrdersTable();
+    });
+  }
+
+  ordersSearchInput.addEventListener("input", renderOrdersTable);
   document
     .getElementById("ordersStatusFilter")
     .addEventListener("change", renderOrdersTable);
@@ -227,14 +306,35 @@ function initNavigationEvents() {
     .getElementById("resetOrdersFilterBtn")
     .addEventListener("click", function () {
       document.getElementById("ordersSearchInput").value = "";
+      if (ordersSearchBy) {
+        ordersSearchBy.value = "id";
+        updateOrdersSearchPlaceholder();
+      }
       document.getElementById("ordersStatusFilter").value = "all";
       document.getElementById("ordersProgramFilter").value = "all";
       renderOrdersTable();
     });
 
-  document
-    .getElementById("studentsSearchInput")
-    .addEventListener("input", renderStudentsTable);
+  // حقن القائمة المنسدلة لاختيار معيار البحث في جدول الطلاب
+  const studentsSearchInput = document.getElementById("studentsSearchInput");
+  const studentsSearchBy = injectSearchByDropdown(
+    studentsSearchInput,
+    "studentsSearchBy",
+    '<option value="name">اسم الطالب</option>' +
+      '<option value="studentId">الرقم الجامعي</option>' +
+      '<option value="phone">رقم الواتساب</option>' +
+      '<option value="all">الكل</option>',
+  );
+  updateStudentsSearchPlaceholder();
+
+  if (studentsSearchBy) {
+    studentsSearchBy.addEventListener("change", function () {
+      updateStudentsSearchPlaceholder();
+      renderStudentsTable();
+    });
+  }
+
+  studentsSearchInput.addEventListener("input", renderStudentsTable);
   document
     .getElementById("studentsProgramFilter")
     .addEventListener("change", renderStudentsTable);
@@ -443,10 +543,9 @@ function renderOrdersTable() {
       : "مرتبة تلقائياً حسب الأقرب موعداً للتسليم (Urgent Deadlines أولاً)";
   }
 
-  const query = document
-    .getElementById("ordersSearchInput")
-    .value.trim()
-    .toLowerCase();
+  const rawQuery = document.getElementById("ordersSearchInput").value.trim();
+  const searchByEl = document.getElementById("ordersSearchBy");
+  const searchMode = searchByEl ? searchByEl.value : "id";
   const statusFilter = document.getElementById("ordersStatusFilter").value;
   const programFilter = document.getElementById("ordersProgramFilter").value;
 
@@ -454,17 +553,7 @@ function renderOrdersTable() {
     const matchStatus = statusFilter === "all" || o.status === statusFilter;
     const matchProg = programFilter === "all" || o.program === programFilter;
     const matchQuery =
-      !query ||
-      o.id.toLowerCase().includes(query) ||
-      String(o.studentName || "")
-        .toLowerCase()
-        .includes(query) ||
-      String(o.studentId || "")
-        .toLowerCase()
-        .includes(query) ||
-      String(o.courseCode || "")
-        .toLowerCase()
-        .includes(query);
+      !rawQuery || matchesAdminOrderSearch(o, rawQuery, searchMode);
     return matchStatus && matchProg && matchQuery;
   });
 
@@ -936,25 +1025,15 @@ function renderStudentsTable() {
   const allOrders = SVU_DB.getOrders();
   const canManage = SVU_ADMIN_AUTH.hasPermission("manageStudents");
 
-  const query = document
-    .getElementById("studentsSearchInput")
-    .value.trim()
-    .toLowerCase();
+  const rawQuery = document.getElementById("studentsSearchInput").value.trim();
+  const searchByEl = document.getElementById("studentsSearchBy");
+  const searchMode = searchByEl ? searchByEl.value : "name";
   const progFilter = document.getElementById("studentsProgramFilter").value;
 
   const filtered = allStudents.filter(function (s) {
     const matchProg = progFilter === "all" || s.program === progFilter;
     const matchQuery =
-      !query ||
-      String(s.fullName || "")
-        .toLowerCase()
-        .includes(query) ||
-      String(s.studentId || "")
-        .toLowerCase()
-        .includes(query) ||
-      String(s.phone || "")
-        .toLowerCase()
-        .includes(query);
+      !rawQuery || matchesAdminStudentSearch(s, rawQuery, searchMode);
     return matchProg && matchQuery;
   });
 
@@ -1049,6 +1128,11 @@ function renderStudentsTable() {
 
 function viewStudentOrders(studentId) {
   if (!SVU_ADMIN_AUTH.hasPermission("viewOrders")) return;
+  const searchByEl = document.getElementById("ordersSearchBy");
+  if (searchByEl) {
+    searchByEl.value = "studentId";
+    updateOrdersSearchPlaceholder();
+  }
   document.getElementById("ordersSearchInput").value = studentId;
   document.getElementById("ordersStatusFilter").value = "all";
   document.getElementById("ordersProgramFilter").value = "all";
@@ -2164,8 +2248,80 @@ function initLiveSyncListener() {
 }
 
 /* ---------------------------------------------------------
-12. أدوات مساعدة
+12. دوال البحث الدقيق وأدوات مساعدة
    --------------------------------------------------------- */
+function normalizeArabicDigits(str) {
+  return String(str || "").replace(/[٠-٩]/g, function (d) {
+    return String("٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  });
+}
+
+function matchesAdminOrderSearch(order, rawQuery, searchBy) {
+  const q = normalizeArabicDigits(rawQuery).trim().toLowerCase();
+  if (!q) return true;
+
+  const mode = searchBy || "id";
+  const orderId = normalizeArabicDigits(order.id).trim().toLowerCase();
+  const stuName = normalizeArabicDigits(order.studentName).toLowerCase();
+  const stuId = normalizeArabicDigits(order.studentId).trim().toLowerCase();
+  const course = normalizeArabicDigits(order.courseCode).toLowerCase();
+  const phone = normalizeArabicDigits(order.phone).toLowerCase();
+  const payRef = normalizeArabicDigits(order.paymentRef).toLowerCase();
+
+  if (mode === "id") {
+    const cleanNum = q.replace(/^#/, "");
+    return orderId === "#" + cleanNum || orderId === q;
+  }
+  if (mode === "studentName") {
+    return stuName.includes(q);
+  }
+  if (mode === "studentId") {
+    return stuId.includes(q);
+  }
+  if (mode === "course") {
+    return course.includes(q);
+  }
+  if (mode === "phone") {
+    return phone.includes(q);
+  }
+  if (mode === "paymentRef") {
+    return payRef.includes(q);
+  }
+
+  // mode === "all"
+  return (
+    orderId.includes(q) ||
+    stuName.includes(q) ||
+    stuId.includes(q) ||
+    course.includes(q) ||
+    phone.includes(q) ||
+    payRef.includes(q)
+  );
+}
+
+function matchesAdminStudentSearch(student, rawQuery, searchBy) {
+  const q = normalizeArabicDigits(rawQuery).trim().toLowerCase();
+  if (!q) return true;
+
+  const mode = searchBy || "name";
+  const name = normalizeArabicDigits(student.fullName).toLowerCase();
+  const stuId = normalizeArabicDigits(student.studentId).trim().toLowerCase();
+  const phone = normalizeArabicDigits(student.phone).toLowerCase();
+
+  if (mode === "name") {
+    return name.includes(q);
+  }
+  if (mode === "studentId") {
+    return stuId.includes(q);
+  }
+  if (mode === "phone") {
+    return phone.includes(q);
+  }
+
+  // mode === "all"
+  return name.includes(q) || stuId.includes(q) || phone.includes(q);
+}
+
 function buildDeadlineHtml(deadlineStr, status) {
   const dateText = formatArabicDate(deadlineStr);
   if (status === "done" || status === "cancelled") {
