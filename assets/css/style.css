@@ -409,3 +409,78 @@ body {
     width: 100%;
   }
 }
+/* =========================================================
+   الوضع الليلي (Dark Mode)
+   ========================================================= */
+body.dark-mode {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+}
+
+body.dark-mode .bg-white,
+body.dark-mode .card,
+body.dark-mode .card-header,
+body.dark-mode .modal-content,
+body.dark-mode .dropdown-menu {
+  background-color: #162032 !important;
+  color: #e2e8f0 !important;
+  border-color: #263449 !important;
+}
+
+body.dark-mode .bg-light,
+body.dark-mode .input-group-text {
+  background-color: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+body.dark-mode .text-dark {
+  color: #f8fafc !important;
+}
+
+body.dark-mode .text-muted {
+  color: #94a3b8 !important;
+}
+
+body.dark-mode .border,
+body.dark-mode .border-bottom,
+body.dark-mode .border-top,
+body.dark-mode .dropdown-divider {
+  border-color: #263449 !important;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+body.dark-mode .form-control::placeholder {
+  color: #64748b !important;
+}
+
+body.dark-mode .dropdown-item {
+  color: #e2e8f0 !important;
+}
+
+body.dark-mode .dropdown-item:hover {
+  background-color: #1e293b !important;
+}
+
+body.dark-mode .btn-light {
+  background-color: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+body.dark-mode .accordion-item,
+body.dark-mode .accordion-button {
+  background-color: #162032 !important;
+  color: #e2e8f0 !important;
+  border-color: #263449 !important;
+}
+
+body.dark-mode .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}

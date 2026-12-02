@@ -11,8 +11,10 @@ document.addEventListener("DOMContentLoaded", async function () {
   renderDynamicSiteBranding();
   renderHomeServicesAndOffer();
 
-  // 2. تحديث أزرار الحساب في الهيدر بكل الصفحات
+  // 2. تحديث أزرار الحساب في الهيدر + الوضع الليلي + زر المشاركة
   renderNavbarAuth();
+  initDarkMode();
+  initShareButton();
 
   // 3. تشغيل الصفحة الحالية حسب العناصر الموجودة فيها
   if (document.getElementById("studentLoginForm")) {
@@ -664,7 +666,25 @@ function initOrderRequestPage() {
       document.getElementById("modalWhatsappConfirmBtn").href = waLink;
       document.getElementById("modalTrackBtn").href = "student-dashboard.html";
 
-      const successModal = new bootstrap.Modal(
+      // إضافة زر حفظ الإيصال كصورة داخل نافذة نجاح الطلب
+      const trackBtn = document.getElementById("modalTrackBtn");
+      if (trackBtn && trackBtn.parentElement) {
+        let receiptBtn = document.getElementById("modalDownloadReceiptBtn");
+        if (!receiptBtn) {
+          receiptBtn = document.createElement("button");
+          receiptBtn.type = "button";
+          receiptBtn.id = "modalDownloadReceiptBtn";
+          receiptBtn.className = "btn btn-outline-primary fw-bold";
+          receiptBtn.innerHTML =
+            '<i class="bi bi-receipt-cutoff me-1"></i> حفظ إيصال الطلب كصورة';
+          trackBtn.parentElement.appendChild(receiptBtn);
+        }
+        receiptBtn.onclick = function () {
+          downloadOrderReceiptImage(createdOrder);
+        };
+      }
+
+      const successModal = bootstrap.Modal.getOrCreateInstance(
         document.getElementById("orderSuccessModal"),
       );
       successModal.show();
@@ -711,7 +731,9 @@ function initStudentDashboardPage() {
 
   // طلب إذن الإشعارات من موبايل الطالب
   if ("Notification" in window && Notification.permission === "default") {
-    Notification.requestPermission();
+    try {
+      Notification.requestPermission();
+    } catch (err) {}
   }
 
   const progName = SVU_PROGRAMS[currentStudent.program]
@@ -726,7 +748,9 @@ function initStudentDashboardPage() {
   const filterInput = document.getElementById("dashFilterInput");
 
   const cancelModalEl = document.getElementById("cancelOrderModal");
-  const cancelModal = cancelModalEl ? new bootstrap.Modal(cancelModalEl) : null;
+  const cancelModal = cancelModalEl
+    ? bootstrap.Modal.getOrCreateInstance(cancelModalEl)
+    : null;
   const confirmCancelBtn = document.getElementById("confirmCancelOrderBtn");
   let pendingCancelOrderId = null;
 
@@ -801,6 +825,13 @@ function initStudentDashboardPage() {
         });
       });
 
+    container.querySelectorAll(".btn-download-receipt").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const order = SVU_DB.getOrderById(btn.dataset.orderid);
+        if (order) downloadOrderReceiptImage(order);
+      });
+    });
+
     container.querySelectorAll(".btn-cancel-order").forEach(function (btn) {
       btn.addEventListener("click", function () {
         pendingCancelOrderId = btn.dataset.orderid;
@@ -808,6 +839,62 @@ function initStudentDashboardPage() {
           pendingCancelOrderId;
         document.getElementById("cancelReasonInput").value = "";
         if (cancelModal) cancelModal.show();
+      });
+    });
+
+    // تفعيل اختيار نجوم التقييم
+    container.querySelectorAll(".btn-star-pick").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const orderId = btn.dataset.orderid;
+        const val = Number(btn.dataset.star);
+        const box = container.querySelector(
+          '.rating-box[data-orderid="' + orderId + '"]',
+        );
+        if (!box) return;
+        box.dataset.selected = String(val);
+        box.querySelectorAll(".btn-star-pick").forEach(function (b) {
+          const s = Number(b.dataset.star);
+          b.innerHTML =
+            s <= val
+              ? '<i class="bi bi-star-fill text-warning"></i>'
+              : '<i class="bi bi-star text-warning"></i>';
+        });
+      });
+    });
+
+    // إرسال التقييم وحفظه في Firebase
+    container.querySelectorAll(".btn-submit-rating").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const orderId = btn.dataset.orderid;
+        const box = container.querySelector(
+          '.rating-box[data-orderid="' + orderId + '"]',
+        );
+        if (!box) return;
+        const stars = Number(box.dataset.selected || 0);
+        if (stars < 1 || stars > 5) {
+          showToast("يرجى اختيار عدد النجوم أولاً (من 1 إلى 5).", "warning");
+          return;
+        }
+        const comment = box.querySelector(".rating-comment-input").value.trim();
+        SVU_DB.updateOrder(
+          orderId,
+          {
+            rating: stars,
+            ratingComment: comment,
+            ratedAt: new Date().toISOString(),
+          },
+          "تقييم الطالب للخدمة (" +
+            stars +
+            "/5 نجوم)" +
+            (comment ? ": " + comment : ""),
+          {
+            name: currentStudent.fullName + " (الطالب)",
+            username: currentStudent.studentId,
+          },
+        );
+        playNotificationSound("success");
+        showToast("شكراً لتقييمك! تم حفظ تقييمك بنجاح.", "success");
+        renderMyOrders();
       });
     });
   };
@@ -1045,6 +1132,61 @@ function buildStudentOrderCard(order) {
       '<span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i> بدأ العمل الفعلي (لا يمكن الإلغاء أو استرداد المبلغ)</span></div>';
   }
 
+  // صندوق التقييم للطلبات الجاهزة
+  let ratingBoxHtml = "";
+  if (isReady) {
+    if (order.rating) {
+      let starsDisplay = "";
+      for (let i = 1; i <= 5; i++) {
+        starsDisplay +=
+          '<i class="bi ' +
+          (i <= order.rating
+            ? "bi-star-fill text-warning"
+            : "bi-star text-muted") +
+          ' me-1"></i>';
+      }
+      ratingBoxHtml =
+        '<div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small">' +
+        '<div><span class="fw-bold text-dark me-2">تقييمك للخدمة:</span>' +
+        starsDisplay +
+        '<span class="badge bg-warning text-dark ms-1">' +
+        order.rating +
+        "/5</span></div>" +
+        (order.ratingComment
+          ? '<div class="text-muted fst-italic">"' +
+            escapeHtml(order.ratingComment) +
+            '"</div>'
+          : "") +
+        "</div>";
+    } else {
+      let starBtns = "";
+      for (let i = 1; i <= 5; i++) {
+        starBtns +=
+          '<button type="button" class="btn btn-sm p-1 border-0 bg-transparent btn-star-pick" data-orderid="' +
+          escapeHtml(order.id) +
+          '" data-star="' +
+          i +
+          '" style="font-size:1.3rem;">' +
+          '<i class="bi bi-star text-warning"></i></button>';
+      }
+      ratingBoxHtml =
+        '<div class="mt-3 pt-3 border-top rating-box" data-orderid="' +
+        escapeHtml(order.id) +
+        '" data-selected="0">' +
+        '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
+        '<span class="fw-bold small text-primary"><i class="bi bi-stars me-1"></i> قيّم جودة الخدمة لهذا الطلب:</span>' +
+        '<div class="d-flex align-items-center">' +
+        starBtns +
+        "</div></div>" +
+        '<div class="input-group input-group-sm">' +
+        '<input type="text" class="form-control rating-comment-input" placeholder="أضف تعليقاً اختيارياً عن تجربتك..." maxlength="150" />' +
+        '<button type="button" class="btn btn-warning fw-bold btn-submit-rating" data-orderid="' +
+        escapeHtml(order.id) +
+        '">إرسال التقييم</button>' +
+        "</div></div>";
+    }
+  }
+
   return (
     '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white ' +
     (isCancelled ? "opacity-75" : "") +
@@ -1089,6 +1231,10 @@ function buildStudentOrderCard(order) {
     "</strong></div></div>" +
     '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">' +
     actionButtonsHtml +
+    '<div class="d-flex flex-wrap gap-2">' +
+    '<button type="button" class="btn btn-outline-primary fw-semibold btn-download-receipt" data-orderid="' +
+    escapeHtml(order.id) +
+    '"><i class="bi bi-receipt-cutoff me-1"></i> إيصال الطلب</button>' +
     '<a href="https://wa.me/' +
     SVU_CONFIG.whatsappNumber +
     "?text=" +
@@ -1096,7 +1242,9 @@ function buildStudentOrderCard(order) {
     '" target="_blank" class="btn btn-outline-success fw-semibold">' +
     '<i class="bi bi-whatsapp me-1"></i> ' +
     (isCancelled ? "متابعة الحوالة عبر واتساب" : "استفسار عبر واتساب") +
-    "</a></div></div></div></div>"
+    "</a></div></div>" +
+    ratingBoxHtml +
+    "</div></div></div>"
   );
 }
 
@@ -1134,6 +1282,139 @@ function handleSolutionDownload(fileName, fileLink, orderId) {
   a.remove();
   URL.revokeObjectURL(url);
   showToast("تم تنزيل ملف الحل (" + fileName + ") بنجاح", "success");
+}
+
+/* ---------------------------------------------------------
+   توليد وتحميل إيصال الطلب كصورة PNG احترافية
+   --------------------------------------------------------- */
+function downloadOrderReceiptImage(order) {
+  const progName = SVU_PROGRAMS[order.program]
+    ? SVU_PROGRAMS[order.program].name
+    : order.program;
+  const srvName = SVU_SERVICES[order.service]
+    ? SVU_SERVICES[order.service].name
+    : order.service;
+  const payName = SVU_PAYMENT_METHODS[order.paymentMethod]
+    ? SVU_PAYMENT_METHODS[order.paymentMethod].name
+    : order.paymentMethod;
+  const statusLabel = SVU_STATUSES[order.status]
+    ? SVU_STATUSES[order.status].label
+    : order.status;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 720;
+  canvas.height = 920;
+  const ctx = canvas.getContext("2d");
+
+  // خلفية بيضاء
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // الهيدر الكحلي
+  ctx.fillStyle = "#0f2942";
+  ctx.fillRect(0, 0, canvas.width, 165);
+
+  // شريط ذهبي أسفل الهيدر
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, 165, canvas.width, 8);
+
+  ctx.direction = "rtl";
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.font = "bold 36px Tahoma, Arial, sans-serif";
+  ctx.fillText(SVU_CONFIG.brandName || "المرشد الأكاديمي A+", 360, 72);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "22px Tahoma, Arial, sans-serif";
+  ctx.fillText("إيصال تثبيت طلب خدمة أكاديمية (SVU)", 360, 122);
+
+  // رقم الطلب والحالة
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(45, 205, 630, 82);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(45, 205, 630, 82);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#0f2942";
+  ctx.font = "bold 28px Tahoma, Arial, sans-serif";
+  ctx.fillText("رقم الطلب: " + order.id, 650, 256);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#0d6efd";
+  ctx.font = "bold 24px Tahoma, Arial, sans-serif";
+  ctx.fillText(statusLabel, 70, 256);
+
+  // تفاصيل الطلب
+  const rows = [
+    ["اسم الطالب", order.studentName || "-"],
+    ["الرقم الجامعي", order.studentId || "-"],
+    ["الفرع الدراسي", progName || "-"],
+    ["نوع الخدمة", srvName || "-"],
+    ["المادة / الرمز", order.courseCode || "-"],
+    ["تاريخ التسليم المطلوب", formatArabicDate(order.deadline)],
+    ["طريقة الدفع", payName || "-"],
+    ["رقم الإشعار / الحوالة", order.paymentRef || "-"],
+    ["تاريخ الطلب", formatArabicDate(order.createdAt)],
+  ];
+
+  let y = 335;
+  rows.forEach(function (row) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#64748b";
+    ctx.font = "20px Tahoma, Arial, sans-serif";
+    ctx.fillText(row[0] + ":", 660, y);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 20px Tahoma, Arial, sans-serif";
+    ctx.fillText(String(row[1] || "-").slice(0, 38), 60, y);
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(55, y + 16);
+    ctx.lineTo(665, y + 16);
+    ctx.stroke();
+
+    y += 48;
+  });
+
+  // مربع التكلفة الإجمالية
+  ctx.fillStyle = "#0f2942";
+  ctx.fillRect(45, y + 12, 630, 74);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 24px Tahoma, Arial, sans-serif";
+  ctx.fillText("التكلفة الإجمالية:", 650, y + 58);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f59e0b";
+  ctx.font = "bold 28px Tahoma, Arial, sans-serif";
+  ctx.fillText(formatPrice(order.price), 70, y + 58);
+
+  // الفوتر
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#64748b";
+  ctx.font = "18px Tahoma, Arial, sans-serif";
+  ctx.fillText(
+    "للاستفسار والمتابعة عبر واتساب: " + (SVU_CONFIG.whatsappNumber || ""),
+    360,
+    892,
+  );
+
+  const link = document.createElement("a");
+  link.download =
+    "SVU_Receipt_" + String(order.id).replace(/[^a-zA-Z0-9_-]/g, "") + ".png";
+  link.href = canvas.toDataURL("image/png");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  playNotificationSound("success");
+  showToast("تم حفظ إيصال الطلب كصورة بنجاح!", "success");
 }
 
 /* ---------------------------------------------------------
@@ -1178,3 +1459,88 @@ function compressImageToDataURL(file, maxWidth, quality) {
     reader.readAsDataURL(file);
   });
 }
+
+/* ---------------------------------------------------------
+   الوضع الليلي (Dark Mode) - زر تلقائي في الهيدر
+   --------------------------------------------------------- */
+function initDarkMode() {
+  const THEME_KEY = "svu_dark_mode";
+  const isDark = localStorage.getItem(THEME_KEY) === "1";
+
+  if (isDark) {
+    document.body.classList.add("dark-mode");
+  }
+
+  const navArea = document.getElementById("navAuthArea");
+  if (!navArea || document.getElementById("svuThemeToggleBtn")) return;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "svuThemeToggleBtn";
+  btn.className =
+    "btn btn-outline-light px-2 py-1 d-flex align-items-center justify-content-center";
+  btn.style.width = "38px";
+  btn.style.height = "38px";
+  btn.title = isDark ? "التبديل للوضع النهاري" : "التبديل للوضع الليلي";
+  btn.innerHTML = isDark
+    ? '<i class="bi bi-sun-fill text-warning"></i>'
+    : '<i class="bi bi-moon-stars-fill"></i>';
+
+  btn.addEventListener("click", function () {
+    const nowDark = document.body.classList.toggle("dark-mode");
+    localStorage.setItem(THEME_KEY, nowDark ? "1" : "0");
+    btn.title = nowDark ? "التبديل للوضع النهاري" : "التبديل للوضع الليلي";
+    btn.innerHTML = nowDark
+      ? '<i class="bi bi-sun-fill text-warning"></i>'
+      : '<i class="bi bi-moon-stars-fill"></i>';
+  });
+
+  navArea.prepend(btn);
+}
+
+/* ---------------------------------------------------------
+   زر مشاركة المنصة والتطبيق (Web Share API + نسخ تلقائي)
+   --------------------------------------------------------- */
+function initShareButton() {
+  const navArea = document.getElementById("navAuthArea");
+  if (!navArea || document.getElementById("svuShareAppBtn")) return;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "svuShareAppBtn";
+  btn.className =
+    "btn btn-outline-light px-2 py-1 d-flex align-items-center justify-content-center";
+  btn.style.width = "38px";
+  btn.style.height = "38px";
+  btn.title = "مشاركة المنصة مع أصدقائك";
+  btn.innerHTML = '<i class="bi bi-share-fill"></i>';
+
+  btn.addEventListener("click", function () {
+    const shareTitle = SVU_CONFIG.brandName || "المرشد الأكاديمي A+";
+    const shareUrl =
+      window.location.origin +
+      window.location.pathname.replace(/[^/]*$/, "index.html");
+    const shareText =
+      "جرّب منصة " +
+      shareTitle +
+      " لخدمات طلاب الجامعة الافتراضية السورية (وظائف، مشاريع تخرج، متابعة فورية):";
+
+    if (navigator.share) {
+      navigator
+        .share({ title: shareTitle, text: shareText, url: shareUrl })
+        .catch(function () {});
+    } else {
+      navigator.clipboard
+        .writeText(shareText + "\n" + shareUrl)
+        .then(function () {
+          showToast("تم نسخ رابط المنصة لمشاركته مع أصدقائك!", "success");
+        })
+        .catch(function () {
+          showToast("رابط المنصة: " + shareUrl, "info");
+        });
+    }
+  });
+
+  navArea.prepend(btn);
+}
+/* === نهاية ملف app.js === */

@@ -426,7 +426,7 @@ function renderOverviewSection() {
 }
 
 /* ---------------------------------------------------------
-4. القسم الثاني: جدول إدارة الطلبات الواردة + الإسناد
+4. القسم الثاني: جدول إدارة الطلبات الواردة + الإسناد + التقييم
    --------------------------------------------------------- */
 function renderOrdersTable() {
   const allOrders = SVU_ADMIN_AUTH.getVisibleOrders();
@@ -602,6 +602,13 @@ function renderOrdersTable() {
         (o.solutionFileName
           ? '<div class="small text-success mt-1"><i class="bi bi-file-earmark-check"></i> مرفق حل</div>'
           : "") +
+        (o.rating
+          ? '<div class="small mt-1"><span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>' +
+            o.rating +
+            "/5</span></div>"
+          : o.status === "done"
+            ? '<div class="small text-muted mt-1" style="font-size:0.72rem;">بانتظار التقييم</div>'
+            : "") +
         "</td>" +
         "<td>" +
         '<div class="fw-bold">' +
@@ -1780,7 +1787,7 @@ async function deleteTeamMember(adminId, name) {
 }
 
 /* ---------------------------------------------------------
-10. النوافذ المنبثقة (التفاصيل + سجل الحركات + رفع الحل)
+10. النوافذ المنبثقة (التفاصيل + سجل الحركات + التقييم + رفع الحل)
    --------------------------------------------------------- */
 function initModalsAndHandlers() {
   orderDetailsModal = new bootstrap.Modal(
@@ -1960,8 +1967,25 @@ function openOrderDetailsModal(orderId) {
     '<br /><span class="text-muted fw-normal">رقم الإشعار: ' +
     escapeHtml(order.paymentRef || "-") +
     "</span>";
-  document.getElementById("detailDetailsText").textContent =
-    order.details || "لا توجد ملاحظات إضافية من الطالب.";
+
+  // عرض الملاحظات + تقييم الطالب إن وُجد
+  let detailsHtml = escapeHtml(
+    order.details || "لا توجد ملاحظات إضافية من الطالب.",
+  );
+  if (order.rating) {
+    detailsHtml +=
+      '<div class="mt-2 pt-2 border-top text-dark">' +
+      '<span class="badge bg-warning text-dark me-1"><i class="bi bi-star-fill me-1"></i> تقييم الطالب: ' +
+      order.rating +
+      "/5</span>" +
+      (order.ratingComment
+        ? '<span class="small text-muted ms-1">"' +
+          escapeHtml(order.ratingComment) +
+          '"</span>'
+        : "") +
+      "</div>";
+  }
+  document.getElementById("detailDetailsText").innerHTML = detailsHtml;
 
   const cancelBox = document.getElementById("detailCancelBox");
   if (order.status === "cancelled") {
@@ -2250,6 +2274,8 @@ function buildOrdersExcelRows() {
       "حالة الطلب": SVU_STATUSES[o.status]
         ? SVU_STATUSES[o.status].label
         : o.status,
+      التقييم: o.rating ? o.rating + "/5" : "لم يُقيّم",
+      "تعليق التقييم": o.ratingComment || "-",
       "المشرف المكلّف": o.assignedAdminName || "-",
       "آخر حركة بواسطة": o.lastActionBy || "-",
       "طريقة الدفع": SVU_PAYMENT_METHODS[o.paymentMethod]
@@ -2421,3 +2447,4 @@ function exportAllToExcel() {
   }
   downloadExcelSheets(sheets, "SVU_Full_Report");
 }
+/* === نهاية ملف admin.js === */

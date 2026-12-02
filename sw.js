@@ -1,4 +1,4 @@
-const CACHE_NAME = "svu-advisor-pwa-v1";
+const CACHE_NAME = "svu-advisor-pwa-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -70,4 +70,8 @@ self.addEventListener("fetch", function (event) {
         return caches.match(event.request);
       }),
   );
+});
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  event.waitUntil(clients.openWindow("./student-dashboard.html"));
 });
