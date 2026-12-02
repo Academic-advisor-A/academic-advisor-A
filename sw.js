@@ -1,4 +1,4 @@
-const CACHE_NAME = "svu-advisor-pwa-v6";
+const CACHE_NAME = "svu-advisor-pwa-v7";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

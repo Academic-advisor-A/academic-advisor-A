@@ -175,28 +175,21 @@ function renderHomeFaqs() {
   faqAccordion.innerHTML = SVU_FAQS.map(function (item, idx) {
     const collapseId = "svuFaqCollapse_" + idx;
     const headingId = "svuFaqHeading_" + idx;
-    const isFirst = idx === 0;
     return (
       '<div class="accordion-item border-0 shadow-sm rounded-3 mb-3 overflow-hidden">' +
       '<h2 class="accordion-header" id="' +
       headingId +
       '">' +
-      '<button class="accordion-button fw-bold ' +
-      (isFirst ? "" : "collapsed") +
-      '" type="button" data-bs-toggle="collapse" data-bs-target="#' +
+      '<button class="accordion-button fw-bold collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#' +
       collapseId +
-      '" aria-expanded="' +
-      (isFirst ? "true" : "false") +
-      '" aria-controls="' +
+      '" aria-expanded="false" aria-controls="' +
       collapseId +
       '">' +
       escapeHtml(item.question) +
       "</button></h2>" +
       '<div id="' +
       collapseId +
-      '" class="accordion-collapse collapse ' +
-      (isFirst ? "show" : "") +
-      '" aria-labelledby="' +
+      '" class="accordion-collapse collapse" aria-labelledby="' +
       headingId +
       '" data-bs-parent="#' +
       escapeHtml(parentId) +
