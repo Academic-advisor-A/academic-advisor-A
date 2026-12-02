@@ -16,9 +16,42 @@ const DEFAULT_SVU_CONFIG = {
   offerBannerTitle: "عروض خاصة وحسومات لطلاب الجامعة الافتراضية",
   offerBannerDesc:
     "استفد من أسعارنا التفضيلية وحزم المواد عند تفعيل العروض الفصلية.",
+  servicesSectionTitle: "خدماتنا الأكاديمية المتكاملة",
+  servicesSectionSubtitle:
+    "نقدّم مجموعة شاملة من الخدمات المصممة خصيصاً لطلاب الجامعة الافتراضية السورية بأعلى معايير الدقة والالتزام.",
 };
 
 const SVU_CONFIG = JSON.parse(JSON.stringify(DEFAULT_SVU_CONFIG));
+
+// الأسئلة الشائعة الافتراضية (قابلة للإضافة والتعديل والحذف والترتيب من لوحة التحكم)
+const DEFAULT_SVU_FAQS = [
+  {
+    id: "faq_1",
+    question: "كيف أضمن جودة الحل وعدم وجود نسخ (Plagiarism)؟",
+    answer:
+      "يتم إعداد كل وظيفة أو مشروع تخرج بشكل فردي ومخصص لكل طالب بإشراف مختصين، مع الالتزام التام بمتطلبات المقرر وخلو العمل من الانتحال العلمي.",
+  },
+  {
+    id: "faq_2",
+    question: "ما هي طرق الدفع المتاحة وكيف يتم تأكيد الطلب؟",
+    answer:
+      "الدفع متاح عبر شام كاش (Cham Cash) أو عبر شركتي الهرم والفؤاد للحوالات المالية. بعد التحويل، ترفق رقم الإشعار وصورته في نموذج الطلب ليتم مراجعته وتأكيده فوراً.",
+  },
+  {
+    id: "faq_3",
+    question: "كيف أتابع حالة طلبي وأستلم الحل النهائي؟",
+    answer:
+      "من خلال صفحة «متابعة طلباتي» داخل حسابك، يمكنك متابعة مراحل الطلب خطوة بخطوة، وفور جهوزية الحل يظهر لك زر تحميل الملف النهائي مباشرة مع إشعار فوري.",
+  },
+  {
+    id: "faq_4",
+    question: "هل يمكنني إلغاء الطلب بعد إرساله؟",
+    answer:
+      "نعم، يمكنك إلغاء الطلب بسهولة من لوحة المتابعة ما دام في مرحلة «قيد المراجعة» أو «تم تأكيد الدفع» قبل بدء العمل الفعلي. بعد دخول الطلب مرحلة «قيد الإنجاز» لا يمكن إلغاؤه.",
+  },
+];
+
+const SVU_FAQS = JSON.parse(JSON.stringify(DEFAULT_SVU_FAQS));
 
 // الصلاحيات الافتراضية لأي مشرف جديد تضيفه لاحقاً
 const DEFAULT_MEMBER_PERMISSIONS = {
@@ -34,7 +67,7 @@ const DEFAULT_MEMBER_PERMISSIONS = {
   editPaymentSettings: false,
   viewStudents: false,
   manageStudents: false,
-  manageCatalog: false, // إدارة الخدمات والأسعار والأفرع وبيانات الموقع
+  manageCatalog: false, // إدارة الخدمات والأسعار والأفرع والأسئلة الشائعة وبيانات الموقع
   exportExcel: false,
 };
 
@@ -215,7 +248,7 @@ const SVU_STATUSES = {
 };
 
 /* =========================================================
-   إدارة الكتالوج الديناميكي (الخدمات + الأفرع + الإعدادات + الفريق)
+   إدارة الكتالوج الديناميكي (الخدمات + الأفرع + الأسئلة الشائعة + الإعدادات + الفريق)
    ========================================================= */
 function _replaceObjectContents(targetObj, sourceObj) {
   Object.keys(targetObj).forEach(function (k) {
@@ -283,6 +316,15 @@ function _applyCatalogSnapshot(data) {
       data.config.offerBannerTitle || DEFAULT_SVU_CONFIG.offerBannerTitle;
     SVU_CONFIG.offerBannerDesc =
       data.config.offerBannerDesc || DEFAULT_SVU_CONFIG.offerBannerDesc;
+    SVU_CONFIG.servicesSectionTitle =
+      typeof data.config.servicesSectionTitle === "string" &&
+      data.config.servicesSectionTitle.trim()
+        ? data.config.servicesSectionTitle
+        : DEFAULT_SVU_CONFIG.servicesSectionTitle;
+    SVU_CONFIG.servicesSectionSubtitle =
+      typeof data.config.servicesSectionSubtitle === "string"
+        ? data.config.servicesSectionSubtitle
+        : DEFAULT_SVU_CONFIG.servicesSectionSubtitle;
   }
 
   if (data.programs && typeof data.programs === "object") {
@@ -291,6 +333,18 @@ function _applyCatalogSnapshot(data) {
 
   if (data.services && typeof data.services === "object") {
     _replaceObjectContents(SVU_SERVICES, data.services);
+  }
+
+  if (Array.isArray(data.faqs)) {
+    SVU_FAQS.length = 0;
+    data.faqs.forEach(function (item, idx) {
+      if (!item || !item.question) return;
+      SVU_FAQS.push({
+        id: item.id || "faq_" + (idx + 1),
+        question: String(item.question || "").trim(),
+        answer: String(item.answer || "").trim(),
+      });
+    });
   }
 
   if (Array.isArray(data.admins) && data.admins.length > 0) {
@@ -312,6 +366,7 @@ const SVU_CATALOG = {
       config: JSON.parse(JSON.stringify(SVU_CONFIG)),
       programs: JSON.parse(JSON.stringify(SVU_PROGRAMS)),
       services: JSON.parse(JSON.stringify(SVU_SERVICES)),
+      faqs: JSON.parse(JSON.stringify(SVU_FAQS)),
       admins: JSON.parse(JSON.stringify(_adminsCache)),
     };
   },
@@ -812,7 +867,7 @@ const SVU_CLOUD = {
           },
         );
 
-      // 4. الاستماع اللحظي للكتالوج وحسابات الفريق
+      // 4. الاستماع اللحظي للكتالوج والأسئلة الشائعة وحسابات الفريق
       svuFirestore
         .collection("payment_settings")
         .doc("catalog")

@@ -1162,9 +1162,167 @@ function adminDeleteStudent(accountId, name) {
 }
 
 /* ---------------------------------------------------------
-7. القسم الخامس: إدارة الخدمات والأسعار والأفرع وبيانات الموقع
+7. القسم الخامس: إدارة الخدمات والأسعار والأفرع والأسئلة الشائعة وبيانات الموقع
    --------------------------------------------------------- */
+function ensureDynamicCatalogBlocks() {
+  const catalogSection = document.getElementById("section-catalog");
+  if (
+    !catalogSection ||
+    document.getElementById("dynamicHomeContentAdminBlock")
+  ) {
+    return;
+  }
+
+  const block = document.createElement("div");
+  block.id = "dynamicHomeContentAdminBlock";
+  block.className = "mt-4";
+  block.innerHTML =
+    // 1. بطاقة تعديل عنوان ووصف قسم الخدمات في الصفحة الرئيسية
+    '<div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">' +
+    '<h5 class="fw-bold mb-1"><i class="bi bi-layout-text-window-reverse text-primary me-1"></i> عنوان ووصف قسم «خدماتنا الأكاديمية المتكاملة» في الرئيسية</h5>' +
+    '<p class="text-muted small mb-3">يُحدّث العنوان الرئيسي والنص التعريفي فوق بطاقات الخدمات في الصفحة الرئيسية فور الحفظ.</p>' +
+    '<form id="servicesSectionHeaderForm" class="row g-3">' +
+    '<div class="col-md-5">' +
+    '<label for="homeSrvSecTitleInput" class="form-label small fw-semibold">عنوان القسم <span class="text-danger">*</span></label>' +
+    '<input type="text" id="homeSrvSecTitleInput" class="form-control" required placeholder="خدماتنا الأكاديمية المتكاملة" />' +
+    "</div>" +
+    '<div class="col-md-7">' +
+    '<label for="homeSrvSecSubtitleInput" class="form-label small fw-semibold">الوصف التعريفي أسفل العنوان</label>' +
+    '<input type="text" id="homeSrvSecSubtitleInput" class="form-control" placeholder="وصف مختصر يظهر تحت عنوان الخدمات..." />' +
+    "</div>" +
+    '<div class="col-12">' +
+    '<button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-save me-1"></i> حفظ عنوان ووصف القسم</button>' +
+    "</div>" +
+    "</form></div>" +
+    // 2. بطاقة إدارة الأسئلة الشائعة (FAQ) في الصفحة الرئيسية
+    '<div class="card border-0 shadow-sm rounded-4 bg-white p-4">' +
+    '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">' +
+    "<div>" +
+    '<h5 class="fw-bold mb-1"><i class="bi bi-question-circle-fill text-primary me-1"></i> إدارة الأسئلة الشائعة (FAQ) في الصفحة الرئيسية</h5>' +
+    '<p class="text-muted small mb-0">أضف أو عدّل أو احذف أو رتّب الأسئلة والأجوبة وستظهر للطلاب فوراً.</p>' +
+    "</div>" +
+    '<span id="catalogFaqsCount" class="badge bg-primary rounded-pill px-3 py-2">0 سؤال</span>' +
+    "</div>" +
+    '<div class="row g-4">' +
+    '<div class="col-lg-5">' +
+    '<div class="bg-light rounded-4 p-3 border">' +
+    '<h6 id="faqFormTitle" class="fw-bold text-primary mb-3"><i class="bi bi-plus-circle me-1"></i> إضافة سؤال شائع جديد</h6>' +
+    '<form id="faqEditorForm">' +
+    '<input type="hidden" id="faqEditIndex" value="" />' +
+    '<div class="mb-3">' +
+    '<label for="faqQuestionInput" class="form-label small fw-semibold">نص السؤال <span class="text-danger">*</span></label>' +
+    '<input type="text" id="faqQuestionInput" class="form-control form-control-sm" required placeholder="مثال: كيف يتم تسليم الحل النهائي؟" />' +
+    "</div>" +
+    '<div class="mb-3">' +
+    '<label for="faqAnswerInput" class="form-label small fw-semibold">الإجابة <span class="text-danger">*</span></label>' +
+    '<textarea id="faqAnswerInput" class="form-control form-control-sm" rows="4" required placeholder="اكتب الإجابة الواضحة للطالب هنا..."></textarea>' +
+    "</div>" +
+    '<div class="d-flex gap-2">' +
+    '<button type="submit" class="btn btn-primary btn-sm fw-bold flex-grow-1"><i class="bi bi-check2-circle me-1"></i> حفظ السؤال</button>' +
+    '<button type="button" id="faqCancelEditBtn" class="btn btn-outline-secondary btn-sm d-none">إلغاء</button>' +
+    "</div>" +
+    "</form></div></div>" +
+    '<div class="col-lg-7">' +
+    '<div class="table-responsive">' +
+    '<table class="table table-hover align-middle mb-0">' +
+    '<thead class="table-light small">' +
+    "<tr>" +
+    '<th style="width:45px">#</th>' +
+    "<th>السؤال والإجابة</th>" +
+    '<th style="width:155px">التحكم</th>' +
+    "</tr>" +
+    "</thead>" +
+    '<tbody id="catalogFaqsTableBody"></tbody>' +
+    "</table></div></div>" +
+    "</div></div>";
+
+  catalogSection.appendChild(block);
+
+  // ربط نموذج عنوان ووصف قسم الخدمات
+  const headerForm = document.getElementById("servicesSectionHeaderForm");
+  if (headerForm) {
+    headerForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+
+      SVU_CONFIG.servicesSectionTitle = document
+        .getElementById("homeSrvSecTitleInput")
+        .value.trim();
+      SVU_CONFIG.servicesSectionSubtitle = document
+        .getElementById("homeSrvSecSubtitleInput")
+        .value.trim();
+
+      try {
+        await SVU_CATALOG.saveAll();
+        playNotificationSound("success");
+        showToast(
+          "تم تحديث عنوان ووصف قسم الخدمات في الرئيسية فوراً!",
+          "success",
+        );
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر حفظ التعديل على السيرفر.", "danger");
+      }
+    });
+  }
+
+  // ربط نموذج الأسئلة الشائعة
+  const faqForm = document.getElementById("faqEditorForm");
+  const faqCancelBtn = document.getElementById("faqCancelEditBtn");
+  if (faqCancelBtn) {
+    faqCancelBtn.addEventListener("click", resetFaqForm);
+  }
+
+  if (faqForm) {
+    faqForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+
+      const qText = document.getElementById("faqQuestionInput").value.trim();
+      const aText = document.getElementById("faqAnswerInput").value.trim();
+      if (!qText || !aText) {
+        showToast("يرجى كتابة السؤال والإجابة.", "warning");
+        return;
+      }
+
+      const editIdxRaw = document.getElementById("faqEditIndex").value.trim();
+      if (editIdxRaw !== "") {
+        const idx = parseInt(editIdxRaw, 10);
+        if (!isNaN(idx) && SVU_FAQS[idx]) {
+          SVU_FAQS[idx] = {
+            id: SVU_FAQS[idx].id || SVU_CATALOG.generateKey("faq"),
+            question: qText,
+            answer: aText,
+          };
+        }
+      } else {
+        SVU_FAQS.push({
+          id: SVU_CATALOG.generateKey("faq"),
+          question: qText,
+          answer: aText,
+        });
+      }
+
+      try {
+        await SVU_CATALOG.saveAll();
+        resetFaqForm();
+        playNotificationSound("success");
+        showToast(
+          "تم حفظ الأسئلة الشائعة وتحديث الصفحة الرئيسية فوراً!",
+          "success",
+        );
+        renderCatalogSection();
+      } catch (err) {
+        console.error(err);
+        showToast("تعذر حفظ الأسئلة الشائعة على السيرفر.", "danger");
+      }
+    });
+  }
+}
+
 function initCatalogHandlers() {
+  ensureDynamicCatalogBlocks();
+
   // 1. نموذج الخدمة
   const srvForm = document.getElementById("serviceEditorForm");
   const srvCancelBtn = document.getElementById("srvCancelEditBtn");
@@ -1316,6 +1474,8 @@ function initCatalogHandlers() {
 }
 
 function renderCatalogSection() {
+  ensureDynamicCatalogBlocks();
+
   // 1. جدول الخدمات
   const srvEntries = Object.entries(SVU_SERVICES);
   document.getElementById("catalogServicesCount").textContent =
@@ -1439,6 +1599,132 @@ function renderCatalogSection() {
     SVU_CONFIG.offerBannerTitle || "";
   document.getElementById("siteOfferDescInput").value =
     SVU_CONFIG.offerBannerDesc || "";
+
+  // 5. عنوان ووصف قسم الخدمات في الرئيسية
+  const srvSecTitleEl = document.getElementById("homeSrvSecTitleInput");
+  const srvSecSubEl = document.getElementById("homeSrvSecSubtitleInput");
+  if (srvSecTitleEl) {
+    srvSecTitleEl.value =
+      SVU_CONFIG.servicesSectionTitle || "خدماتنا الأكاديمية المتكاملة";
+  }
+  if (srvSecSubEl) {
+    srvSecSubEl.value = SVU_CONFIG.servicesSectionSubtitle || "";
+  }
+
+  // 6. جدول الأسئلة الشائعة (FAQ)
+  const faqsCountEl = document.getElementById("catalogFaqsCount");
+  const faqsBodyEl = document.getElementById("catalogFaqsTableBody");
+  if (faqsCountEl && faqsBodyEl && typeof SVU_FAQS !== "undefined") {
+    faqsCountEl.textContent = SVU_FAQS.length + " سؤال";
+    if (SVU_FAQS.length === 0) {
+      faqsBodyEl.innerHTML =
+        '<tr><td colspan="3" class="text-center py-4 text-muted">لا توجد أسئلة شائعة مضافة حالياً.</td></tr>';
+    } else {
+      faqsBodyEl.innerHTML = SVU_FAQS.map(function (item, idx) {
+        const isFirst = idx === 0;
+        const isLast = idx === SVU_FAQS.length - 1;
+        return (
+          "<tr>" +
+          '<td class="fw-bold text-muted">' +
+          (idx + 1) +
+          "</td>" +
+          "<td>" +
+          '<div class="fw-bold small">' +
+          escapeHtml(item.question) +
+          "</div>" +
+          '<div class="text-muted small" style="white-space:pre-line;">' +
+          escapeHtml(item.answer) +
+          "</div>" +
+          "</td>" +
+          "<td>" +
+          '<div class="d-flex flex-nowrap gap-1">' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" title="نقل للأعلى" ' +
+          (isFirst ? "disabled" : "") +
+          ' onclick="moveCatalogFaq(' +
+          idx +
+          ', -1)"><i class="bi bi-arrow-up"></i></button>' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" title="نقل للأسفل" ' +
+          (isLast ? "disabled" : "") +
+          ' onclick="moveCatalogFaq(' +
+          idx +
+          ', 1)"><i class="bi bi-arrow-down"></i></button>' +
+          '<button type="button" class="btn btn-sm btn-outline-primary" title="تعديل السؤال" onclick="editCatalogFaq(' +
+          idx +
+          ')"><i class="bi bi-pencil"></i></button>' +
+          '<button type="button" class="btn btn-sm btn-outline-danger" title="حذف السؤال" onclick="deleteCatalogFaq(' +
+          idx +
+          ')"><i class="bi bi-trash"></i></button>' +
+          "</div></td></tr>"
+        );
+      }).join("");
+    }
+  }
+}
+
+function editCatalogFaq(index) {
+  const item = SVU_FAQS[index];
+  if (!item) return;
+  document.getElementById("faqEditIndex").value = String(index);
+  document.getElementById("faqQuestionInput").value = item.question || "";
+  document.getElementById("faqAnswerInput").value = item.answer || "";
+  document.getElementById("faqFormTitle").innerHTML =
+    '<i class="bi bi-pencil-square me-1"></i> تعديل السؤال الشائع #' +
+    (index + 1);
+  document.getElementById("faqCancelEditBtn").classList.remove("d-none");
+  document.getElementById("faqQuestionInput").focus();
+}
+
+function resetFaqForm() {
+  const form = document.getElementById("faqEditorForm");
+  if (form) form.reset();
+  const idxEl = document.getElementById("faqEditIndex");
+  if (idxEl) idxEl.value = "";
+  const titleEl = document.getElementById("faqFormTitle");
+  if (titleEl) {
+    titleEl.innerHTML =
+      '<i class="bi bi-plus-circle me-1"></i> إضافة سؤال شائع جديد';
+  }
+  const cancelBtn = document.getElementById("faqCancelEditBtn");
+  if (cancelBtn) cancelBtn.classList.add("d-none");
+}
+
+async function moveCatalogFaq(index, direction) {
+  if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  const target = index + direction;
+  if (target < 0 || target >= SVU_FAQS.length) return;
+
+  const temp = SVU_FAQS[index];
+  SVU_FAQS[index] = SVU_FAQS[target];
+  SVU_FAQS[target] = temp;
+
+  resetFaqForm();
+  try {
+    await SVU_CATALOG.saveAll();
+    playNotificationSound("status");
+    showToast("تم تحديث ترتيب الأسئلة الشائعة.", "success");
+    renderCatalogSection();
+  } catch (err) {
+    console.error(err);
+    showToast("تعذر حفظ الترتيب على السيرفر.", "danger");
+  }
+}
+
+async function deleteCatalogFaq(index) {
+  if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  if (!SVU_FAQS[index]) return;
+  if (!confirm("هل أنت متأكد من حذف هذا السؤال من الصفحة الرئيسية؟")) return;
+
+  SVU_FAQS.splice(index, 1);
+  resetFaqForm();
+  try {
+    await SVU_CATALOG.saveAll();
+    playNotificationSound("status");
+    showToast("تم حذف السؤال الشائع بنجاح.", "warning");
+    renderCatalogSection();
+  } catch (err) {
+    console.error(err);
+    showToast("تعذر حذف السؤال من السيرفر.", "danger");
+  }
 }
 
 function editCatalogService(key) {

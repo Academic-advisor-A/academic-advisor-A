@@ -7,9 +7,10 @@ document.addEventListener("DOMContentLoaded", async function () {
     await SVU_CLOUD.ready;
   }
 
-  // 1. تحديث اسم المنصة وروابط الواتساب وبطاقات الصفحة الرئيسية تلقائياً
+  // 1. تحديث اسم المنصة وروابط الواتساب وبطاقات الصفحة الرئيسية والأسئلة الشائعة تلقائياً
   renderDynamicSiteBranding();
   renderHomeServicesAndOffer();
+  renderHomeFaqs();
 
   // 2. تحديث أزرار الحساب في الهيدر + الوضع الليلي + زر المشاركة
   renderNavbarAuth();
@@ -27,15 +28,16 @@ document.addEventListener("DOMContentLoaded", async function () {
     initStudentDashboardPage();
   }
 
-  // الاستماع اللحظي لأي تعديل في الكتالوج أو إعدادات الموقع من لوحة الأدمن
+  // الاستماع اللحظي لأي تعديل في الكتالوج أو الأسئلة الشائعة أو إعدادات الموقع من لوحة الأدمن
   window.addEventListener("svu:catalog-updated", function () {
     renderDynamicSiteBranding();
     renderHomeServicesAndOffer();
+    renderHomeFaqs();
   });
 });
 
 /* ---------------------------------------------------------
-0. تحديث الهوية والروابط وبطاقات الصفحة الرئيسية من لوحة التحكم
+0. تحديث الهوية والروابط وبطاقات الصفحة الرئيسية والأسئلة الشائعة من لوحة التحكم
    --------------------------------------------------------- */
 function renderDynamicSiteBranding() {
   document.querySelectorAll(".svu-brand-name").forEach(function (el) {
@@ -62,9 +64,36 @@ function renderDynamicSiteBranding() {
 }
 
 function renderHomeServicesAndOffer() {
-  // 1. بطاقات الخدمات في الصفحة الرئيسية
+  // 1. عنوان ووصف وبطاقات الخدمات في الصفحة الرئيسية
   const grid = document.getElementById("homeServicesGrid");
   if (grid) {
+    const servicesSection =
+      grid.closest("section") || document.getElementById("services");
+    if (servicesSection) {
+      const titleEl =
+        document.getElementById("homeServicesTitle") ||
+        servicesSection.querySelector("h2");
+      if (titleEl && SVU_CONFIG.servicesSectionTitle) {
+        titleEl.textContent = SVU_CONFIG.servicesSectionTitle;
+      }
+
+      const subtitleEl =
+        document.getElementById("homeServicesSubtitle") ||
+        (titleEl && titleEl.parentElement
+          ? titleEl.parentElement.querySelector("p")
+          : null);
+      if (
+        subtitleEl &&
+        typeof SVU_CONFIG.servicesSectionSubtitle === "string"
+      ) {
+        subtitleEl.textContent = SVU_CONFIG.servicesSectionSubtitle;
+        subtitleEl.classList.toggle(
+          "d-none",
+          !SVU_CONFIG.servicesSectionSubtitle.trim(),
+        );
+      }
+    }
+
     const activeServices = SVU_CATALOG.getActiveServices();
     if (activeServices.length === 0) {
       grid.innerHTML =
@@ -117,6 +146,66 @@ function renderHomeServicesAndOffer() {
       offerSection.classList.add("d-none");
     }
   }
+}
+
+function renderHomeFaqs() {
+  const faqAccordion =
+    document.getElementById("homeFaqAccordion") ||
+    document.getElementById("faqAccordion") ||
+    document.querySelector("#faq .accordion") ||
+    (document.getElementById("homeServicesGrid")
+      ? document.querySelector(".accordion")
+      : null);
+
+  if (!faqAccordion || typeof SVU_FAQS === "undefined") return;
+
+  const faqSection = faqAccordion.closest("section");
+  if (SVU_FAQS.length === 0) {
+    if (faqSection) faqSection.classList.add("d-none");
+    faqAccordion.innerHTML = "";
+    return;
+  }
+
+  if (faqSection) faqSection.classList.remove("d-none");
+  if (!faqAccordion.id) {
+    faqAccordion.id = "svuFaqAccordion";
+  }
+  const parentId = faqAccordion.id;
+
+  faqAccordion.innerHTML = SVU_FAQS.map(function (item, idx) {
+    const collapseId = "svuFaqCollapse_" + idx;
+    const headingId = "svuFaqHeading_" + idx;
+    const isFirst = idx === 0;
+    return (
+      '<div class="accordion-item border-0 shadow-sm rounded-3 mb-3 overflow-hidden">' +
+      '<h2 class="accordion-header" id="' +
+      headingId +
+      '">' +
+      '<button class="accordion-button fw-bold ' +
+      (isFirst ? "" : "collapsed") +
+      '" type="button" data-bs-toggle="collapse" data-bs-target="#' +
+      collapseId +
+      '" aria-expanded="' +
+      (isFirst ? "true" : "false") +
+      '" aria-controls="' +
+      collapseId +
+      '">' +
+      escapeHtml(item.question) +
+      "</button></h2>" +
+      '<div id="' +
+      collapseId +
+      '" class="accordion-collapse collapse ' +
+      (isFirst ? "show" : "") +
+      '" aria-labelledby="' +
+      headingId +
+      '" data-bs-parent="#' +
+      escapeHtml(parentId) +
+      '">' +
+      '<div class="accordion-body text-muted small">' +
+      escapeHtml(item.answer).replace(/\n/g, "<br />") +
+      "</div></div></div>"
+    );
+  }).join("");
 }
 
 /* ---------------------------------------------------------
