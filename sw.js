@@ -1,5 +1,10 @@
-const CACHE_NAME = "svu-advisor-pwa-v7";
-const STATIC_ASSETS = [
+/* =========================================================
+   منصة المرشد الأكاديمي (SVU) - Service Worker ذكي (Network-First)
+   ========================================================= */
+
+const CACHE_NAME = "svu-advisor-smart-v1";
+
+const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./auth.html",
@@ -7,71 +12,130 @@ const STATIC_ASSETS = [
   "./student-dashboard.html",
   "./admin.html",
   "./manifest.json",
+  "./admin-manifest.json",
   "./assets/css/style.css",
   "./assets/js/data.js",
   "./assets/js/app.js",
   "./assets/js/admin.js",
-  "./assets/icon/icon-192.png",
-  "./assets/icon/icon-512.png",
 ];
 
+// 1. التثبيت: تخزين نسخة احتياطية آمنة بدون فشل إذا لم يُنشأ ملف بعد
 self.addEventListener("install", function (event) {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(STATIC_ASSETS);
-    }),
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", function (event) {
-  event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(
-        keys
-          .filter(function (k) {
-            return k !== CACHE_NAME;
-          })
-          .map(function (k) {
-            return caches.delete(k);
-          }),
+      return Promise.allSettled(
+        PRECACHE_URLS.map(function (url) {
+          return fetch(url, { cache: "no-cache" })
+            .then(function (response) {
+              if (response && response.ok) {
+                return cache.put(url, response.clone());
+              }
+            })
+            .catch(function () {});
+        }),
       );
     }),
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", function (event) {
-  const url = event.request.url;
-
-  // لا تتدخل نهائياً في طلبات Firebase أو غير الـ GET
-  if (
-    event.request.method !== "GET" ||
-    url.includes("firestore.googleapis.com") ||
-    url.includes("firebase") ||
-    url.includes("gstatic.com")
-  ) {
-    return;
-  }
-
-  // استراتيجية Network-First: يجلب الأحدث من الإنترنت، وإذا انقطع يعرض النسخة المحفوظة
-  event.respondWith(
-    fetch(event.request)
-      .then(function (networkRes) {
-        if (networkRes && networkRes.status === 200) {
-          const copy = networkRes.clone();
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(event.request, copy);
-          });
-        }
-        return networkRes;
+// 2. التفعيل: مسح أي كاش قديم (v1..v7) والسيطرة الفورية على كل الصفحات
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(function (keys) {
+        return Promise.all(
+          keys.map(function (key) {
+            if (key !== CACHE_NAME) {
+              return caches.delete(key);
+            }
+          }),
+        );
       })
-      .catch(function () {
-        return caches.match(event.request);
+      .then(function () {
+        return self.clients.claim();
       }),
   );
 });
+
+// 3. استراتيجية Network-First مع تجاوز كاش GitHub Pages دائماً
+self.addEventListener("fetch", function (event) {
+  const req = event.request;
+
+  // السماح لطلبات POST/PUT والروابط الخارجية (Firebase / OneSignal / CDNs) بالمرور مباشرة
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // عدم التدخل بملفات OneSignal إذا أُضيفت لاحقاً
+  if (url.pathname.includes("OneSignalSDK")) return;
+
+  event.respondWith(
+    fetch(req.url, { cache: "no-cache" })
+      .then(function (networkResponse) {
+        if (
+          networkResponse &&
+          networkResponse.ok &&
+          networkResponse.type === "basic"
+        ) {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(req, copy);
+          });
+        }
+        return networkResponse;
+      })
+      .catch(function () {
+        return caches
+          .match(req)
+          .then(function (cached) {
+            return cached || caches.match(req, { ignoreSearch: true });
+          })
+          .then(function (fallback) {
+            if (fallback) return fallback;
+            if (req.mode === "navigate") {
+              const targetPage = url.pathname.includes("admin")
+                ? "./admin.html"
+                : "./index.html";
+              return caches.match(targetPage);
+            }
+            return new Response("لا يتوفر اتصال بالإنترنت حالياً.", {
+              status: 503,
+              statusText: "Offline",
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            });
+          });
+      }),
+  );
+});
+
+// 4. عند الضغط على أي إشعار في شريط الموبايل -> فتح الصفحة المناسبة مباشرة
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  event.waitUntil(clients.openWindow("./student-dashboard.html"));
+  const targetUrl =
+    (event.notification.data && event.notification.data.url) ||
+    "./student-dashboard.html";
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then(function (clientList) {
+        for (let i = 0; i < clientList.length; i++) {
+          const client = clientList[i];
+          if ("focus" in client) {
+            client.focus();
+            if ("navigate" in client && !client.url.includes(targetUrl.replace("./", ""))) {
+              return client.navigate(targetUrl);
+            }
+            return client;
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+      }),
+  );
 });
+/* === نهاية ملف sw.js === */

@@ -1,11 +1,12 @@
 {
+  "id": "./index.html",
   "name": "المرشد الأكاديمي A+ | خدمات الجامعة الافتراضية",
   "short_name": "المرشد A+",
   "description": "منصة خدمات طلاب الجامعة الافتراضية السورية (SVU)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0f2942",
   "theme_color": "#0f2942",
   "dir": "rtl",
@@ -21,7 +22,39 @@
       "src": "assets/icon/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "اطلب خدمة الآن",
+      "short_name": "طلب جديد",
+      "url": "./order-request.html",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "متابعة طلباتي",
+      "short_name": "طلباتي",
+      "url": "./student-dashboard.html",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

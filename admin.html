@@ -3,26 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- إعدادات تطبيق الويب التقدّمي PWA -->
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#0f2942" />
+    <!-- إعدادات تطبيق لوحة التحكم المستقل (Admin PWA) -->
+    <link rel="manifest" href="admin-manifest.json" />
+    <meta name="theme-color" content="#0b192c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta name="apple-mobile-web-app-title" content="المرشد A+" />
+    <meta name="apple-mobile-web-app-title" content="إدارة A+" />
     <link
       rel="apple-touch-icon"
-      type="image/jpeg"
-      href="assets/icon/icon-192.png"
+      type="image/png"
+      href="assets/icon/admin-icon-192.png"
     />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f2942'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='900' font-size='34' fill='%23f59e0b'>A+</text></svg>"
-    />
-    <title>لوحة تحكم المشرف | A+ المرشد الأكاديمي</title>
+    <link rel="icon" type="image/png" href="assets/icon/admin-icon-192.png" />
+    <title>لوحة تحكم الإدارة | A+ المرشد الأكاديمي</title>
 
     <!-- Bootstrap 5.3.3 RTL CSS -->
     <link
@@ -40,7 +36,7 @@
     <style>
       .admin-lock-screen {
         min-height: 100vh;
-        background: linear-gradient(135deg, #0f2942 0%, #1e56a0 100%);
+        background: linear-gradient(135deg, #0b192c 0%, #1e56a0 100%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -147,10 +143,13 @@
         padding: 12px 14px;
       }
 
-      .history-item {
-        border-right: 3px solid var(--primary-color);
-        padding-right: 12px;
-        margin-bottom: 10px;
+      /* ضمان وضوح النصوص داخل صندوق فلترة الإيرادات المستقل */
+      #overviewRevenueCard .svu-revenue-filter-box {
+        color: #0f172a;
+      }
+
+      body.dark-mode #overviewRevenueCard .svu-revenue-filter-box {
+        color: #f1f5f9;
       }
 
       @media (max-width: 575.98px) {
@@ -176,16 +175,13 @@
         style="max-width: 440px; width: 100%"
       >
         <div class="text-center mb-4">
-          <div
-            class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center"
-            style="
-              width: 72px;
-              height: 72px;
-              background-color: rgba(15, 41, 66, 0.1);
-            "
-          >
-            <i class="bi bi-shield-lock-fill fs-1 text-primary"></i>
-          </div>
+          <img
+            src="assets/icon/admin-icon-192.png"
+            alt="أيقونة الإدارة"
+            class="mb-3 rounded-4 shadow-sm"
+            style="width: 76px; height: 76px; object-fit: cover"
+            onerror="this.style.display = 'none'"
+          />
           <h4 class="fw-bold mb-1">لوحة تحكم الإدارة والفريق</h4>
           <p class="text-muted small mb-0">
             منصة A+ المرشد الأكاديمي - منطقة محمية للإدارة والمشرفين
@@ -405,9 +401,15 @@
           <div
             class="d-flex align-items-center gap-2 px-2 py-3 border-bottom border-secondary mb-3"
           >
-            <i class="bi bi-mortarboard-fill text-warning fs-3"></i>
+            <img
+              src="assets/icon/admin-icon-192.png"
+              alt="Admin"
+              class="rounded-3"
+              style="width: 40px; height: 40px; object-fit: cover"
+              onerror="this.style.display = 'none'"
+            />
             <div>
-              <div class="fw-bold fs-5 lh-1">المرشد الأكاديمي</div>
+              <div class="fw-bold fs-6 lh-1">المرشد الأكاديمي</div>
               <small class="text-warning opacity-75">لوحة إدارة المنصة</small>
             </div>
           </div>
@@ -507,8 +509,9 @@
             class="admin-topbar d-none d-lg-flex justify-content-between align-items-center sticky-top"
           >
             <div class="small text-muted">
-              <i class="bi bi-cloud-check-fill text-success me-1"></i>
-              متصل لحظياً بقاعدة البيانات
+              <i class="bi bi-shield-check text-primary me-1"></i>
+              لوحة التحكم الإدارية المستقلة —
+              <strong class="svu-brand-name">المرشد الأكاديمي A+</strong>
             </div>
 
             <div class="dropdown">
@@ -663,7 +666,7 @@
                 </div>
               </div>
 
-              <!-- بطاقة الأرباح المؤكدة (تظهر فقط لمن لديه صلاحية viewRevenue) -->
+              <!-- بطاقة الأرباح المؤكدة + فلترة الإيرادات المستقلة بالتاريخ -->
               <div
                 id="overviewRevenueCard"
                 class="card border-0 shadow-sm rounded-4 p-4 mb-4 text-white"
@@ -747,6 +750,7 @@
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <button
                     type="button"
+                    id="exportOrdersBtn"
                     class="btn btn-success btn-sm fw-semibold excel-export-btn"
                     onclick="exportOrdersToExcel()"
                   >
@@ -764,7 +768,7 @@
               <!-- أدوات البحث والفلترة -->
               <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
                 <div class="row g-2 align-items-center">
-                  <div class="col-md-4">
+                  <div class="col-md-5">
                     <div class="input-group input-group-sm">
                       <span class="input-group-text bg-light"
                         ><i class="bi bi-search"></i
@@ -777,7 +781,7 @@
                       />
                     </div>
                   </div>
-                  <div class="col-6 col-md-3">
+                  <div class="col-6 col-md-2">
                     <select
                       id="ordersStatusFilter"
                       class="form-select form-select-sm"
@@ -883,13 +887,14 @@
                 <div>
                   <h3 class="fw-bold mb-1">حسابات الطلاب المسجلين</h3>
                   <p class="text-muted small mb-0">
-                    عرض بيانات الطلاب، عدد طلباتهم، والتحكم بتفعيل أو تجميد
-                    الحسابات
+                    عرض بيانات الطلاب، عدد طلباتهم، إعادة تعيين كلمات المرور،
+                    وتفعيل أو تجميد الحسابات
                   </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <button
                     type="button"
+                    id="exportStudentsBtn"
                     class="btn btn-success btn-sm fw-semibold excel-export-btn"
                     onclick="exportStudentsToExcel()"
                   >
@@ -954,7 +959,7 @@
             </section>
 
             <!-- =====================================================
-               القسم 5: إدارة الخدمات والأسعار والأفرع وبيانات الموقع
+               القسم 5: إدارة الخدمات والأسعار والأفرع والأسئلة الشائعة وOneSignal
                ===================================================== -->
             <section id="section-catalog" class="admin-section d-none">
               <div class="mb-4">
@@ -2062,7 +2067,7 @@
     </div>
 
     <!-- =========================================================
-       النوافذ المنبثقة (Modals)
+       النوافذ المنبثقة (Modals) — متطابقة 100% مع admin.js
        ========================================================= -->
 
     <!-- 1. نافذة تفاصيل الطلب وتعديل السعر والإسناد وسجل الحركات -->
@@ -2086,34 +2091,38 @@
             ></button>
           </div>
           <div class="modal-body p-4">
-            <div
-              id="detailCancelBox"
-              class="alert alert-danger small d-none mb-3"
-            >
-              <strong
-                ><i class="bi bi-x-octagon-fill me-1"></i> طلب ملغي من
-                الطالب:</strong
-              >
-              <span id="detailCancelReason"></span>
-            </div>
-
             <div class="row g-3 mb-3 small">
               <div class="col-md-6">
                 <div class="p-3 bg-light rounded-3 h-100">
                   <div class="text-muted mb-1">بيانات الطالب</div>
-                  <div id="detailStudentInfo" class="fw-bold"></div>
+                  <div id="detailStudentName" class="fw-bold"></div>
+                  <div class="text-muted mt-1">
+                    الرقم الجامعي: <strong id="detailStudentId"></strong>
+                  </div>
+                  <div class="text-muted" dir="ltr">
+                    <i class="bi bi-whatsapp text-success me-1"></i>
+                    <span id="detailStudentPhone"></span>
+                  </div>
                 </div>
               </div>
               <div class="col-md-6">
                 <div class="p-3 bg-light rounded-3 h-100">
                   <div class="text-muted mb-1">المادة والخدمة والفرع</div>
-                  <div id="detailCourseInfo" class="fw-bold"></div>
+                  <div id="detailCourseCode" class="fw-bold"></div>
+                  <div
+                    id="detailService"
+                    class="text-primary fw-semibold mt-1"
+                  ></div>
+                  <div id="detailProgram" class="text-muted"></div>
                 </div>
               </div>
               <div class="col-md-6">
                 <div class="p-3 bg-light rounded-3 h-100">
                   <div class="text-muted mb-1">موعد التسليم وملف الوظيفة</div>
-                  <div id="detailDeadlineInfo"></div>
+                  <div class="fw-bold">
+                    <i class="bi bi-calendar3 text-danger me-1"></i>
+                    <span id="detailDeadline"></span>
+                  </div>
                   <div class="mt-1 text-primary fw-semibold">
                     <i class="bi bi-paperclip"></i>
                     <span id="detailTaskFile"></span>
@@ -2123,7 +2132,11 @@
               <div class="col-md-6">
                 <div class="p-3 bg-light rounded-3 h-100">
                   <div class="text-muted mb-1">تفاصيل الدفع والإشعار</div>
-                  <div id="detailPaymentInfo" class="fw-bold"></div>
+                  <div id="detailPaymentMethod" class="fw-bold"></div>
+                  <div class="text-muted mt-1">
+                    رقم الإشعار:
+                    <strong id="detailPaymentRef" dir="ltr"></strong>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2133,12 +2146,13 @@
                 >ملاحظات الطالب وتفاصيل الوظيفة:</label
               >
               <div
-                id="detailDetailsText"
+                id="detailDetails"
                 class="p-3 bg-light rounded-3 small"
+                style="white-space: pre-line"
               ></div>
             </div>
 
-            <div id="detailReceiptBox" class="mb-3 d-none">
+            <div class="mb-3">
               <label class="form-label small text-muted fw-bold"
                 >صورة إشعار الدفع المرفقة (اضغط للتكبير):</label
               >
@@ -2147,9 +2161,12 @@
                   id="detailReceiptImg"
                   src=""
                   alt="إشعار الدفع"
-                  class="img-thumbnail rounded-3"
+                  class="img-thumbnail rounded-3 d-none"
                   style="max-height: 200px; cursor: zoom-in"
                 />
+                <div id="detailNoReceipt" class="text-muted small">
+                  لم يرفق الطالب صورة إشعار دفع لهذا الطلب.
+                </div>
               </div>
             </div>
 
@@ -2203,14 +2220,16 @@
           <div
             class="modal-footer border-0 bg-light d-flex flex-wrap justify-content-between gap-2"
           >
-            <a
-              href="#"
-              id="detailWhatsappBtn"
-              target="_blank"
-              class="btn btn-success btn-sm fw-semibold"
-            >
-              <i class="bi bi-whatsapp me-1"></i> مراسلة الطالب على واتساب
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+              <a
+                href="#"
+                id="detailWhatsappBtn"
+                target="_blank"
+                class="btn btn-success btn-sm fw-semibold"
+              >
+                <i class="bi bi-whatsapp me-1"></i> مراسلة الطالب على واتساب
+              </a>
+            </div>
             <div class="d-flex gap-2">
               <button
                 type="button"
@@ -2241,7 +2260,7 @@
               <i class="bi bi-cloud-arrow-up-fill me-1"></i> رفع الحل النهائي
               للطلب
               <span
-                id="solOrderId"
+                id="solModalOrderId"
                 class="badge bg-light text-dark ms-1"
               ></span>
             </h5>
@@ -2342,7 +2361,7 @@
           </div>
           <div class="modal-body text-center p-2">
             <img
-              id="zoomedImageEl"
+              id="zoomedImageTarget"
               src=""
               alt="إشعار الدفع مكبر"
               class="img-fluid rounded-3"
@@ -2363,5 +2382,120 @@
     <!-- ملفات المنصة -->
     <script src="assets/js/data.js"></script>
     <script src="assets/js/admin.js"></script>
+    <!-- تفعيل التصدير الشامل وسجل الدفعات بصيغة Excel حقيقية (.xlsx) -->
+    <script>
+      function _buildPaymentRowsForExcel() {
+        return SVU_ADMIN_AUTH.getVisibleOrders().map(function (o) {
+          return {
+            "رقم الطلب": o.id,
+            "اسم الطالب": o.studentName,
+            "الرقم الجامعي": o.studentId,
+            "طريقة الدفع": SVU_PAYMENT_METHODS[o.paymentMethod]
+              ? SVU_PAYMENT_METHODS[o.paymentMethod].name
+              : o.paymentMethod,
+            "رقم الإشعار / الحوالة": o.paymentRef || "-",
+            المبلغ: Number(o.price || 0),
+            الحالة: SVU_STATUSES[o.status]
+              ? SVU_STATUSES[o.status].label
+              : o.status,
+            "تاريخ الطلب": formatArabicDateTime(o.createdAt),
+          };
+        });
+      }
+
+      function exportPaymentsToExcel() {
+        if (!SVU_ADMIN_AUTH.hasPermission("exportExcel")) {
+          showToast("ليس لديك صلاحية تصدير ملفات إكسل.", "warning");
+          return;
+        }
+        const rows = _buildPaymentRowsForExcel();
+        if (typeof XLSX !== "undefined") {
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(
+            wb,
+            XLSX.utils.json_to_sheet(rows),
+            "سجل الدفعات",
+          );
+          XLSX.writeFile(
+            wb,
+            "SVU_Payments_" + getLocalDateIso(new Date()) + ".xlsx",
+          );
+          playNotificationSound("success");
+          showToast("تم تصدير سجل الدفعات بصيغة Excel بنجاح.", "success");
+        } else {
+          exportOrdersToExcel();
+        }
+      }
+
+      function exportAllToExcel() {
+        if (!SVU_ADMIN_AUTH.hasPermission("exportExcel")) {
+          showToast("ليس لديك صلاحية تصدير ملفات إكسل.", "warning");
+          return;
+        }
+        if (typeof XLSX === "undefined") {
+          exportOrdersToExcel();
+          return;
+        }
+        const ordersData = SVU_ADMIN_AUTH.getVisibleOrders().map(function (o) {
+          return {
+            "رقم الطلب": o.id,
+            الطالب: o.studentName,
+            "الرقم الجامعي": o.studentId,
+            الهاتف: o.phone,
+            الفرع: SVU_PROGRAMS[o.program]
+              ? SVU_PROGRAMS[o.program].name
+              : o.program,
+            الخدمة: SVU_SERVICES[o.service]
+              ? SVU_SERVICES[o.service].name
+              : o.service,
+            المادة: o.courseCode,
+            "موعد التسليم": o.deadline,
+            التكلفة: Number(o.price || 0),
+            الحالة: SVU_STATUSES[o.status]
+              ? SVU_STATUSES[o.status].label
+              : o.status,
+            المشرف: o.assignedAdminName || "-",
+            التقييم: o.rating ? o.rating + "/5" : "-",
+          };
+        });
+        const studentsData = SVU_AUTH.getStudents().map(function (s) {
+          return {
+            "الاسم الكامل": s.fullName,
+            "الرقم الجامعي": s.studentId,
+            الفرع: SVU_PROGRAMS[s.program]
+              ? SVU_PROGRAMS[s.program].name
+              : s.program,
+            الواتساب: s.phone,
+            الحالة: s.status === "suspended" ? "مجمّد" : "نشط",
+            "تاريخ التسجيل": formatArabicDate(s.createdAt),
+          };
+        });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.json_to_sheet(ordersData),
+          "الطلبات",
+        );
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.json_to_sheet(_buildPaymentRowsForExcel()),
+          "الدفعات",
+        );
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.json_to_sheet(studentsData),
+          "الطلاب",
+        );
+        XLSX.writeFile(
+          wb,
+          "SVU_Full_Report_" + getLocalDateIso(new Date()) + ".xlsx",
+        );
+        playNotificationSound("success");
+        showToast(
+          "تم تصدير التقرير الشامل (الطلبات + الدفعات + الطلاب) بنجاح!",
+          "success",
+        );
+      }
+    </script>
   </body>
 </html>

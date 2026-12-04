@@ -484,3 +484,406 @@ body.dark-mode .accordion-button {
 body.dark-mode .btn-close {
   filter: invert(1) grayscale(100%) brightness(200%);
 }
+/* =========================================================
+   إضافات التحديث الاحترافي (التحميل الهيكلي، العداد، الشريط العائم، النوافذ المخصصة، التجاوب)
+   ========================================================= */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* 1. شريط انقطاع الاتصال بالإنترنت (Offline Banner) */
+.svu-offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100000;
+  background: linear-gradient(90deg, #b91c1c, #dc2626);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(185, 28, 28, 0.35);
+  transform: translateY(-110%);
+  transition: transform 0.3s ease;
+}
+
+.svu-offline-banner.show {
+  transform: translateY(0);
+}
+
+.svu-offline-banner.is-online {
+  background: linear-gradient(90deg, #15803d, #16a34a);
+  box-shadow: 0 4px 16px rgba(21, 128, 61, 0.3);
+}
+
+/* 2. نقطة التنبيه النابضة على (متابعة طلباتي) ومؤشر الاتصال الحي */
+.svu-nav-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #ef4444;
+  margin-right: 6px;
+  vertical-align: middle;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  animation: svuPulseDot 1.6s infinite;
+}
+
+.svu-nav-dot-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: #ef4444;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  margin-right: 5px;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65);
+  animation: svuPulseDot 1.8s infinite;
+}
+
+@keyframes svuPulseDot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
+.svu-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+  white-space: nowrap;
+}
+
+.svu-live-badge.is-offline {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.svu-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: svuLivePulse 1.8s infinite;
+}
+
+.svu-live-badge.is-offline .svu-live-dot {
+  background: #dc2626;
+  animation: none;
+}
+
+@keyframes svuLivePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+/* 3. شريط الترحيب حسب الوقت (للطلاب ولوحة التحكم) */
+.svu-greeting-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  color: #fef3c7;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.svu-greeting-pill-light {
+  background: linear-gradient(135deg, rgba(15, 41, 66, 0.06), rgba(245, 158, 11, 0.12));
+  border: 1px solid rgba(15, 41, 66, 0.12);
+  color: #0f2942;
+}
+
+/* 4. العداد التنازلي الحي لموعد التسليم (Live Countdown) */
+.svu-countdown-wrapper {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 1rem;
+}
+
+.svu-countdown-wrapper.is-urgent {
+  background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%);
+  border-color: #fecaca;
+}
+
+.svu-countdown-wrapper.is-overdue {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+.svu-countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(56px, 1fr));
+  gap: 8px;
+  max-width: 340px;
+}
+
+.svu-cd-unit {
+  background: #ffffff;
+  border: 1px solid rgba(15, 41, 66, 0.09);
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(15, 41, 66, 0.04);
+}
+
+.svu-cd-val {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f2942;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.svu-countdown-wrapper.is-urgent .svu-cd-val {
+  color: #dc2626;
+}
+
+.svu-cd-lbl {
+  display: block;
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* 5. الشريط العائم لملخص الطلب في صفحة order-request.html */
+.svu-floating-summary {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translate(-50%, 140%);
+  width: min(94%, 760px);
+  z-index: 1045;
+  background: rgba(15, 41, 66, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 16px;
+  padding: 12px 18px;
+  box-shadow: 0 12px 32px rgba(15, 41, 66, 0.35);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.svu-floating-summary.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.has-floating-summary {
+  padding-bottom: 105px;
+}
+
+body.has-floating-summary .floating-whatsapp {
+  bottom: 92px !important;
+}
+
+/* 6. زر نسخ رقم الطلب بضغطة واحدة */
+.svu-copy-id-btn {
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.svu-copy-id-btn:active {
+  transform: scale(0.95);
+}
+
+/* 7. التحميل الهيكلي المتحرك (Skeleton Loading) */
+.svu-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #e2e8f0;
+  border-radius: 8px;
+}
+
+.svu-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: svuShimmer 1.35s infinite;
+}
+
+@keyframes svuShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.svu-skeleton-line {
+  height: 13px;
+  margin-bottom: 10px;
+}
+
+.svu-skeleton-title {
+  height: 20px;
+  width: 65%;
+  margin-bottom: 12px;
+}
+
+.svu-skeleton-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+/* 8. نوافذ التأكيد والتنبيه المخصصة (بديل confirm/alert) */
+.svu-confirm-icon-wrap {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+  font-size: 1.75rem;
+}
+
+/* 9. إشعارات داخلية منبثقة احترافية حسب حالة الطلب */
+.svu-toast-rich {
+  border-right: 4px solid #f59e0b;
+  backdrop-filter: blur(8px);
+}
+
+/* 10. بطاقة فلترة الإيرادات المستقلة بالتاريخ في لوحة التحكم */
+.svu-revenue-filter-box {
+  background: linear-gradient(135deg, #f8fafc 0%, #f0fdf4 100%);
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+/* 11. دعم الوضع الليلي لجميع الإضافات الجديدة */
+body.dark-mode .svu-greeting-pill-light {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #fde68a;
+}
+
+body.dark-mode .svu-countdown-wrapper {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-color: #334155;
+}
+
+body.dark-mode .svu-countdown-wrapper.is-urgent {
+  background: linear-gradient(135deg, #3b1219 0%, #1e1b2e 100%);
+  border-color: #991b1b;
+}
+
+body.dark-mode .svu-cd-unit {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+body.dark-mode .svu-cd-val {
+  color: #f8fafc;
+}
+
+body.dark-mode .svu-cd-lbl {
+  color: #94a3b8;
+}
+
+body.dark-mode .svu-skeleton {
+  background-color: #1e293b;
+}
+
+body.dark-mode .svu-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+body.dark-mode .svu-revenue-filter-box {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.dark-mode .modal-content {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+/* 12. تحسينات التجاوب للموبايل والآيباد والتابلت */
+@media (max-width: 991.98px) {
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .svu-floating-summary {
+    bottom: 10px;
+    padding: 10px 13px;
+    border-radius: 14px;
+  }
+
+  .svu-countdown-grid {
+    max-width: 100%;
+    gap: 6px;
+  }
+
+  .svu-cd-val {
+    font-size: 1rem;
+  }
+
+  .svu-greeting-pill {
+    font-size: 0.8rem;
+    padding: 6px 12px;
+  }
+}
+/* === نهاية إضافات style.css === */

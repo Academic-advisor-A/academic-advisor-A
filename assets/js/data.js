@@ -2,6 +2,9 @@
    منصة المرشد الأكاديمي (SVU) - البيانات والربط مع Firebase Firestore
    ========================================================= */
 
+const SVU_BRAND_CACHE_KEY = "svu_brand_cache_v2";
+const SVU_CATALOG_CACHE_KEY = "svu_catalog_cache_v2";
+
 const DEFAULT_SVU_CONFIG = {
   brandName: "المرشد الأكاديمي A+",
   whatsappNumber: "963936460067",
@@ -19,6 +22,8 @@ const DEFAULT_SVU_CONFIG = {
   servicesSectionTitle: "خدماتنا الأكاديمية المتكاملة",
   servicesSectionSubtitle:
     "اختر الخدمة التي تحتاجها ودع فريقنا المختص يتولى المهمة باحترافية",
+  oneSignalAppId: "", // يُعبأ عند ربط OneSignal لإشعارات الخلفية
+  oneSignalRestKey: "", // مفتاح REST API من OneSignal (اختياري)
 };
 
 const SVU_CONFIG = JSON.parse(JSON.stringify(DEFAULT_SVU_CONFIG));
@@ -226,32 +231,79 @@ const SVU_STATUSES = {
     badgeClass: "badge-pending",
     step: 1,
     icon: "bi-hourglass-split",
+    color: "#b45309",
+    toastType: "warning",
+    studentMsg: "تم استلام طلبك وهو الآن قيد المراجعة من قبل الفريق.",
   },
   paid: {
     label: "تم تأكيد الدفع",
     badgeClass: "badge-paid",
     step: 2,
     icon: "bi-credit-card-2-front-fill",
+    color: "#0369a1",
+    toastType: "info",
+    studentMsg: "تم تأكيد استلام الدفعة بنجاح وسيتم المباشرة بالعمل قريباً.",
   },
   progress: {
     label: "قيد الإنجاز",
     badgeClass: "badge-progress",
     step: 3,
     icon: "bi-gear-wide-connected",
+    color: "#1d4ed8",
+    toastType: "info",
+    studentMsg: "بدأ المختص بالعمل الفعلي على طلبك الآن!",
   },
   done: {
     label: "جاهز للاستلام",
     badgeClass: "badge-done",
     step: 4,
     icon: "bi-check-circle-fill",
+    color: "#15803d",
+    toastType: "success",
+    studentMsg: "مبارك! طلبك أصبح جاهزاً للتحميل الآن من لوحة المتابعة.",
   },
   cancelled: {
     label: "ملغي من الطالب",
     badgeClass: "badge-cancelled",
     step: 0,
     icon: "bi-x-circle-fill",
+    color: "#b91c1c",
+    toastType: "danger",
+    studentMsg: "تم تسجيل إلغاء الطلب في النظام.",
   },
 };
+
+/* =========================================================
+   الكاش المحلي الفوري للهوية البصرية (Zero-Flicker Cache)
+   ========================================================= */
+function _saveLocalCatalogCache() {
+  try {
+    const brandData = {
+      brandName: SVU_CONFIG.brandName,
+      whatsappNumber: SVU_CONFIG.whatsappNumber,
+      currency: SVU_CONFIG.currency,
+    };
+    localStorage.setItem(SVU_BRAND_CACHE_KEY, JSON.stringify(brandData));
+
+    const catalogData = {
+      config: SVU_CONFIG,
+      programs: SVU_PROGRAMS,
+      services: SVU_SERVICES,
+      faqs: SVU_FAQS,
+    };
+    localStorage.setItem(SVU_CATALOG_CACHE_KEY, JSON.stringify(catalogData));
+  } catch (e) {}
+}
+
+function _hydrateFromLocalCache() {
+  try {
+    const rawCatalog = localStorage.getItem(SVU_CATALOG_CACHE_KEY);
+    if (rawCatalog) {
+      const parsed = JSON.parse(rawCatalog);
+      _applyCatalogSnapshot(parsed, true);
+    }
+  } catch (e) {}
+}
 
 /* =========================================================
    إدارة الكتالوج الديناميكي (الخدمات + الأفرع + الأسئلة الشائعة + الإعدادات + الفريق)
@@ -289,7 +341,7 @@ function _normalizeAdminObject(a) {
   };
 }
 
-function _applyCatalogSnapshot(data) {
+function _applyCatalogSnapshot(data, skipLocalSave) {
   if (!data || typeof data !== "object") return;
 
   if (data.config && typeof data.config === "object") {
@@ -331,6 +383,14 @@ function _applyCatalogSnapshot(data) {
       typeof data.config.servicesSectionSubtitle === "string"
         ? data.config.servicesSectionSubtitle
         : DEFAULT_SVU_CONFIG.servicesSectionSubtitle;
+    SVU_CONFIG.oneSignalAppId =
+      typeof data.config.oneSignalAppId === "string"
+        ? data.config.oneSignalAppId.trim()
+        : DEFAULT_SVU_CONFIG.oneSignalAppId;
+    SVU_CONFIG.oneSignalRestKey =
+      typeof data.config.oneSignalRestKey === "string"
+        ? data.config.oneSignalRestKey.trim()
+        : DEFAULT_SVU_CONFIG.oneSignalRestKey;
   }
 
   if (data.programs && typeof data.programs === "object") {
@@ -364,7 +424,14 @@ function _applyCatalogSnapshot(data) {
     }
     _adminsCache = normalized;
   }
+
+  if (!skipLocalSave) {
+    _saveLocalCatalogCache();
+  }
 }
+
+// استدعاء الكاش المحلي فوراً قبل الاتصال بالسيرفر (صفر وميض)
+_hydrateFromLocalCache();
 
 const SVU_CATALOG = {
   getSnapshot() {
@@ -381,6 +448,7 @@ const SVU_CATALOG = {
     const payload = Object.assign({}, this.getSnapshot(), {
       updatedAt: new Date().toISOString(),
     });
+    _saveLocalCatalogCache();
     if (svuFirestore) {
       await svuFirestore
         .collection("payment_settings")
@@ -684,35 +752,203 @@ const SVU_ADMIN_AUTH = {
 };
 
 /* =========================================================
+   محرك الإشعارات بالخلفية (OneSignal + إشعارات النظام المحلية)
+   ========================================================= */
+const SVU_PUSH = {
+  initialized: false,
+
+  init() {
+    if (this.initialized) return;
+    const appId = SVU_CONFIG.oneSignalAppId;
+    if (!appId) return;
+
+    this.initialized = true;
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+    if (!document.getElementById("svuOneSignalSdkScript")) {
+      const script = document.createElement("script");
+      script.id = "svuOneSignalSdkScript";
+      script.src =
+        "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: appId,
+          allowLocalhostAsSecureOrigin: true,
+          notifyButton: { enable: false },
+        });
+        SVU_PUSH.syncCurrentIdentity();
+      } catch (err) {
+        console.log("OneSignal init skipped:", err);
+      }
+    });
+  },
+
+  syncCurrentIdentity() {
+    if (!SVU_CONFIG.oneSignalAppId) return;
+    const isAdminPage = Boolean(document.getElementById("adminLockScreen"));
+    const admin = isAdminPage ? SVU_ADMIN_AUTH.getCurrentAdmin() : null;
+    const student = !isAdminPage ? SVU_AUTH.getCurrentStudent() : null;
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        if (admin) {
+          await OneSignal.login("admin_" + admin.id);
+          OneSignal.User.addTag("role", "admin");
+        } else if (student) {
+          await OneSignal.login("student_" + student.id);
+          OneSignal.User.addTag("role", "student");
+        }
+      } catch (err) {}
+    });
+  },
+
+  async requestPermission() {
+    if (SVU_CONFIG.oneSignalAppId && window.OneSignalDeferred) {
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+        } catch (e) {}
+      });
+    } else if ("Notification" in window && Notification.permission === "default") {
+      try {
+        await Notification.requestPermission();
+      } catch (e) {}
+    }
+  },
+
+  // إرسال إشعار Push حقيقي عبر OneSignal (يصل حتى لو التطبيق مغلق بالكامل)
+  async sendRemotePush(options) {
+    const appId = SVU_CONFIG.oneSignalAppId;
+    const restKey = SVU_CONFIG.oneSignalRestKey;
+    if (!appId || !restKey) return false;
+
+    const body = {
+      app_id: appId,
+      headings: { ar: options.title, en: options.title },
+      contents: { ar: options.message, en: options.message },
+      url: options.url || window.location.origin + window.location.pathname,
+    };
+
+    if (options.targetExternalId) {
+      body.include_aliases = { external_id: [options.targetExternalId] };
+      body.target_channel = "push";
+    } else if (options.roleTag) {
+      body.filters = [
+        { field: "tag", key: "role", relation: "=", value: options.roleTag },
+      ];
+    } else {
+      return false;
+    }
+
+    try {
+      const res = await fetch("https://api.onesignal.com/notifications", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          Authorization: "Key " + restKey,
+        },
+        body: JSON.stringify(body),
+      });
+      return res.ok;
+    } catch (err) {
+      console.log("OneSignal push error:", err);
+      return false;
+    }
+  },
+
+  // إشعار محلي عبر Service Worker (يعمل فوراً عند فتح التطبيق أو بالخلفية)
+  sendSystemNotification(title, body, targetUrl, isAdminIcon) {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      return;
+    }
+    const iconPath = isAdminIcon
+      ? "assets/icon/admin-icon-192.png"
+      : "assets/icon/icon-192.png";
+    const opts = {
+      body: body,
+      icon: iconPath,
+      badge: iconPath,
+      vibrate: [180, 90, 180],
+      data: { url: targetUrl || "./student-dashboard.html" },
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.ready
+        .then(function (reg) {
+          reg.showNotification(title, opts);
+        })
+        .catch(function () {
+          try {
+            new Notification(title, opts);
+          } catch (e) {}
+        });
+    } else {
+      try {
+        new Notification(title, opts);
+      } catch (e) {}
+    }
+  },
+};
+
+/* =========================================================
    محرك الاتصال السحابي والمزامنة اللحظية (SVU_CLOUD)
    ========================================================= */
 let svuFirestore = null;
 let _studentsCache = [];
 let _ordersCache = [];
 let _paymentSettingsCache = null;
+let _prevOrdersStatusMap = {};
 
 let _lastLocalOrdersWrite = 0;
 let _lastLocalStudentsWrite = 0;
 
 function _showCloudSplash() {
+  const isAdminPage = Boolean(document.getElementById("adminLockScreen"));
   const needsSplash = Boolean(
+    isAdminPage ||
     document.getElementById("studentLoginForm") ||
     document.getElementById("orderRequestForm") ||
-    document.getElementById("dashboardMainContent") ||
-    document.getElementById("adminLockScreen"),
+    document.getElementById("dashboardMainContent"),
   );
   if (!needsSplash || document.getElementById("svuCloudSplash")) return;
+
+  let cachedName = SVU_CONFIG.brandName || "المرشد الأكاديمي A+";
+  try {
+    const raw = localStorage.getItem(SVU_BRAND_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.brandName) cachedName = parsed.brandName;
+    }
+  } catch (e) {}
+
+  const splashIcon = isAdminPage
+    ? "assets/icon/admin-icon-192.png"
+    : "assets/icon/icon-192.png";
+  const splashSubtitle = isAdminPage
+    ? "لوحة التحكم والإدارة — جاري المزامنة اللحظية..."
+    : "جاري الاتصال بالمنصة وتحديث بياناتك...";
 
   const splash = document.createElement("div");
   splash.id = "svuCloudSplash";
   splash.style.cssText =
-    "position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#0b2239 0%,#124e66 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;transition:opacity 0.35s ease;";
+    "position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#0b192c 0%,#0f2942 55%,#124e66 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;transition:opacity 0.35s ease;";
   splash.innerHTML =
-    '<div style="font-size:1.7rem;font-weight:800;margin-bottom:14px;letter-spacing:0.5px;">' +
-    SVU_CONFIG.brandName +
+    '<img src="' +
+    splashIcon +
+    '" alt="Logo" onerror="this.style.display=\'none\'" style="width:84px;height:84px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,0.35);margin-bottom:16px;border:2px solid rgba(245,158,11,0.45);" />' +
+    '<div style="font-size:1.55rem;font-weight:800;margin-bottom:10px;letter-spacing:0.3px;">' +
+    cachedName +
     "</div>" +
-    '<div class="spinner-border text-light mb-3" role="status" style="width:2.5rem;height:2.5rem;"></div>' +
-    '<div style="font-size:0.95rem;opacity:0.9;">جاري تهيئة النظام والاتصال بقاعدة البيانات...</div>';
+    '<div class="spinner-border text-warning mb-3" role="status" style="width:2.1rem;height:2.1rem;"></div>' +
+    '<div style="font-size:0.9rem;opacity:0.88;">' +
+    splashSubtitle +
+    "</div>";
   document.body.appendChild(splash);
 }
 
@@ -767,6 +1003,7 @@ const SVU_CLOUD = {
         resolved = true;
         self.isReady = true;
         _hideCloudSplash();
+        SVU_PUSH.init();
         resolve();
       };
 
@@ -780,12 +1017,14 @@ const SVU_CLOUD = {
         if (!resolved) {
           self.hasError = true;
           finishInit();
-          showToast(
-            "الاتصال بقاعدة البيانات بطيء أو غير متوفر حالياً، تحقق من الإنترنت.",
-            "warning",
-          );
+          if (navigator.onLine) {
+            showToast(
+              "الاتصال بقاعدة البيانات بطيء حالياً، تم عرض النسخة المحفوظة ريثما تكتمل المزامنة.",
+              "warning",
+            );
+          }
         }
-      }, 8000);
+      }, 7500);
 
       // 1. الاستماع اللحظي لجدول الطلاب
       svuFirestore.collection("students").onSnapshot(
@@ -819,7 +1058,7 @@ const SVU_CLOUD = {
         },
       );
 
-      // 2. الاستماع اللحظي لجدول الطلبات
+      // 2. الاستماع اللحظي لجدول الطلبات مع كشف دقيق للطلبات الجديدة وتغيير الحالات
       svuFirestore.collection("orders").onSnapshot(
         function (snap) {
           const list = [];
@@ -829,6 +1068,27 @@ const SVU_CLOUD = {
           list.sort(function (a, b) {
             return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
           });
+
+          const addedOrders = [];
+          const statusChanges = [];
+          const nextMap = {};
+
+          list.forEach(function (o) {
+            nextMap[o.id] = o.status;
+            if (ordersLoaded) {
+              if (!(o.id in _prevOrdersStatusMap)) {
+                addedOrders.push(o);
+              } else if (_prevOrdersStatusMap[o.id] !== o.status) {
+                statusChanges.push({
+                  order: o,
+                  oldStatus: _prevOrdersStatusMap[o.id],
+                  newStatus: o.status,
+                });
+              }
+            }
+          });
+
+          _prevOrdersStatusMap = nextMap;
           _ordersCache = list;
 
           const wasLoaded = ordersLoaded;
@@ -839,7 +1099,11 @@ const SVU_CLOUD = {
             const isLocal = Date.now() - _lastLocalOrdersWrite < 2500;
             window.dispatchEvent(
               new CustomEvent("svu:orders-updated", {
-                detail: { isLocal: isLocal },
+                detail: {
+                  isLocal: isLocal,
+                  addedOrders: addedOrders,
+                  statusChanges: statusChanges,
+                },
               }),
             );
           }
@@ -887,6 +1151,7 @@ const SVU_CLOUD = {
             checkAllLoaded();
 
             if (wasLoaded) {
+              SVU_PUSH.init();
               window.dispatchEvent(new CustomEvent("svu:catalog-updated"));
             }
           },
@@ -1014,6 +1279,7 @@ const SVU_AUTH = {
         }),
       );
       localStorage.setItem(this.SESSION_KEY, newStudent.id);
+      SVU_PUSH.syncCurrentIdentity();
       return { ok: true, student: newStudent };
     } catch (err) {
       console.error("Register error:", err);
@@ -1053,6 +1319,7 @@ const SVU_AUTH = {
     }
 
     localStorage.setItem(this.SESSION_KEY, found.id);
+    SVU_PUSH.syncCurrentIdentity();
     return { ok: true, student: found };
   },
 
@@ -1142,9 +1409,43 @@ const SVU_AUTH = {
       console.error("Update profile error:", err);
       return {
         ok: false,
-        error:
-          "تعذر حفظ التعديلات في قاعدة البيانات. تحقق من اتصالك بالإنترنت.",
+        error: "تعذر حفظ التعديلات في قاعدة البيانات. تحقق من اتصالك بالإنترنت.",
       };
+    }
+  },
+
+  async resetStudentPassword(accountId, newPassword) {
+    const cleanPass = String(newPassword || "").trim();
+    if (cleanPass.length < 6) {
+      return {
+        ok: false,
+        error: "يجب أن تتكون كلمة المرور الجديدة من 6 أحرف أو أرقام على الأقل.",
+      };
+    }
+
+    const idx = _studentsCache.findIndex(function (s) {
+      return s.id === accountId;
+    });
+    if (idx === -1) return { ok: false, error: "الحساب غير موجود." };
+
+    const updates = {
+      password: cleanPass,
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      _lastLocalStudentsWrite = Date.now();
+      if (svuFirestore) {
+        await svuFirestore
+          .collection("students")
+          .doc(accountId)
+          .update(updates);
+      }
+      _studentsCache[idx] = Object.assign({}, _studentsCache[idx], updates);
+      return { ok: true, student: _studentsCache[idx] };
+    } catch (err) {
+      console.error("Reset student password error:", err);
+      return { ok: false, error: "تعذر تحديث كلمة المرور على السيرفر." };
     }
   },
 
@@ -1264,11 +1565,27 @@ const SVU_DB = {
       await svuFirestore.collection("orders").doc(newOrder.id).set(newOrder);
     }
 
+    _prevOrdersStatusMap[newOrder.id] = newOrder.status;
     _ordersCache = [newOrder].concat(
       _ordersCache.filter(function (o) {
         return o.id !== newOrder.id;
       }),
     );
+
+    // إرسال إشعار Push للأدمن عبر OneSignal إن كان مفعّلاً
+    SVU_PUSH.sendRemotePush({
+      roleTag: "admin",
+      title: "طلب جديد " + newOrder.id + " - " + SVU_CONFIG.brandName,
+      message:
+        "طالب: " +
+        newOrder.studentName +
+        " • مادة: " +
+        (newOrder.courseCode || ""),
+      url:
+        window.location.origin +
+        window.location.pathname.replace(/[^/]*$/, "admin.html"),
+    });
+
     return newOrder;
   },
 
@@ -1287,6 +1604,12 @@ const SVU_DB = {
     });
   },
 
+  getActiveStudentOrdersCount(student) {
+    return this.getOrdersByStudent(student).filter(function (o) {
+      return o.status !== "done" && o.status !== "cancelled";
+    }).length;
+  },
+
   getOrderById(orderId) {
     const cleanId = String(orderId || "")
       .trim()
@@ -1302,12 +1625,13 @@ const SVU_DB = {
     const index = _ordersCache.findIndex(function (o) {
       return o.id === orderId;
     });
+    const oldOrder = index !== -1 ? _ordersCache[index] : null;
     const finalUpdates = Object.assign({}, updates);
 
     if (historyAction) {
       const existingHistory =
-        index !== -1 && Array.isArray(_ordersCache[index].history)
-          ? _ordersCache[index].history.slice(0, 49)
+        oldOrder && Array.isArray(oldOrder.history)
+          ? oldOrder.history.slice(0, 49)
           : [];
       const actor = customActor || SVU_ADMIN_AUTH.getCurrentAdmin();
       const entry = {
@@ -1327,6 +1651,9 @@ const SVU_DB = {
         _ordersCache[index],
         finalUpdates,
       );
+      if (finalUpdates.status) {
+        _prevOrdersStatusMap[orderId] = finalUpdates.status;
+      }
     }
 
     _lastLocalOrdersWrite = Date.now();
@@ -1343,10 +1670,33 @@ const SVU_DB = {
           );
         });
     }
+
+    // إرسال إشعار Push للطالب عبر OneSignal عند تغيير حالة طلبه من لوحة التحكم
+    if (
+      oldOrder &&
+      finalUpdates.status &&
+      finalUpdates.status !== oldOrder.status &&
+      oldOrder.studentAccountId &&
+      !customActor
+    ) {
+      const stInfo = SVU_STATUSES[finalUpdates.status];
+      SVU_PUSH.sendRemotePush({
+        targetExternalId: "student_" + oldOrder.studentAccountId,
+        title: "تحديث طلبك " + orderId + " - " + SVU_CONFIG.brandName,
+        message: stInfo
+          ? 'أصبحت حالة طلبك: "' + stInfo.label + '" — ' + stInfo.studentMsg
+          : "تم تحديث حالة طلبك الآن.",
+        url:
+          window.location.origin +
+          window.location.pathname.replace(/[^/]*$/, "student-dashboard.html"),
+      });
+    }
+
     return index !== -1 ? _ordersCache[index] : null;
   },
 
   deleteOrder(orderId) {
+    delete _prevOrdersStatusMap[orderId];
     _ordersCache = _ordersCache.filter(function (o) {
       return o.id !== orderId;
     });
@@ -1361,6 +1711,35 @@ const SVU_DB = {
           console.error("Delete order error:", err);
           showToast("تعذر حذف الطلب من السيرفر.", "danger");
         });
+    }
+  },
+
+  // تنظيف جميع الطلبات التجريبية وتصفير عداد الفواتير (حصري للمالك قبل الإطلاق)
+  async clearAllOrdersAndResetCounter() {
+    if (!SVU_ADMIN_AUTH.isOwner()) {
+      return { ok: false, error: "هذه العملية محصورة بمالك المنصة فقط." };
+    }
+    if (!svuFirestore) {
+      return { ok: false, error: "قاعدة البيانات غير متصلة حالياً." };
+    }
+    try {
+      const snap = await svuFirestore.collection("orders").get();
+      const batchPromises = [];
+      snap.forEach(function (doc) {
+        batchPromises.push(doc.ref.delete());
+      });
+      await Promise.all(batchPromises);
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("counter")
+        .set({ lastOrderSeq: 0 }, { merge: true });
+
+      _ordersCache = [];
+      _prevOrdersStatusMap = {};
+      return { ok: true };
+    } catch (err) {
+      console.error("Clear orders error:", err);
+      return { ok: false, error: "تعذر تنظيف الطلبات من السيرفر." };
     }
   },
 };
@@ -1427,8 +1806,78 @@ function calculateOrderPrice(programKey, serviceKey, deadlineStr) {
 }
 
 /* =========================================================
-   أدوات مساعدة للتنسيق والتواريخ
+   أدوات مساعدة: الترحيب بالوقت + الاهتزاز + النسخ + التواريخ
    ========================================================= */
+function getTimeGreeting(personName) {
+  const hour = new Date().getHours();
+  let phrase = "مرحباً";
+  let icon = "bi-stars";
+
+  if (hour >= 5 && hour < 12) {
+    phrase = "صباح الخير";
+    icon = "bi-sunrise-fill";
+  } else if (hour >= 12 && hour < 17) {
+    phrase = "طاب يومك";
+    icon = "bi-sun-fill";
+  } else if (hour >= 17 && hour < 22) {
+    phrase = "مساء الخير";
+    icon = "bi-sunset-fill";
+  } else {
+    phrase = "مساء النور والتوفيق";
+    icon = "bi-moon-stars-fill";
+  }
+
+  const cleanName = String(personName || "").trim();
+  return {
+    phrase: phrase,
+    icon: icon,
+    fullText: cleanName ? phrase + "، " + cleanName : phrase + " بك في منصتك",
+  };
+}
+
+function svuVibrate(pattern) {
+  try {
+    if (navigator && typeof navigator.vibrate === "function") {
+      navigator.vibrate(pattern || 35);
+    }
+  } catch (e) {}
+}
+
+function svuCopyText(text, successMsg) {
+  const clean = String(text || "");
+  if (!clean) return;
+  svuVibrate(25);
+
+  const onCopied = function () {
+    showToast(successMsg || "تم النسخ بنجاح!", "success");
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard
+      .writeText(clean)
+      .then(onCopied)
+      .catch(function () {
+        _fallbackCopy(clean, onCopied);
+      });
+  } else {
+    _fallbackCopy(clean, onCopied);
+  }
+}
+
+function _fallbackCopy(text, cb) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    if (cb) cb();
+  } catch (e) {}
+  ta.remove();
+}
+
 function formatPrice(amount) {
   return (
     Number(amount || 0).toLocaleString("en-US") + " " + SVU_CONFIG.currency
@@ -1476,6 +1925,294 @@ function formatArabicDateTime(dateStr) {
 }
 
 /* =========================================================
+   شريط مراقبة الاتصال بالإنترنت (Offline Banner)
+   ========================================================= */
+function initNetworkStatusBanner() {
+  if (document.getElementById("svuOfflineBanner")) return;
+
+  const banner = document.createElement("div");
+  banner.id = "svuOfflineBanner";
+  banner.className = "svu-offline-banner";
+  banner.setAttribute("role", "alert");
+  document.body.appendChild(banner);
+
+  let hideTimer = null;
+
+  const showOffline = function () {
+    clearTimeout(hideTimer);
+    banner.classList.remove("is-online");
+    banner.innerHTML =
+      '<i class="bi bi-wifi-off fs-6"></i>' +
+      "<span>لا يتوفر اتصال بالإنترنت حالياً — يتم عرض البيانات المحفوظة مؤقتاً</span>";
+    banner.classList.add("show");
+    window.dispatchEvent(
+      new CustomEvent("svu:network-change", { detail: { online: false } }),
+    );
+  };
+
+  const showOnlineRestored = function () {
+    clearTimeout(hideTimer);
+    banner.classList.add("is-online");
+    banner.innerHTML =
+      '<i class="bi bi-wifi fs-6"></i>' +
+      "<span>تمت استعادة الاتصال بالإنترنت — جاري المزامنة اللحظية...</span>";
+    banner.classList.add("show");
+    window.dispatchEvent(
+      new CustomEvent("svu:network-change", { detail: { online: true } }),
+    );
+    hideTimer = setTimeout(function () {
+      banner.classList.remove("show");
+    }, 2800);
+  };
+
+  window.addEventListener("offline", showOffline);
+  window.addEventListener("online", showOnlineRestored);
+
+  if (!navigator.onLine) {
+    showOffline();
+  }
+}
+
+/* =========================================================
+   نوافذ التأكيد والتنبيه المخصصة (بديل confirm / alert / prompt)
+   ========================================================= */
+function _ensureCustomDialogModal() {
+  let modalEl = document.getElementById("svuCustomDialogModal");
+  if (modalEl) return modalEl;
+
+  modalEl = document.createElement("div");
+  modalEl.id = "svuCustomDialogModal";
+  modalEl.className = "modal fade";
+  modalEl.tabIndex = -1;
+  modalEl.setAttribute("data-bs-backdrop", "static");
+  modalEl.innerHTML =
+    '<div class="modal-dialog modal-dialog-centered modal-sm" style="max-width:410px;">' +
+    '<div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +
+    '<div class="modal-body p-4 text-center">' +
+    '<div id="svuDlgIconWrap" class="svu-confirm-icon-wrap bg-warning bg-opacity-10 text-warning">' +
+    '<i id="svuDlgIcon" class="bi bi-exclamation-triangle-fill"></i>' +
+    "</div>" +
+    '<h5 id="svuDlgTitle" class="fw-bold mb-2">تأكيد الإجراء</h5>' +
+    '<p id="svuDlgMessage" class="text-muted small mb-3" style="white-space:pre-line;"></p>' +
+    '<div id="svuDlgInputWrap" class="mb-3 d-none text-start">' +
+    '<input type="text" id="svuDlgInput" class="form-control" />' +
+    '<div id="svuDlgInputError" class="text-danger small mt-1 d-none"></div>' +
+    "</div>" +
+    '<div class="d-flex justify-content-center gap-2 mt-3">' +
+    '<button type="button" id="svuDlgCancelBtn" class="btn btn-light border px-4 fw-semibold">إلغاء</button>' +
+    '<button type="button" id="svuDlgConfirmBtn" class="btn btn-primary px-4 fw-bold">تأكيد</button>' +
+    "</div>" +
+    "</div></div></div>";
+
+  document.body.appendChild(modalEl);
+  return modalEl;
+}
+
+function svuConfirm(options) {
+  const opts =
+    typeof options === "string"
+      ? { message: options }
+      : Object.assign({}, options);
+
+  const modalEl = _ensureCustomDialogModal();
+  const iconWrap = document.getElementById("svuDlgIconWrap");
+  const iconEl = document.getElementById("svuDlgIcon");
+  const titleEl = document.getElementById("svuDlgTitle");
+  const msgEl = document.getElementById("svuDlgMessage");
+  const inputWrap = document.getElementById("svuDlgInputWrap");
+  const cancelBtn = document.getElementById("svuDlgCancelBtn");
+  const confirmBtn = document.getElementById("svuDlgConfirmBtn");
+
+  const variant = opts.variant || "warning"; // danger | warning | primary | success
+  const themeMap = {
+    danger: {
+      wrap: "bg-danger bg-opacity-10 text-danger",
+      icon: "bi-trash3-fill",
+      btn: "btn-danger",
+    },
+    warning: {
+      wrap: "bg-warning bg-opacity-10 text-warning",
+      icon: "bi-exclamation-triangle-fill",
+      btn: "btn-warning text-dark",
+    },
+    success: {
+      wrap: "bg-success bg-opacity-10 text-success",
+      icon: "bi-check-circle-fill",
+      btn: "btn-success",
+    },
+    primary: {
+      wrap: "bg-primary bg-opacity-10 text-primary",
+      icon: "bi-question-circle-fill",
+      btn: "btn-primary",
+    },
+  };
+  const theme = themeMap[variant] || themeMap.warning;
+
+  iconWrap.className = "svu-confirm-icon-wrap " + theme.wrap;
+  iconEl.className = "bi " + (opts.icon || theme.icon);
+  titleEl.textContent = opts.title || "تأكيد الإجراء";
+  msgEl.textContent = opts.message || "";
+  inputWrap.classList.add("d-none");
+
+  cancelBtn.classList.remove("d-none");
+  cancelBtn.textContent = opts.cancelText || "إلغاء";
+  confirmBtn.className = "btn px-4 fw-bold " + theme.btn;
+  confirmBtn.textContent = opts.confirmText || "تأكيد";
+
+  svuVibrate(20);
+
+  return new Promise(function (resolve) {
+    let settled = false;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    const cleanupAndResolve = function (val) {
+      if (settled) return;
+      settled = true;
+      confirmBtn.onclick = null;
+      cancelBtn.onclick = null;
+      modalEl.removeEventListener("hidden.bs.modal", onHidden);
+      resolve(val);
+    };
+
+    const onHidden = function () {
+      cleanupAndResolve(false);
+    };
+
+    confirmBtn.onclick = function () {
+      svuVibrate(30);
+      modal.hide();
+      cleanupAndResolve(true);
+    };
+
+    cancelBtn.onclick = function () {
+      modal.hide();
+      cleanupAndResolve(false);
+    };
+
+    modalEl.addEventListener("hidden.bs.modal", onHidden);
+    modal.show();
+  });
+}
+
+function svuAlert(options) {
+  const opts =
+    typeof options === "string"
+      ? { message: options }
+      : Object.assign({}, options);
+
+  const modalEl = _ensureCustomDialogModal();
+  const iconWrap = document.getElementById("svuDlgIconWrap");
+  const iconEl = document.getElementById("svuDlgIcon");
+  const titleEl = document.getElementById("svuDlgTitle");
+  const msgEl = document.getElementById("svuDlgMessage");
+  const inputWrap = document.getElementById("svuDlgInputWrap");
+  const cancelBtn = document.getElementById("svuDlgCancelBtn");
+  const confirmBtn = document.getElementById("svuDlgConfirmBtn");
+
+  iconWrap.className = "svu-confirm-icon-wrap bg-primary bg-opacity-10 text-primary";
+  iconEl.className = "bi " + (opts.icon || "bi-info-circle-fill");
+  titleEl.textContent = opts.title || "تنبيه";
+  msgEl.textContent = opts.message || "";
+  inputWrap.classList.add("d-none");
+  cancelBtn.classList.add("d-none");
+  confirmBtn.className = "btn btn-primary px-4 fw-bold";
+  confirmBtn.textContent = opts.confirmText || "حسناً";
+
+  return new Promise(function (resolve) {
+    let settled = false;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    const finish = function () {
+      if (settled) return;
+      settled = true;
+      confirmBtn.onclick = null;
+      modalEl.removeEventListener("hidden.bs.modal", finish);
+      resolve();
+    };
+
+    confirmBtn.onclick = function () {
+      modal.hide();
+      finish();
+    };
+
+    modalEl.addEventListener("hidden.bs.modal", finish);
+    modal.show();
+  });
+}
+
+function svuPrompt(options) {
+  const opts = Object.assign({}, options);
+  const modalEl = _ensureCustomDialogModal();
+  const iconWrap = document.getElementById("svuDlgIconWrap");
+  const iconEl = document.getElementById("svuDlgIcon");
+  const titleEl = document.getElementById("svuDlgTitle");
+  const msgEl = document.getElementById("svuDlgMessage");
+  const inputWrap = document.getElementById("svuDlgInputWrap");
+  const inputEl = document.getElementById("svuDlgInput");
+  const errEl = document.getElementById("svuDlgInputError");
+  const cancelBtn = document.getElementById("svuDlgCancelBtn");
+  const confirmBtn = document.getElementById("svuDlgConfirmBtn");
+
+  iconWrap.className = "svu-confirm-icon-wrap bg-primary bg-opacity-10 text-primary";
+  iconEl.className = "bi " + (opts.icon || "bi-key-fill");
+  titleEl.textContent = opts.title || "أدخل القيمة";
+  msgEl.textContent = opts.message || "";
+
+  inputWrap.classList.remove("d-none");
+  inputEl.type = opts.inputType || "text";
+  inputEl.placeholder = opts.placeholder || "";
+  inputEl.value = opts.defaultValue || "";
+  errEl.classList.add("d-none");
+
+  cancelBtn.classList.remove("d-none");
+  cancelBtn.textContent = opts.cancelText || "إلغاء";
+  confirmBtn.className = "btn btn-primary px-4 fw-bold";
+  confirmBtn.textContent = opts.confirmText || "حفظ";
+
+  return new Promise(function (resolve) {
+    let settled = false;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    const finish = function (val) {
+      if (settled) return;
+      settled = true;
+      confirmBtn.onclick = null;
+      cancelBtn.onclick = null;
+      modalEl.removeEventListener("hidden.bs.modal", onHidden);
+      resolve(val);
+    };
+
+    const onHidden = function () {
+      finish(null);
+    };
+
+    confirmBtn.onclick = function () {
+      const val = inputEl.value.trim();
+      if (opts.minLength && val.length < opts.minLength) {
+        errEl.textContent =
+          "يرجى إدخال " + opts.minLength + " أحرف/أرقام على الأقل.";
+        errEl.classList.remove("d-none");
+        return;
+      }
+      svuVibrate(25);
+      modal.hide();
+      finish(val);
+    };
+
+    cancelBtn.onclick = function () {
+      modal.hide();
+      finish(null);
+    };
+
+    modalEl.addEventListener("hidden.bs.modal", onHidden);
+    modal.show();
+    setTimeout(function () {
+      inputEl.focus();
+    }, 250);
+  });
+}
+
+/* =========================================================
    محرك الصوت (Web Audio API) - بدون ملفات خارجية
    ========================================================= */
 function playNotificationSound(type) {
@@ -1511,15 +2248,13 @@ function playNotificationSound(type) {
       playTone(260, now, 0.18, 0.15);
       playTone(210, now + 0.15, 0.22, 0.15);
     }
-  } catch (e) {
-    // تجاهل الخطأ في حال حظر المتصفح للصوت
-  }
+  } catch (e) {}
 }
 
 /* =========================================================
-   نظام الإشعارات الأنيقة (Toast Notifications)
+   نظام الإشعارات الداخلية المنبثقة (Toast + إشعارات مخصّصة حسب حالة الطلب)
    ========================================================= */
-function showToast(message, type) {
+function showToast(message, type, title) {
   const toastType = type || "success";
   let container = document.getElementById("svuToastContainer");
   if (!container) {
@@ -1539,10 +2274,10 @@ function showToast(message, type) {
   const theme = styles[toastType] || styles.info;
   const toastEl = document.createElement("div");
   toastEl.className =
-    "d-flex align-items-center gap-2 text-white px-4 py-3 rounded-3 shadow-lg";
+    "svu-toast-rich d-flex align-items-center gap-2 text-white px-4 py-3 rounded-3 shadow-lg";
   toastEl.style.backgroundColor = theme.bg;
   toastEl.style.minWidth = "280px";
-  toastEl.style.maxWidth = "380px";
+  toastEl.style.maxWidth = "390px";
   toastEl.style.transition = "all 0.3s ease";
   toastEl.style.opacity = "0";
   toastEl.style.transform = "translateY(-10px)";
@@ -1550,11 +2285,17 @@ function showToast(message, type) {
   toastEl.innerHTML =
     '<i class="bi ' +
     theme.icon +
-    ' fs-5"></i>' +
-    '<span class="small fw-semibold flex-grow-1">' +
+    ' fs-5 flex-shrink-0"></i>' +
+    '<div class="flex-grow-1">' +
+    (title
+      ? '<div class="fw-bold small mb-1" style="color:#fde68a;">' +
+        title +
+        "</div>"
+      : "") +
+    '<div class="small fw-semibold">' +
     message +
-    "</span>" +
-    '<button type="button" class="btn-close btn-close-white btn-sm" aria-label="Close"></button>';
+    "</div></div>" +
+    '<button type="button" class="btn-close btn-close-white btn-sm flex-shrink-0" aria-label="Close"></button>';
 
   toastEl.querySelector("button").addEventListener("click", function () {
     toastEl.remove();
@@ -1572,7 +2313,24 @@ function showToast(message, type) {
     setTimeout(function () {
       toastEl.remove();
     }, 300);
-  }, 3800);
+  }, 4500);
+}
+
+// إشعار داخلي منبثق مخصص حسب حالة الطلب (للطالب والأدمن)
+function showStatusPopupNotification(statusKey, orderId, customText) {
+  const st = SVU_STATUSES[statusKey] || SVU_STATUSES.pending;
+  const heading = "الطلب " + orderId + " — " + st.label;
+  const bodyText = customText || st.studentMsg;
+  svuVibrate(statusKey === "done" ? [40, 30, 60] : 30);
+  playNotificationSound(statusKey === "done" ? "success" : "status");
+  showToast(bodyText, st.toastType || "info", heading);
+}
+
+// تفعيل شريط مراقبة الإنترنت فور جاهزية DOM
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initNetworkStatusBanner);
+} else {
+  initNetworkStatusBanner();
 }
 
 // بدء الاتصال السحابي فور تحميل الملف
