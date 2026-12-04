@@ -815,7 +815,10 @@ const SVU_PUSH = {
           await OneSignal.Notifications.requestPermission();
         } catch (e) {}
       });
-    } else if ("Notification" in window && Notification.permission === "default") {
+    } else if (
+      "Notification" in window &&
+      Notification.permission === "default"
+    ) {
       try {
         await Notification.requestPermission();
       } catch (e) {}
@@ -1409,7 +1412,8 @@ const SVU_AUTH = {
       console.error("Update profile error:", err);
       return {
         ok: false,
-        error: "تعذر حفظ التعديلات في قاعدة البيانات. تحقق من اتصالك بالإنترنت.",
+        error:
+          "تعذر حفظ التعديلات في قاعدة البيانات. تحقق من اتصالك بالإنترنت.",
       };
     }
   },
@@ -1823,7 +1827,7 @@ function getTimeGreeting(personName) {
     phrase = "مساء الخير";
     icon = "bi-sunset-fill";
   } else {
-    phrase = "مساء النور والتوفيق";
+    phrase = "مساء النور";
     icon = "bi-moon-stars-fill";
   }
 
@@ -2109,7 +2113,8 @@ function svuAlert(options) {
   const cancelBtn = document.getElementById("svuDlgCancelBtn");
   const confirmBtn = document.getElementById("svuDlgConfirmBtn");
 
-  iconWrap.className = "svu-confirm-icon-wrap bg-primary bg-opacity-10 text-primary";
+  iconWrap.className =
+    "svu-confirm-icon-wrap bg-primary bg-opacity-10 text-primary";
   iconEl.className = "bi " + (opts.icon || "bi-info-circle-fill");
   titleEl.textContent = opts.title || "تنبيه";
   msgEl.textContent = opts.message || "";
@@ -2153,7 +2158,8 @@ function svuPrompt(options) {
   const cancelBtn = document.getElementById("svuDlgCancelBtn");
   const confirmBtn = document.getElementById("svuDlgConfirmBtn");
 
-  iconWrap.className = "svu-confirm-icon-wrap bg-primary bg-opacity-10 text-primary";
+  iconWrap.className =
+    "svu-confirm-icon-wrap bg-primary bg-opacity-10 text-primary";
   iconEl.className = "bi " + (opts.icon || "bi-key-fill");
   titleEl.textContent = opts.title || "أدخل القيمة";
   msgEl.textContent = opts.message || "";
