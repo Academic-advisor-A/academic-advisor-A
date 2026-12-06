@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- إعدادات تطبيق الويب التقدّمي PWA -->
+    <!-- إعدادات تطبيق الطلاب المستقل (Student PWA) -->
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0f2942" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-title" content="المرشد A+" />
     <link
       rel="apple-touch-icon"
-      type="image/jpeg"
+      type="image/png"
       href="assets/icon/icon-192.png"
     />
     <link
@@ -36,16 +36,125 @@
     />
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/style.css" />
+
+    <style>
+      /* =========================================================
+         تنسيقات صفحة الدخول والتسجيل — ستايل الأصيل المبسط (نهاري + ليلي)
+         ========================================================= */
+      .auth-surface-card {
+        background-color: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+      }
+
+      .auth-tabs-wrap {
+        background-color: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 5px;
+      }
+
+      .auth-tabs-wrap .nav-link {
+        border-radius: 10px;
+        color: var(--text-muted);
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 9px 12px;
+        transition: all 0.2s ease;
+      }
+
+      .auth-tabs-wrap .nav-link.active {
+        background-color: var(--primary-color);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(15, 41, 66, 0.16);
+      }
+
+      body.dark-mode .auth-tabs-wrap .nav-link.active {
+        background-color: var(--accent-color);
+        color: #0f172a;
+      }
+
+      .auth-notice-box {
+        background-color: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+        border-radius: 14px;
+        padding: 12px 15px;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      body.dark-mode .auth-notice-box {
+        background-color: rgba(245, 158, 11, 0.12);
+        border-color: rgba(245, 158, 11, 0.3);
+        color: #fde68a;
+      }
+
+      .auth-mobile-logo {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background-color: var(--primary-color);
+        color: var(--accent-color);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 1.45rem;
+        box-shadow: var(--shadow-sm);
+      }
+    </style>
   </head>
-  <body>
-    <!-- 1. الهيدر -->
+  <body class="has-bottom-nav">
+    <!-- =========================================================
+       1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
+       ========================================================= -->
+    <header class="svu-app-header d-lg-none">
+      <a href="index.html" class="svu-app-brand">
+        <span class="svu-app-brand-badge">A+</span>
+        <div class="lh-sm text-truncate">
+          <div class="fw-bold text-truncate" style="font-size: 0.96rem">
+            حساب الطالب
+          </div>
+          <div class="text-muted" style="font-size: 0.72rem">
+            بوابة طلاب الجامعة الافتراضية
+          </div>
+        </div>
+      </a>
+
+      <div class="svu-header-actions">
+        <button
+          type="button"
+          class="svu-icon-btn student-theme-toggle-btn"
+          onclick="toggleStudentTheme()"
+          title="تبديل الوضع الليلي"
+          aria-label="تبديل الوضع الليلي"
+        >
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+        <a
+          href="index.html"
+          class="svu-icon-btn"
+          title="العودة للرئيسية"
+          aria-label="العودة للرئيسية"
+        >
+          <i class="bi bi-arrow-left"></i>
+        </a>
+      </div>
+    </header>
+
+    <!-- =========================================================
+       2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
+       ========================================================= -->
     <nav
-      class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3"
+      class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
     >
       <div class="container">
         <a class="navbar-brand fw-bold fs-4" href="index.html">
           <i class="bi bi-mortarboard-fill text-warning me-1"></i>
-          <span>A+</span> المرشد الأكاديمي
+          <span class="svu-brand-name">المرشد الأكاديمي A+</span>
         </a>
         <button
           class="navbar-toggler"
@@ -73,17 +182,29 @@
               >
             </li>
           </ul>
-          <div class="d-flex align-items-center gap-2" id="navAuthArea">
-            <a href="order-request.html" class="btn btn-accent px-4">
-              <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
-            </a>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-light btn-sm rounded-3 student-theme-toggle-btn"
+              onclick="toggleStudentTheme()"
+              title="تبديل الوضع الليلي"
+            >
+              <i class="bi bi-moon-stars-fill"></i>
+            </button>
+            <div class="d-flex align-items-center gap-2" id="navAuthArea">
+              <a href="order-request.html" class="btn btn-accent px-4">
+                <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
+              </a>
+            </div>
           </div>
         </div>
       </div>
     </nav>
 
-    <!-- 2. ترويسة الصفحة -->
-    <section class="hero-section py-5">
+    <!-- =========================================================
+       3. ترويسة الديسكتوب (مخفية على الموبايل لفتح بطاقة الدخول فوراً)
+       ========================================================= -->
+    <section class="hero-section py-4 d-none d-lg-block">
       <div class="container text-center">
         <span
           class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill mb-2"
@@ -91,43 +212,49 @@
           <i class="bi bi-person-badge-fill me-1"></i> بوابة طلاب الجامعة
           الافتراضية
         </span>
-        <h1 class="fw-bold mb-2">تسجيل الدخول أو إنشاء حساب طالب</h1>
-        <p class="text-light opacity-75 mb-0">
+        <h1 class="fw-bold mb-2 h2">تسجيل الدخول أو إنشاء حساب طالب</h1>
+        <p class="text-light opacity-75 mb-0 small">
           حسابك الشخصي يحفظ خصوصية بياناتك، يتيح لك تقديم الطلبات بسهولة،
           ومتابعة حالة إنجازها وتحميل الحلول.
         </p>
       </div>
     </section>
 
-    <!-- 3. بطاقة الدخول والتسجيل -->
-    <main class="py-5">
+    <!-- =========================================================
+       4. بطاقة الدخول والتسجيل
+       ========================================================= -->
+    <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
         <div class="row justify-content-center">
           <div class="col-md-10 col-lg-7 col-xl-6">
             <!-- تنبيه يظهر عند التحويل من صفحة محمية -->
-            <div
-              id="authRedirectNotice"
-              class="alert alert-warning border-0 shadow-sm rounded-3 d-none mb-4"
-            >
+            <div id="authRedirectNotice" class="auth-notice-box d-none mb-3">
               <i class="bi bi-shield-exclamation me-1"></i>
               <span id="authRedirectNoticeText"
                 >يرجى تسجيل الدخول أو إنشاء حساب جديد للمتابعة.</span
               >
             </div>
 
-            <div
-              class="card border-0 shadow-lg rounded-4 overflow-hidden bg-white"
-            >
+            <div class="auth-surface-card p-3 p-md-4 p-lg-5">
+              <!-- تعريف مختصر يظهر على الموبايل داخل البطاقة -->
+              <div class="text-center mb-3 d-lg-none">
+                <div class="auth-mobile-logo mb-2">A+</div>
+                <h5 class="fw-bold mb-1">مرحباً بك في المرشد الأكاديمي</h5>
+                <p class="text-muted small mb-0">
+                  سجّل دخولك أو أنشئ حساباً جديداً لمتابعة طلباتك
+                </p>
+              </div>
+
               <!-- التبويبات -->
-              <div class="card-header bg-white border-bottom p-3">
+              <div class="auth-tabs-wrap mb-4">
                 <ul
-                  class="nav nav-pills nav-fill gap-2"
+                  class="nav nav-pills nav-fill gap-1"
                   id="authTabs"
                   role="tablist"
                 >
                   <li class="nav-item" role="presentation">
                     <button
-                      class="nav-link active fw-bold py-2"
+                      class="nav-link active"
                       id="login-tab"
                       data-bs-toggle="pill"
                       data-bs-target="#loginPane"
@@ -139,7 +266,7 @@
                   </li>
                   <li class="nav-item" role="presentation">
                     <button
-                      class="nav-link fw-bold py-2"
+                      class="nav-link"
                       id="register-tab"
                       data-bs-toggle="pill"
                       data-bs-target="#registerPane"
@@ -153,62 +280,184 @@
                 </ul>
               </div>
 
-              <div class="card-body p-4 p-md-5">
-                <div class="tab-content">
-                  <!-- أولاً: تبويب تسجيل الدخول -->
-                  <div
-                    class="tab-pane fade show active"
-                    id="loginPane"
-                    role="tabpanel"
-                  >
-                    <form id="studentLoginForm">
-                      <div
-                        id="loginErrorBox"
-                        class="alert alert-danger py-2 px-3 small d-none"
-                      ></div>
+              <div class="tab-content">
+                <!-- أولاً: تبويب تسجيل الدخول -->
+                <div
+                  class="tab-pane fade show active"
+                  id="loginPane"
+                  role="tabpanel"
+                >
+                  <form id="studentLoginForm">
+                    <div
+                      id="loginErrorBox"
+                      class="alert alert-danger py-2 px-3 small d-none rounded-3"
+                    ></div>
 
-                      <div class="mb-3">
+                    <div class="mb-3">
+                      <label
+                        for="loginIdentifier"
+                        class="form-label fw-semibold small"
+                        >الرقم الجامعي أو رقم الواتساب
+                        <span class="text-danger">*</span></label
+                      >
+                      <div class="input-group">
+                        <span class="input-group-text bg-light"
+                          ><i class="bi bi-person-vcard text-primary"></i
+                        ></span>
+                        <input
+                          type="text"
+                          id="loginIdentifier"
+                          class="form-control"
+                          placeholder="مثال: 184520 أو 0944112233"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div class="mb-4">
+                      <label
+                        for="loginPassword"
+                        class="form-label fw-semibold small"
+                        >كلمة المرور <span class="text-danger">*</span></label
+                      >
+                      <div class="input-group">
+                        <span class="input-group-text bg-light"
+                          ><i class="bi bi-lock-fill text-primary"></i
+                        ></span>
+                        <input
+                          type="password"
+                          id="loginPassword"
+                          class="form-control"
+                          placeholder="أدخل كلمة المرور"
+                          required
+                        />
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary toggle-pass-btn"
+                          data-target="loginPassword"
+                          title="إظهار/إخفاء"
+                        >
+                          <i class="bi bi-eye"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="d-grid mb-3">
+                      <button
+                        type="submit"
+                        class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm"
+                      >
+                        <i class="bi bi-box-arrow-in-left me-1"></i> دخول إلى
+                        حسابي
+                      </button>
+                    </div>
+
+                    <!-- رابط استعادة كلمة المرور عبر واتساب -->
+                    <div class="text-center mt-3">
+                      <a
+                        href="https://wa.me/963936460067"
+                        target="_blank"
+                        class="svu-wa-link text-decoration-none small fw-semibold text-muted"
+                        data-wa-text="مرحباً، نسيت كلمة مرور حسابي في منصة المرشد الأكاديمي A+، رقمي الجامعي هو: "
+                      >
+                        <i class="bi bi-key me-1"></i> هل نسيت كلمة المرور؟
+                        تواصل معنا لاستعادتها
+                      </a>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- ثانياً: تبويب إنشاء حساب جديد -->
+                <div class="tab-pane fade" id="registerPane" role="tabpanel">
+                  <form id="studentRegisterForm">
+                    <div
+                      id="registerErrorBox"
+                      class="alert alert-danger py-2 px-3 small d-none rounded-3"
+                    ></div>
+
+                    <div class="row g-3">
+                      <div class="col-12">
                         <label
-                          for="loginIdentifier"
-                          class="form-label fw-semibold"
-                          >الرقم الجامعي أو رقم الواتساب
+                          for="regFullName"
+                          class="form-label fw-semibold small"
+                          >الاسم الكامل
                           <span class="text-danger">*</span></label
                         >
-                        <div class="input-group">
-                          <span class="input-group-text bg-light"
-                            ><i class="bi bi-person-vcard text-primary"></i
-                          ></span>
-                          <input
-                            type="text"
-                            id="loginIdentifier"
-                            class="form-control form-control-lg fs-6"
-                            placeholder="مثال: 184520 أو 0944112233"
-                            required
-                          />
-                        </div>
+                        <input
+                          type="text"
+                          id="regFullName"
+                          class="form-control"
+                          placeholder="الاسم الكامل"
+                          required
+                        />
                       </div>
 
-                      <div class="mb-4">
+                      <div class="col-md-6">
                         <label
-                          for="loginPassword"
-                          class="form-label fw-semibold"
+                          for="regStudentId"
+                          class="form-label fw-semibold small"
+                          >الرقم الجامعي (Student ID)
+                          <span class="text-danger">*</span></label
+                        >
+                        <input
+                          type="text"
+                          id="regStudentId"
+                          class="form-control"
+                          placeholder="مثال: 194520"
+                          required
+                        />
+                      </div>
+
+                      <div class="col-md-6">
+                        <label
+                          for="regPhone"
+                          class="form-label fw-semibold small"
+                          >رقم الواتساب
+                          <span class="text-danger">*</span></label
+                        >
+                        <input
+                          type="tel"
+                          id="regPhone"
+                          class="form-control"
+                          dir="ltr"
+                          placeholder="09XXXXXXXX"
+                          required
+                        />
+                      </div>
+
+                      <div class="col-12">
+                        <label
+                          for="regProgram"
+                          class="form-label fw-semibold small"
+                          >الفرع الدراسي في SVU
+                          <span class="text-danger">*</span></label
+                        >
+                        <select id="regProgram" class="form-select" required>
+                          <option value="" selected disabled>
+                            -- اختر فرعك الدراسي --
+                          </option>
+                        </select>
+                      </div>
+
+                      <div class="col-md-6">
+                        <label
+                          for="regPassword"
+                          class="form-label fw-semibold small"
                           >كلمة المرور <span class="text-danger">*</span></label
                         >
                         <div class="input-group">
-                          <span class="input-group-text bg-light"
-                            ><i class="bi bi-lock-fill text-primary"></i
-                          ></span>
                           <input
                             type="password"
-                            id="loginPassword"
-                            class="form-control form-control-lg fs-6"
-                            placeholder="أدخل كلمة المرور"
+                            id="regPassword"
+                            class="form-control"
+                            placeholder="6 أحرف أو أرقام على الأقل"
+                            minlength="6"
                             required
                           />
                           <button
                             type="button"
                             class="btn btn-outline-secondary toggle-pass-btn"
-                            data-target="loginPassword"
+                            data-target="regPassword"
                             title="إظهار/إخفاء"
                           >
                             <i class="bi bi-eye"></i>
@@ -216,165 +465,44 @@
                         </div>
                       </div>
 
-                      <div class="d-grid mb-3">
-                        <button
-                          type="submit"
-                          class="btn btn-accent btn-lg py-3 shadow-sm"
+                      <div class="col-md-6">
+                        <label
+                          for="regConfirmPassword"
+                          class="form-label fw-semibold small"
+                          >تأكيد كلمة المرور
+                          <span class="text-danger">*</span></label
                         >
-                          <i class="bi bi-box-arrow-in-left me-1"></i> دخول إلى
-                          حسابي
-                        </button>
-                      </div>
-
-                      <!-- رابط استعادة كلمة المرور عبر واتساب -->
-                      <div class="text-center mt-3">
-                        <a
-                          href="#"
-                          target="_blank"
-                          class="svu-wa-link text-decoration-none small fw-semibold text-muted"
-                          data-wa-text="مرحباً، نسيت كلمة مرور حسابي في منصة المرشد الأكاديمي A+، رقمي الجامعي هو: "
-                        >
-                          <i class="bi bi-key me-1"></i> هل نسيت كلمة المرور؟
-                          تواصل معنا لاستعادتها
-                        </a>
-                      </div>
-                    </form>
-                  </div>
-
-                  <!-- ثانياً: تبويب إنشاء حساب جديد -->
-                  <div class="tab-pane fade" id="registerPane" role="tabpanel">
-                    <form id="studentRegisterForm">
-                      <div
-                        id="registerErrorBox"
-                        class="alert alert-danger py-2 px-3 small d-none"
-                      ></div>
-
-                      <div class="row g-3">
-                        <div class="col-12">
-                          <label
-                            for="regFullName"
-                            class="form-label fw-semibold"
-                            >الاسم الكامل
-                            <span class="text-danger">*</span></label
-                          >
+                        <div class="input-group">
                           <input
-                            type="text"
-                            id="regFullName"
+                            type="password"
+                            id="regConfirmPassword"
                             class="form-control"
-                            placeholder="الاسم الكامل"
+                            placeholder="أعد كتابة كلمة المرور"
+                            minlength="6"
                             required
                           />
-                        </div>
-
-                        <div class="col-md-6">
-                          <label
-                            for="regStudentId"
-                            class="form-label fw-semibold"
-                            >الرقم الجامعي (Student ID)
-                            <span class="text-danger">*</span></label
+                          <button
+                            type="button"
+                            class="btn btn-outline-secondary toggle-pass-btn"
+                            data-target="regConfirmPassword"
+                            title="إظهار/إخفاء"
                           >
-                          <input
-                            type="text"
-                            id="regStudentId"
-                            class="form-control"
-                            placeholder="مثال: 194520"
-                            required
-                          />
-                        </div>
-
-                        <div class="col-md-6">
-                          <label for="regPhone" class="form-label fw-semibold"
-                            >رقم الواتساب
-                            <span class="text-danger">*</span></label
-                          >
-                          <input
-                            type="tel"
-                            id="regPhone"
-                            class="form-control"
-                            dir="ltr"
-                            placeholder="09XXXXXXXX"
-                            required
-                          />
-                        </div>
-
-                        <div class="col-12">
-                          <label for="regProgram" class="form-label fw-semibold"
-                            >الفرع الدراسي في SVU
-                            <span class="text-danger">*</span></label
-                          >
-                          <select id="regProgram" class="form-select" required>
-                            <option value="" selected disabled>
-                              -- اختر فرعك الدراسي --
-                            </option>
-                          </select>
-                        </div>
-
-                        <div class="col-md-6">
-                          <label
-                            for="regPassword"
-                            class="form-label fw-semibold"
-                            >كلمة المرور
-                            <span class="text-danger">*</span></label
-                          >
-                          <div class="input-group">
-                            <input
-                              type="password"
-                              id="regPassword"
-                              class="form-control"
-                              placeholder="6 أحرف أو أرقام على الأقل"
-                              minlength="6"
-                              required
-                            />
-                            <button
-                              type="button"
-                              class="btn btn-outline-secondary toggle-pass-btn"
-                              data-target="regPassword"
-                              title="إظهار/إخفاء"
-                            >
-                              <i class="bi bi-eye"></i>
-                            </button>
-                          </div>
-                        </div>
-
-                        <div class="col-md-6">
-                          <label
-                            for="regConfirmPassword"
-                            class="form-label fw-semibold"
-                            >تأكيد كلمة المرور
-                            <span class="text-danger">*</span></label
-                          >
-                          <div class="input-group">
-                            <input
-                              type="password"
-                              id="regConfirmPassword"
-                              class="form-control"
-                              placeholder="أعد كتابة كلمة المرور"
-                              minlength="6"
-                              required
-                            />
-                            <button
-                              type="button"
-                              class="btn btn-outline-secondary toggle-pass-btn"
-                              data-target="regConfirmPassword"
-                              title="إظهار/إخفاء"
-                            >
-                              <i class="bi bi-eye"></i>
-                            </button>
-                          </div>
+                            <i class="bi bi-eye"></i>
+                          </button>
                         </div>
                       </div>
+                    </div>
 
-                      <div class="d-grid mt-4">
-                        <button
-                          type="submit"
-                          class="btn btn-accent btn-lg py-3 shadow-sm"
-                        >
-                          <i class="bi bi-person-check-fill me-1"></i> إنشاء
-                          الحساب والمتابعة
-                        </button>
-                      </div>
-                    </form>
-                  </div>
+                    <div class="d-grid mt-4">
+                      <button
+                        type="submit"
+                        class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm"
+                      >
+                        <i class="bi bi-person-check-fill me-1"></i> إنشاء
+                        الحساب والمتابعة
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
             </div>
@@ -383,14 +511,16 @@
       </div>
     </main>
 
-    <!-- 4. الفوتر -->
-    <footer class="footer-custom pt-5 pb-4 mt-4">
+    <!-- =========================================================
+       5. الفوتر (للشاشات الكبيرة فقط)
+       ========================================================= -->
+    <footer class="footer-custom pt-5 pb-4 mt-4 d-none d-lg-block">
       <div class="container">
         <div class="row g-4 mb-4">
           <div class="col-md-5">
             <h5 class="text-white fw-bold mb-3">
-              <i class="bi bi-mortarboard-fill text-warning me-1"></i> A+
-              Academic Advisor
+              <i class="bi bi-mortarboard-fill text-warning me-1"></i>
+              <span class="svu-brand-name">المرشد الأكاديمي A+</span>
             </h5>
             <p class="small">
               منصة المرشد الأكاديمي المتخصصة بخدمات طلاب الجامعة الافتراضية
@@ -412,43 +542,77 @@
                 <a
                   href="https://wa.me/963936460067"
                   target="_blank"
-                  class="d-flex align-items-center gap-2"
+                  class="d-flex align-items-center gap-2 svu-wa-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
-                  <span dir="ltr">0936 460 067</span> (واتساب / اتصال)
+                  <span dir="ltr" class="svu-wa-phone-text">963936460067</span>
+                  (واتساب / اتصال)
                 </a>
               </li>
               <li>
                 <a
                   href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
                   target="_blank"
-                  class="d-flex align-items-center gap-2"
+                  class="d-flex align-items-center gap-2 svu-channel-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
-                  <span>قناة الواتساب للمرشد الأكاديمي A+</span>
+                  <span>قناة الواتساب الرسمية</span>
                 </a>
               </li>
             </ul>
           </div>
         </div>
-        <hr class="border-secondary" />
+        <hr class="border-secondary border-opacity-50" />
         <div class="text-center small text-secondary">
-          جميع الحقوق محفوظة &copy; 2026 - منصة A+ Academic Advisor لخدمات
-          الجامعة الافتراضية
+          جميع الحقوق محفوظة &copy; 2026 -
+          <span class="svu-brand-name">المرشد الأكاديمي A+</span> لخدمات الجامعة
+          الافتراضية
         </div>
       </div>
     </footer>
 
     <!-- زر الواتساب العائم -->
     <a
-      href="https://wa.me/963936460067?text=مرحباً%20منصة%20المرشد%20الأكاديمي%20A%2B،%20أحتاج%20مساعدة%20في%20حسابي"
+      href="https://wa.me/963936460067"
+      data-wa-text="مرحباً، أحتاج مساعدة في حسابي على منصة المرشد الأكاديمي A+"
       target="_blank"
-      class="floating-whatsapp"
+      class="floating-whatsapp svu-wa-link"
       title="تواصل معنا عبر واتساب"
     >
       <i class="bi bi-whatsapp"></i>
       <span class="d-none d-sm-inline">تواصل معنا</span>
     </a>
+
+    <!-- =========================================================
+       6. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+       ========================================================= -->
+    <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
+      <a href="index.html" class="svu-bottom-item">
+        <i class="bi bi-house-door-fill"></i>
+        <span>الرئيسية</span>
+      </a>
+      <a href="order-request.html" class="svu-bottom-item">
+        <i class="bi bi-plus-square-fill"></i>
+        <span>طلب جديد</span>
+      </a>
+      <a
+        href="student-dashboard.html"
+        class="svu-bottom-item"
+        id="bottomNavOrdersLink"
+      >
+        <i class="bi bi-clipboard2-check-fill"></i>
+        <span>طلباتي</span>
+        <span id="bottomNavOrdersBadge" class="svu-bottom-badge d-none">0</span>
+      </a>
+      <a
+        href="auth.html"
+        class="svu-bottom-item active"
+        id="bottomNavAccountLink"
+      >
+        <i class="bi bi-person-fill"></i>
+        <span id="bottomNavAccountLabel">دخول</span>
+      </a>
+    </nav>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -458,5 +622,42 @@
     <!-- ملفات المنصة -->
     <script src="assets/js/data.js"></script>
     <script src="assets/js/app.js"></script>
+
+    <!-- ربط الوضع الليلي + الشريط السفلي -->
+    <script>
+      function syncStudentThemeIcons() {
+        const isDark = document.body.classList.contains("dark-mode");
+        document
+          .querySelectorAll(".student-theme-toggle-btn i")
+          .forEach(function (icon) {
+            icon.className = isDark
+              ? "bi bi-sun-fill text-warning"
+              : "bi bi-moon-stars-fill";
+          });
+      }
+
+      function toggleStudentTheme() {
+        if (typeof window.toggleDarkMode === "function") {
+          window.toggleDarkMode();
+        } else {
+          const isDark = document.body.classList.toggle("dark-mode");
+          try {
+            localStorage.setItem("svu_dark_mode", isDark ? "1" : "0");
+            localStorage.setItem("svu_theme", isDark ? "dark" : "light");
+          } catch (e) {}
+        }
+        syncStudentThemeIcons();
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        try {
+          const savedDark =
+            localStorage.getItem("svu_dark_mode") === "1" ||
+            localStorage.getItem("svu_theme") === "dark";
+          if (savedDark) document.body.classList.add("dark-mode");
+        } catch (e) {}
+        syncStudentThemeIcons();
+      });
+    </script>
   </body>
 </html>

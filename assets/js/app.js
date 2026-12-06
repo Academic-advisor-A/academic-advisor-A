@@ -1,12 +1,14 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - منطق واجهة الطلاب (app.js)
+   متوافق مع ستايل «الأصيل المبسط» والوضع الليلي
    ========================================================= */
 
 let _svuCountdownInterval = null;
 const SVU_ORDER_DRAFT_KEY = "svu_order_draft_v1";
 
 document.addEventListener("DOMContentLoaded", async function () {
-  // 1. عرض هياكل التحميل الأولية أو الكاش الفوري قبل رد السيرفر
+  // 1. تفعيل الوضع الليلي فوراً + عرض هياكل التحميل الأولية أو الكاش الفوري
+  initDarkMode();
   renderInitialSkeletonsIfNeeded();
   renderDynamicSiteBranding();
   if (localStorage.getItem(SVU_CATALOG_CACHE_KEY)) {
@@ -70,13 +72,26 @@ document.addEventListener("DOMContentLoaded", async function () {
 function renderInitialSkeletonsIfNeeded() {
   const hasCache = Boolean(localStorage.getItem(SVU_CATALOG_CACHE_KEY));
 
-  // تحميل هيكلي لبطاقات الخدمات في الرئيسية عند أول فتح بدون كاش
+  // تحميل هيكلي للخدمات في الرئيسية (صفوف للموبايل + بطاقات للديسكتوب)
   const homeGrid = document.getElementById("homeServicesGrid");
   if (homeGrid && !hasCache && homeGrid.children.length === 0) {
-    let cards = "";
+    let mobileRows =
+      '<div class="col-12 d-lg-none"><div class="svu-service-list">';
+    for (let m = 0; m < 4; m++) {
+      mobileRows +=
+        '<div class="svu-service-row">' +
+        '<div class="svu-skeleton" style="width:42px;height:42px;border-radius:12px;flex-shrink:0;"></div>' +
+        '<div class="flex-grow-1">' +
+        '<div class="svu-skeleton svu-skeleton-line" style="width:65%;height:15px;"></div>' +
+        '<div class="svu-skeleton svu-skeleton-line mb-0" style="width:88%;height:11px;"></div>' +
+        "</div></div>";
+    }
+    mobileRows += "</div></div>";
+
+    let desktopCards = "";
     for (let i = 0; i < 4; i++) {
-      cards +=
-        '<div class="col-md-6 col-lg-3">' +
+      desktopCards +=
+        '<div class="col-md-6 col-lg-3 d-none d-lg-block">' +
         '<div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">' +
         '<div class="svu-skeleton svu-skeleton-circle"></div>' +
         '<div class="svu-skeleton svu-skeleton-title"></div>' +
@@ -86,7 +101,7 @@ function renderInitialSkeletonsIfNeeded() {
         '<div class="svu-skeleton mt-auto" style="height:38px;border-radius:10px;"></div>' +
         "</div></div>";
     }
-    homeGrid.innerHTML = cards;
+    homeGrid.innerHTML = mobileRows + desktopCards;
   }
 
   // تحميل هيكلي للأسئلة الشائعة عند أول فتح بدون كاش
@@ -97,7 +112,7 @@ function renderInitialSkeletonsIfNeeded() {
     let items = "";
     for (let j = 0; j < 4; j++) {
       items +=
-        '<div class="card border-0 shadow-sm rounded-3 p-3 mb-3 bg-white">' +
+        '<div class="card border-0 shadow-sm rounded-3 p-3 mb-2 bg-white">' +
         '<div class="svu-skeleton svu-skeleton-line mb-0" style="width:' +
         (65 + j * 7) +
         '%;height:18px;"></div></div>';
@@ -111,13 +126,13 @@ function renderInitialSkeletonsIfNeeded() {
     let orderCards = "";
     for (let k = 0; k < 2; k++) {
       orderCards +=
-        '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-4 bg-white">' +
+        '<div class="col-12"><div class="svu-order-card p-3 p-md-4">' +
         '<div class="d-flex justify-content-between align-items-center mb-3">' +
-        '<div class="svu-skeleton" style="width:210px;height:24px;"></div>' +
-        '<div class="svu-skeleton" style="width:110px;height:28px;border-radius:999px;"></div></div>' +
-        '<div class="svu-skeleton svu-skeleton-line" style="width:100%;height:16px;"></div>' +
+        '<div class="svu-skeleton" style="width:190px;height:22px;"></div>' +
+        '<div class="svu-skeleton" style="width:100px;height:26px;border-radius:999px;"></div></div>' +
+        '<div class="svu-skeleton svu-skeleton-line" style="width:100%;height:15px;"></div>' +
         '<div class="svu-skeleton svu-skeleton-line" style="width:72%;"></div>' +
-        '<div class="svu-skeleton" style="width:100%;height:68px;border-radius:12px;"></div>' +
+        '<div class="svu-skeleton" style="width:100%;height:62px;border-radius:12px;"></div>' +
         "</div></div>";
     }
     dashOrders.innerHTML = orderCards;
@@ -125,14 +140,26 @@ function renderInitialSkeletonsIfNeeded() {
 }
 
 function renderHomeTimeGreeting() {
-  const heroHeader = document.querySelector(".hero-section .col-lg-7");
-  if (!heroHeader) return;
-
   const student = SVU_AUTH.getCurrentStudent();
   const firstName = student
     ? student.fullName.split(" ")[0] || student.fullName
     : "";
   const greeting = getTimeGreeting(firstName);
+
+  // 1. تحديث الترحيب في بطاقة الموبايل (الأصيل المبسط)
+  const mobilePill = document.getElementById("mobileHomeGreetingPill");
+  if (mobilePill) {
+    mobilePill.innerHTML =
+      '<i class="bi ' +
+      greeting.icon +
+      ' text-warning"></i><span>' +
+      escapeHtml(greeting.fullText) +
+      "</span>";
+  }
+
+  // 2. تحديث الترحيب في بانر الديسكتوب
+  const heroHeader = document.querySelector(".hero-section .col-lg-7");
+  if (!heroHeader) return;
 
   let greetEl = document.getElementById("homeTimeGreetingBadge");
   if (!greetEl) {
@@ -189,6 +216,12 @@ function renderHomeServicesAndOffer() {
         titleEl.textContent = SVU_CONFIG.servicesSectionTitle;
       }
 
+      const mobTitleEl = document.getElementById("homeServicesTitleMobile");
+      if (mobTitleEl && SVU_CONFIG.servicesSectionTitle) {
+        const mobSpan = mobTitleEl.querySelector("span");
+        if (mobSpan) mobSpan.textContent = SVU_CONFIG.servicesSectionTitle;
+      }
+
       const subtitleEl =
         document.getElementById("homeServicesSubtitle") ||
         (titleEl && titleEl.parentElement
@@ -211,21 +244,58 @@ function renderHomeServicesAndOffer() {
       grid.innerHTML =
         '<div class="col-12 text-center text-muted py-4">لا توجد خدمات متاحة حالياً.</div>';
     } else {
-      grid.innerHTML = activeServices
+      // 1. قائمة صفوف أفقية مضغوطة للموبايل والتابلت (الأصيل المبسط)
+      const mobileListHtml =
+        '<div class="col-12 d-lg-none"><div class="svu-service-list">' +
+        activeServices
+          .map(function (entry) {
+            const key = entry[0];
+            const srv = entry[1];
+            const icon = srv.icon || "bi-patch-check-fill";
+            const desc =
+              srv.description || "خدمة أكاديمية متكاملة بإشراف مختصين.";
+            return (
+              '<a href="order-request.html?service=' +
+              encodeURIComponent(key) +
+              '" class="svu-service-row svu-haptic-btn">' +
+              '<span class="svu-service-row-icon"><i class="bi ' +
+              escapeHtml(icon) +
+              '"></i></span>' +
+              '<div class="svu-service-row-body">' +
+              '<div class="svu-service-row-title">' +
+              escapeHtml(srv.name) +
+              "</div>" +
+              '<p class="svu-service-row-desc">' +
+              escapeHtml(desc) +
+              "</p>" +
+              "</div>" +
+              '<div class="svu-service-row-meta">' +
+              '<span class="svu-price-chip">' +
+              formatPrice(srv.basePrice) +
+              "</span>" +
+              '<i class="bi bi-chevron-left text-muted"></i>' +
+              "</div></a>"
+            );
+          })
+          .join("") +
+        "</div></div>";
+
+      // 2. شبكة بطاقات منظمة للديسكتوب واللابتوب
+      const desktopCardsHtml = activeServices
         .map(function (entry) {
           const key = entry[0];
           const srv = entry[1];
           const icon = srv.icon || "bi-patch-check-fill";
           return (
-            '<div class="col-md-6 col-lg-3">' +
+            '<div class="col-md-6 col-lg-3 d-none d-lg-block">' +
             '<div class="card service-card p-4 h-100 d-flex flex-column">' +
             '<div class="icon-box"><i class="bi ' +
             escapeHtml(icon) +
             '"></i></div>' +
-            '<h5 class="fw-bold mb-2">' +
+            '<h5 class="fw-bold mb-2 fs-6">' +
             escapeHtml(srv.name) +
             "</h5>" +
-            '<div class="mb-2"><span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-2 py-1">' +
+            '<div class="mb-2"><span class="svu-price-chip">' +
             formatPrice(srv.basePrice) +
             "</span></div>" +
             '<p class="text-muted small mb-4 flex-grow-1">' +
@@ -235,11 +305,13 @@ function renderHomeServicesAndOffer() {
             "</p>" +
             '<a href="order-request.html?service=' +
             encodeURIComponent(key) +
-            '" class="btn btn-outline-primary mt-auto w-100 fw-semibold svu-haptic-btn">اطلب الخدمة</a>' +
+            '" class="btn btn-outline-primary btn-sm py-2 mt-auto w-100 fw-bold rounded-3 svu-haptic-btn">اطلب الخدمة</a>' +
             "</div></div>"
           );
         })
         .join("");
+
+      grid.innerHTML = mobileListHtml + desktopCardsHtml;
     }
   }
 
@@ -287,7 +359,7 @@ function renderHomeFaqs() {
     const collapseId = "svuFaqCollapse_" + idx;
     const headingId = "svuFaqHeading_" + idx;
     return (
-      '<div class="accordion-item border-0 shadow-sm rounded-3 mb-3 overflow-hidden">' +
+      '<div class="accordion-item">' +
       '<h2 class="accordion-header" id="' +
       headingId +
       '">' +
@@ -313,18 +385,16 @@ function renderHomeFaqs() {
 }
 
 /* ---------------------------------------------------------
-   نقطة تنبيه الطلبات غير المكتملة على رابط "متابعة طلباتي"
+   نقطة تنبيه الطلبات غير المكتملة (الهيدر + الشريط السفلي للموبايل)
    --------------------------------------------------------- */
 function updateActiveOrdersNavBadge() {
   const student = SVU_AUTH.getCurrentStudent();
-  const activeCount = student
-    ? SVU_DB.getActiveStudentOrdersCount(student)
-    : 0;
+  const activeCount = student ? SVU_DB.getActiveStudentOrdersCount(student) : 0;
 
+  // 1. شارة الهيدر والقائمة المنسدلة (ديسكتوب)
   document
     .querySelectorAll('a[href*="student-dashboard.html"]')
     .forEach(function (link) {
-      // تجاهل أزرار الهيرو أو المودال، وطبّقها على روابط النافبار والقائمة
       if (!link.closest(".navbar") && !link.closest(".dropdown-menu")) return;
 
       let dot = link.querySelector(".svu-nav-dot-count");
@@ -340,6 +410,17 @@ function updateActiveOrdersNavBadge() {
         dot.remove();
       }
     });
+
+  // 2. شارة الشريط السفلي الثابت (موبايل)
+  const bottomBadge = document.getElementById("bottomNavOrdersBadge");
+  if (bottomBadge) {
+    if (activeCount > 0) {
+      bottomBadge.textContent = activeCount > 9 ? "9+" : String(activeCount);
+      bottomBadge.classList.remove("d-none");
+    } else {
+      bottomBadge.classList.add("d-none");
+    }
+  }
 }
 
 /* ---------------------------------------------------------
@@ -395,73 +476,86 @@ function initGlobalHapticFeedback() {
 }
 
 /* ---------------------------------------------------------
-1. تحديث شريط التنقل (زر تسجيل الدخول / قائمة اسم الطالب)
+1. تحديث شريط التنقل (زر تسجيل الدخول / قائمة اسم الطالب + الشريط السفلي)
    --------------------------------------------------------- */
 function renderNavbarAuth() {
   const navArea = document.getElementById("navAuthArea");
-  if (!navArea) return;
-
   const student = SVU_AUTH.getCurrentStudent();
 
-  if (!student) {
-    navArea.innerHTML =
-      '<a href="auth.html" class="btn btn-outline-light px-3">' +
-      '<i class="bi bi-person-circle me-1"></i> دخول / حساب جديد</a>' +
-      '<a href="order-request.html" class="btn btn-accent px-4 svu-haptic-btn">' +
-      '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
-  } else {
-    const firstName = student.fullName.split(" ")[0] || student.fullName;
-    navArea.innerHTML =
-      '<div class="dropdown">' +
-      '<button class="btn btn-outline-light dropdown-toggle d-flex align-items-center gap-2 px-3" type="button" data-bs-toggle="dropdown">' +
-      '<i class="bi bi-person-check-fill text-warning"></i>' +
-      "<span>" +
-      escapeHtml(firstName) +
-      "</span></button>" +
-      '<ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2">' +
-      '<li class="px-3 py-2 border-bottom">' +
-      '<div class="fw-bold small text-dark">' +
-      escapeHtml(student.fullName) +
-      "</div>" +
-      '<div class="text-muted" style="font-size: 0.78rem;">الرقم الجامعي: ' +
-      escapeHtml(student.studentId) +
-      "</div></li>" +
-      '<li><a class="dropdown-item py-2 small" href="student-dashboard.html">' +
-      '<i class="bi bi-list-check text-primary me-1"></i> متابعة طلباتي</a></li>' +
-      '<li><a class="dropdown-item py-2 small" href="order-request.html">' +
-      '<i class="bi bi-plus-circle text-success me-1"></i> تقديم طلب جديد</a></li>' +
-      '<li><button type="button" id="navEditProfileBtn" class="dropdown-item py-2 small">' +
-      '<i class="bi bi-person-gear text-warning me-1"></i> تعديل بياناتي</button></li>' +
-      '<li><hr class="dropdown-divider my-1" /></li>' +
-      '<li><button type="button" id="navLogoutBtn" class="dropdown-item py-2 small text-danger fw-semibold">' +
-      '<i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج</button></li>' +
-      "</ul></div>" +
-      '<a href="order-request.html" class="btn btn-accent px-4 svu-haptic-btn">' +
-      '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
+  if (navArea) {
+    if (!student) {
+      navArea.innerHTML =
+        '<a href="auth.html" class="btn btn-outline-light px-3">' +
+        '<i class="bi bi-person-circle me-1"></i> دخول / حساب جديد</a>' +
+        '<a href="order-request.html" class="btn btn-accent px-4 svu-haptic-btn">' +
+        '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
+    } else {
+      const firstName = student.fullName.split(" ")[0] || student.fullName;
+      navArea.innerHTML =
+        '<div class="dropdown">' +
+        '<button class="btn btn-outline-light dropdown-toggle d-flex align-items-center gap-2 px-3" type="button" data-bs-toggle="dropdown">' +
+        '<i class="bi bi-person-check-fill text-warning"></i>' +
+        "<span>" +
+        escapeHtml(firstName) +
+        "</span></button>" +
+        '<ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2">' +
+        '<li class="px-3 py-2 border-bottom">' +
+        '<div class="fw-bold small text-dark">' +
+        escapeHtml(student.fullName) +
+        "</div>" +
+        '<div class="text-muted" style="font-size: 0.78rem;">الرقم الجامعي: ' +
+        escapeHtml(student.studentId) +
+        "</div></li>" +
+        '<li><a class="dropdown-item py-2 small" href="student-dashboard.html">' +
+        '<i class="bi bi-list-check text-primary me-1"></i> متابعة طلباتي</a></li>' +
+        '<li><a class="dropdown-item py-2 small" href="order-request.html">' +
+        '<i class="bi bi-plus-circle text-success me-1"></i> تقديم طلب جديد</a></li>' +
+        '<li><button type="button" id="navEditProfileBtn" class="dropdown-item py-2 small">' +
+        '<i class="bi bi-person-gear text-warning me-1"></i> تعديل بياناتي</button></li>' +
+        '<li><hr class="dropdown-divider my-1" /></li>' +
+        '<li><button type="button" id="navLogoutBtn" class="dropdown-item py-2 small text-danger fw-semibold">' +
+        '<i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج</button></li>' +
+        "</ul></div>" +
+        '<a href="order-request.html" class="btn btn-accent px-4 svu-haptic-btn">' +
+        '<i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن</a>';
 
-    const editProfileNavBtn = document.getElementById("navEditProfileBtn");
-    if (editProfileNavBtn) {
-      editProfileNavBtn.addEventListener("click", openStudentProfileModal);
-    }
+      const editProfileNavBtn = document.getElementById("navEditProfileBtn");
+      if (editProfileNavBtn) {
+        editProfileNavBtn.addEventListener("click", openStudentProfileModal);
+      }
 
-    const logoutBtn = document.getElementById("navLogoutBtn");
-    if (logoutBtn) {
-      logoutBtn.addEventListener("click", async function () {
-        const ok = await svuConfirm({
-          title: "تسجيل الخروج",
-          message: "هل تريد تسجيل الخروج من حسابك الحالي؟",
-          confirmText: "نعم، خروج",
-          cancelText: "إلغاء",
-          variant: "warning",
-          icon: "bi-box-arrow-right",
+      const logoutBtn = document.getElementById("navLogoutBtn");
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", async function () {
+          const ok = await svuConfirm({
+            title: "تسجيل الخروج",
+            message: "هل تريد تسجيل الخروج من حسابك الحالي؟",
+            confirmText: "نعم، خروج",
+            cancelText: "إلغاء",
+            variant: "warning",
+            icon: "bi-box-arrow-right",
+          });
+          if (!ok) return;
+          SVU_AUTH.logout();
+          showToast("تم تسجيل الخروج بنجاح.", "info");
+          setTimeout(function () {
+            window.location.href = "index.html";
+          }, 500);
         });
-        if (!ok) return;
-        SVU_AUTH.logout();
-        showToast("تم تسجيل الخروج بنجاح.", "info");
-        setTimeout(function () {
-          window.location.href = "index.html";
-        }, 500);
-      });
+      }
+    }
+  }
+
+  // مزامنة تبويب «حسابي / دخول» في الشريط السفلي للموبايل
+  const bottomAccLink = document.getElementById("bottomNavAccountLink");
+  const bottomAccLabel = document.getElementById("bottomNavAccountLabel");
+  if (bottomAccLink && bottomAccLabel) {
+    if (student) {
+      bottomAccLink.href = "student-dashboard.html";
+      bottomAccLabel.textContent = "حسابي";
+    } else {
+      bottomAccLink.href = "auth.html";
+      bottomAccLabel.textContent = "دخول";
     }
   }
 
@@ -529,51 +623,60 @@ function initAuthPage() {
   const loginForm = document.getElementById("studentLoginForm");
   const loginErrorBox = document.getElementById("loginErrorBox");
 
-  // حقن زر "نسيت كلمة المرور؟" داخل نموذج الدخول تلقائياً
-  if (loginForm && !document.getElementById("svuForgotPassBtn")) {
-    const submitBtn = loginForm.querySelector('button[type="submit"]');
-    const forgotWrap = document.createElement("div");
-    forgotWrap.className = "text-end mb-3";
-    forgotWrap.innerHTML =
-      '<button type="button" id="svuForgotPassBtn" class="btn btn-link btn-sm text-decoration-none p-0 fw-semibold">' +
-      '<i class="bi bi-key me-1"></i> نسيت كلمة المرور؟</button>';
-    if (submitBtn && submitBtn.parentElement) {
-      submitBtn.parentElement.insertBefore(forgotWrap, submitBtn);
-    } else {
-      loginForm.appendChild(forgotWrap);
-    }
+  const handleForgotPasswordClick = async function (e) {
+    if (e) e.preventDefault();
+    const prefill = document.getElementById("loginIdentifier")
+      ? document.getElementById("loginIdentifier").value.trim()
+      : "";
+    const stuInfo = await svuPrompt({
+      title: "استعادة كلمة المرور",
+      message:
+        "أدخل رقمك الجامعي أو رقم الواتساب المسجّل لنجهّز لك رسالة استعادة فورية للإدارة:",
+      placeholder: "الرقم الجامعي أو رقم الواتساب",
+      defaultValue: prefill,
+      confirmText: "تواصل عبر واتساب",
+      cancelText: "إلغاء",
+      minLength: 4,
+    });
+    if (!stuInfo) return;
+    const cleanWa = String(SVU_CONFIG.whatsappNumber || "").replace(
+      /[^\d]/g,
+      "",
+    );
+    const msg =
+      "مرحباً إدارة " +
+      SVU_CONFIG.brandName +
+      "، نسيت كلمة المرور لحسابي وأرجو إعادة تعيينها.\n• الرقم الجامعي / الواتساب: " +
+      stuInfo;
+    window.open(
+      "https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(msg),
+      "_blank",
+    );
+  };
 
-    document
-      .getElementById("svuForgotPassBtn")
-      .addEventListener("click", async function () {
-        const prefill = document.getElementById("loginIdentifier")
-          ? document.getElementById("loginIdentifier").value.trim()
-          : "";
-        const stuInfo = await svuPrompt({
-          title: "استعادة كلمة المرور",
-          message:
-            "أدخل رقمك الجامعي أو رقم الواتساب المسجّل لنجهّز لك رسالة استعادة فورية للإدارة:",
-          placeholder: "الرقم الجامعي أو رقم الواتساب",
-          defaultValue: prefill,
-          confirmText: "تواصل عبر واتساب",
-          cancelText: "إلغاء",
-          minLength: 4,
-        });
-        if (!stuInfo) return;
-        const cleanWa = String(SVU_CONFIG.whatsappNumber || "").replace(
-          /[^\d]/g,
-          "",
-        );
-        const msg =
-          "مرحباً إدارة " +
-          SVU_CONFIG.brandName +
-          "، نسيت كلمة المرور لحسابي وأرجو إعادة تعيينها.\n• الرقم الجامعي / الواتساب: " +
-          stuInfo;
-        window.open(
-          "https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(msg),
-          "_blank",
-        );
-      });
+  // ربط رابط «نسيت كلمة المرور؟» الموجود مسبقاً أو إنشاء زر جديد إن لم يوجد
+  if (loginForm) {
+    const existingForgotLink = loginForm.querySelector(
+      'a[data-wa-text*="نسيت"]',
+    );
+    if (existingForgotLink) {
+      existingForgotLink.addEventListener("click", handleForgotPasswordClick);
+    } else if (!document.getElementById("svuForgotPassBtn")) {
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      const forgotWrap = document.createElement("div");
+      forgotWrap.className = "text-end mb-3";
+      forgotWrap.innerHTML =
+        '<button type="button" id="svuForgotPassBtn" class="btn btn-link btn-sm text-decoration-none p-0 fw-semibold">' +
+        '<i class="bi bi-key me-1"></i> نسيت كلمة المرور؟</button>';
+      if (submitBtn && submitBtn.parentElement) {
+        submitBtn.parentElement.insertBefore(forgotWrap, submitBtn);
+      } else {
+        loginForm.appendChild(forgotWrap);
+      }
+      document
+        .getElementById("svuForgotPassBtn")
+        .addEventListener("click", handleForgotPasswordClick);
+    }
   }
 
   loginForm.addEventListener("submit", function (e) {
@@ -725,19 +828,19 @@ function initOrderRequestPage() {
     floatingBar.className = "svu-floating-summary";
     floatingBar.innerHTML =
       '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">' +
-      '<div class="flex-grow-1" style="min-width:180px;">' +
+      '<div class="flex-grow-1" style="min-width:170px;">' +
       '<div class="d-flex align-items-center gap-2">' +
       '<i class="bi bi-bag-check-fill text-warning"></i>' +
-      '<span id="floatSrvName" class="fw-bold small text-truncate" style="max-width:260px;">اختر الخدمة</span>' +
+      '<span id="floatSrvName" class="fw-bold small text-truncate" style="max-width:240px;">اختر الخدمة</span>' +
       "</div>" +
-      '<div id="floatOrderMeta" class="text-light opacity-75" style="font-size:0.76rem;">—</div>' +
+      '<div id="floatOrderMeta" class="text-light opacity-75" style="font-size:0.75rem;">—</div>' +
       "</div>" +
       '<div class="d-flex align-items-center gap-3">' +
       '<div class="text-end">' +
-      '<div style="font-size:0.7rem;" class="text-light opacity-75">التكلفة التقديرية</div>' +
+      '<div style="font-size:0.68rem;" class="text-light opacity-75">التكلفة التقديرية</div>' +
       '<div id="floatFinalPrice" class="fw-bold text-warning fs-6">0</div>' +
       "</div>" +
-      '<button type="button" id="floatSubmitShortcutBtn" class="btn btn-accent btn-sm fw-bold px-3 py-2 text-nowrap">' +
+      '<button type="button" id="floatSubmitShortcutBtn" class="btn btn-accent btn-sm fw-bold px-3 py-2 text-nowrap rounded-3">' +
       '<i class="bi bi-send-check me-1"></i> تثبيت الطلب</button>' +
       "</div></div>";
     document.body.appendChild(floatingBar);
@@ -1030,7 +1133,7 @@ function initOrderRequestPage() {
         pm.name +
         ":</strong> " +
         pm.details +
-        '<div class="mt-1 fw-semibold text-dark">' +
+        '<div class="mt-1 fw-semibold">' +
         escapeHtml(settings.transferRecipientInfo) +
         "</div>";
     } else {
@@ -1073,8 +1176,10 @@ function initOrderRequestPage() {
       saveOrderDraft();
     });
   }
-  if (orderDetailsInput) orderDetailsInput.addEventListener("input", saveOrderDraft);
-  if (paymentRefInput) paymentRefInput.addEventListener("input", saveOrderDraft);
+  if (orderDetailsInput)
+    orderDetailsInput.addEventListener("input", saveOrderDraft);
+  if (paymentRefInput)
+    paymentRefInput.addEventListener("input", saveOrderDraft);
 
   window.addEventListener("svu:catalog-updated", function () {
     populateOrderDropdowns();
@@ -1166,7 +1271,6 @@ function initOrderRequestPage() {
 
       const createdOrder = await SVU_DB.createOrder(orderPayload);
 
-      // اهتزاز نجاح مميز + صوت + إشعار داخلي + مسح المسودة
       svuVibrate([35, 30, 55]);
       playNotificationSound("success");
       clearOrderDraft();
@@ -1221,7 +1325,6 @@ function initOrderRequestPage() {
       document.getElementById("modalWhatsappConfirmBtn").href = waLink;
       document.getElementById("modalTrackBtn").href = "student-dashboard.html";
 
-      // إضافة زر حفظ الإيصال كصورة + زر الإضافة لتقويم الموبايل في نافذة نجاح الطلب
       const trackBtn = document.getElementById("modalTrackBtn");
       if (trackBtn && trackBtn.parentElement) {
         let receiptBtn = document.getElementById("modalDownloadReceiptBtn");
@@ -1229,7 +1332,7 @@ function initOrderRequestPage() {
           receiptBtn = document.createElement("button");
           receiptBtn.type = "button";
           receiptBtn.id = "modalDownloadReceiptBtn";
-          receiptBtn.className = "btn btn-outline-primary fw-bold";
+          receiptBtn.className = "btn btn-outline-primary fw-bold rounded-3";
           receiptBtn.innerHTML =
             '<i class="bi bi-receipt-cutoff me-1"></i> حفظ إيصال الطلب كصورة';
           trackBtn.parentElement.appendChild(receiptBtn);
@@ -1243,7 +1346,7 @@ function initOrderRequestPage() {
           calBtn = document.createElement("button");
           calBtn.type = "button";
           calBtn.id = "modalAddCalendarBtn";
-          calBtn.className = "btn btn-outline-dark fw-bold";
+          calBtn.className = "btn btn-outline-secondary fw-bold rounded-3";
           calBtn.innerHTML =
             '<i class="bi bi-calendar-plus me-1"></i> أضف موعد التسليم لتقويم الموبايل';
           trackBtn.parentElement.appendChild(calBtn);
@@ -1316,8 +1419,7 @@ function initStudentDashboardPage() {
     }
     const metaEl = document.getElementById("dashStudentMeta");
     if (metaEl) {
-      metaEl.textContent =
-        "الرقم الجامعي: " + stu.studentId + " • " + progName;
+      metaEl.textContent = "الرقم الجامعي: " + stu.studentId + " • " + progName;
     }
   };
   updateStudentHeader(currentStudent);
@@ -1328,7 +1430,8 @@ function initStudentDashboardPage() {
     const editBtn = document.createElement("button");
     editBtn.type = "button";
     editBtn.id = "dashEditProfileBtn";
-    editBtn.className = "btn btn-sm btn-outline-primary mt-2 fw-semibold";
+    editBtn.className =
+      "btn btn-sm btn-outline-primary mt-2 fw-semibold rounded-3";
     editBtn.innerHTML = '<i class="bi bi-person-gear me-1"></i> تعديل بياناتي';
     editBtn.addEventListener("click", openStudentProfileModal);
     metaEl.insertAdjacentElement("afterend", editBtn);
@@ -1342,8 +1445,8 @@ function initStudentDashboardPage() {
   if (filterInput && !searchBySelect) {
     searchBySelect = document.createElement("select");
     searchBySelect.id = "dashSearchBy";
-    searchBySelect.className = "form-select";
-    searchBySelect.style.maxWidth = "155px";
+    searchBySelect.className = "form-select form-select-sm";
+    searchBySelect.style.maxWidth = "135px";
     searchBySelect.style.flex = "0 0 auto";
     searchBySelect.innerHTML =
       '<option value="id">رقم الطلب</option>' +
@@ -1359,7 +1462,7 @@ function initStudentDashboardPage() {
       filterInput.parentElement.insertBefore(searchBySelect, filterInput);
     } else if (filterInput.parentElement) {
       const wrapper = document.createElement("div");
-      wrapper.className = "input-group";
+      wrapper.className = "input-group input-group-sm";
       filterInput.parentElement.insertBefore(wrapper, filterInput);
       wrapper.appendChild(searchBySelect);
       wrapper.appendChild(filterInput);
@@ -1422,8 +1525,8 @@ function initStudentDashboardPage() {
         _svuCountdownInterval = null;
       }
       container.innerHTML =
-        '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">' +
-        '<i class="bi bi-inbox display-4 text-primary opacity-50 mb-3"></i>' +
+        '<div class="col-12"><div class="dash-surface-card p-4 p-md-5 text-center">' +
+        '<i class="bi bi-inbox display-4 text-primary opacity-50 mb-3 d-block"></i>' +
         '<h5 class="fw-bold mb-2">' +
         (rawQuery
           ? "لا توجد طلبات مطابقة للفلتر"
@@ -1434,7 +1537,7 @@ function initStudentDashboardPage() {
           ? "تأكّد من اختيار معيار البحث الصحيح من القائمة أو امسح خانة البحث."
           : "ابدأ الآن بتقديم أول طلب خدمة أكاديمية وسيظهر هنا فوراً لمتابعته.") +
         "</p>" +
-        '<div><a href="order-request.html" class="btn btn-accent px-4 svu-haptic-btn"><i class="bi bi-send-check me-1"></i> تقديم طلب جديد</a></div>' +
+        '<div><a href="order-request.html" class="btn btn-accent px-4 rounded-3 svu-haptic-btn"><i class="bi bi-send-check me-1"></i> تقديم طلب جديد</a></div>' +
         "</div></div>";
       return;
     }
@@ -1740,7 +1843,6 @@ function downloadOrderCalendarEvent(order) {
     : order.service;
 
   const dateClean = String(order.deadline).replace(/-/g, "");
-  // حدث يوم التسليم الساعة 10:00 صباحاً بتوقيت الجهاز مع تذكيرين (قبل 24 ساعة وقبل ساعتين)
   const dtStart = dateClean + "T100000";
   const dtEnd = dateClean + "T110000";
   const nowStamp =
@@ -1797,9 +1899,7 @@ function downloadOrderCalendarEvent(order) {
   const a = document.createElement("a");
   a.href = url;
   a.download =
-    "SVU_Deadline_" +
-    String(order.id).replace(/[^a-zA-Z0-9_-]/g, "") +
-    ".ics";
+    "SVU_Deadline_" + String(order.id).replace(/[^a-zA-Z0-9_-]/g, "") + ".ics";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1812,12 +1912,16 @@ function downloadOrderCalendarEvent(order) {
   );
 }
 
+/* ---------------------------------------------------------
+   بطاقة الطلب للطالب — تصميم الأصيل المبسط (نهاري + ليلي)
+   --------------------------------------------------------- */
 function buildStudentOrderCard(order) {
   const statusInfo = SVU_STATUSES[order.status] || SVU_STATUSES.pending;
   const currentStep = statusInfo.step;
-  const isCancelled = order.status === "cancelled";
-  const canCancel = order.status === "pending" || order.status === "paid";
-  const isReady = order.status === "done";
+  const statusKey = order.status || "pending";
+  const isCancelled = statusKey === "cancelled";
+  const canCancel = statusKey === "pending" || statusKey === "paid";
+  const isReady = statusKey === "done";
 
   const progName = SVU_PROGRAMS[order.program]
     ? SVU_PROGRAMS[order.program].name
@@ -1857,7 +1961,7 @@ function buildStudentOrderCard(order) {
       targetMs +
       '"></div>' +
       "</div>" +
-      '<button type="button" class="btn btn-sm btn-outline-primary fw-semibold btn-add-calendar" data-orderid="' +
+      '<button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-3 btn-add-calendar" data-orderid="' +
       escapeHtml(order.id) +
       '"><i class="bi bi-calendar-plus me-1"></i> أضف لتقويم الموبايل</button>' +
       "</div>";
@@ -1866,20 +1970,20 @@ function buildStudentOrderCard(order) {
   let progressSectionHtml = "";
   if (isCancelled) {
     progressSectionHtml =
-      '<div class="alert alert-danger border-0 rounded-3 mb-4 small d-flex align-items-center gap-2">' +
+      '<div class="alert alert-danger border-0 rounded-3 mb-3 small d-flex align-items-center gap-2">' +
       '<i class="bi bi-x-octagon-fill fs-5"></i>' +
       "<div><strong>تم إلغاء هذا الطلب.</strong>" +
       (order.cancelReason
-        ? '<span class="d-block text-muted">السبب: ' +
+        ? '<span class="d-block opacity-75">السبب: ' +
           escapeHtml(order.cancelReason) +
           "</span>"
         : "") +
       "</div></div>";
   } else {
     const steps = [
-      { key: "pending", label: "قيد المراجعة", step: 1 },
+      { key: "pending", label: "مراجعة", step: 1 },
       { key: "paid", label: "تم الدفع", step: 2 },
-      { key: "progress", label: "قيد الإنجاز", step: 3 },
+      { key: "progress", label: "إنجاز", step: 3 },
       { key: "done", label: "جاهز", step: 4 },
     ];
     const progressPercent = ((currentStep - 1) / 3) * 100;
@@ -1890,23 +1994,23 @@ function buildStudentOrderCard(order) {
         const isCurrent = currentStep === s.step;
         const circleClass = isDone
           ? "bg-primary text-white border-primary"
-          : "bg-white text-muted border";
+          : "bg-light text-muted border";
         const textClass = isCurrent
           ? "fw-bold text-primary"
           : isDone
-            ? "fw-semibold text-dark"
+            ? "fw-semibold"
             : "text-muted";
 
         return (
           '<div class="text-center" style="z-index: 2; width: 25%;">' +
           '<div class="mx-auto rounded-circle border d-flex align-items-center justify-content-center mb-1 ' +
           circleClass +
-          '" style="width: 34px; height: 34px; font-size: 0.85rem;">' +
+          '" style="width: 30px; height: 30px; font-size: 0.8rem;">' +
           (isDone ? '<i class="bi bi-check-lg"></i>' : s.step) +
           "</div>" +
-          '<div class="small ' +
+          '<div class="' +
           textClass +
-          '" style="font-size: 0.78rem;">' +
+          '" style="font-size: 0.74rem;">' +
           s.label +
           "</div></div>"
         );
@@ -1914,8 +2018,8 @@ function buildStudentOrderCard(order) {
       .join("");
 
     progressSectionHtml =
-      '<div class="position-relative mb-4 pt-2 pb-1">' +
-      '<div class="progress position-absolute start-0 end-0" style="height: 4px; top: 24px; z-index: 1; margin: 0 12%;">' +
+      '<div class="position-relative mb-3 pt-1 pb-1">' +
+      '<div class="progress position-absolute start-0 end-0" style="height: 3px; top: 19px; z-index: 1; margin: 0 12%;">' +
       '<div class="progress-bar bg-primary" role="progressbar" style="width: ' +
       progressPercent +
       '%;"></div></div>' +
@@ -1943,7 +2047,7 @@ function buildStudentOrderCard(order) {
   let actionButtonsHtml = "";
   if (isReady) {
     actionButtonsHtml =
-      '<button type="button" class="btn btn-success fw-bold px-4 btn-download-solution" ' +
+      '<button type="button" class="btn btn-success btn-sm fw-bold px-3 py-2 rounded-3 btn-download-solution" ' +
       'data-orderid="' +
       escapeHtml(order.id) +
       '" data-filename="' +
@@ -1951,7 +2055,7 @@ function buildStudentOrderCard(order) {
       '" data-link="' +
       escapeHtml(order.solutionLink || "") +
       '">' +
-      '<i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل الحل النهائي (' +
+      '<i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل الحل (' +
       escapeHtml(order.solutionFileName || "ملف الحل") +
       ")</button>";
   } else if (isCancelled) {
@@ -1960,17 +2064,17 @@ function buildStudentOrderCard(order) {
   } else if (canCancel) {
     actionButtonsHtml =
       '<div class="d-flex flex-wrap gap-2">' +
-      '<button type="button" class="btn btn-light text-muted border px-3" disabled>' +
-      '<i class="bi bi-lock-fill me-1"></i> التحميل يتفعّل فور جهوزية الحل</button>' +
-      '<button type="button" class="btn btn-outline-danger fw-semibold btn-cancel-order" data-orderid="' +
+      '<button type="button" class="btn btn-light btn-sm text-muted border px-3 py-2 rounded-3" disabled>' +
+      '<i class="bi bi-lock-fill me-1"></i> التحميل عند الجهوزية</button>' +
+      '<button type="button" class="btn btn-outline-danger btn-sm fw-semibold px-3 py-2 rounded-3 btn-cancel-order" data-orderid="' +
       escapeHtml(order.id) +
       '"><i class="bi bi-x-circle me-1"></i> إلغاء الطلب</button></div>';
   } else {
     actionButtonsHtml =
       '<div class="d-flex flex-wrap align-items-center gap-2">' +
-      '<button type="button" class="btn btn-light text-muted border px-3" disabled>' +
-      '<i class="bi bi-gear-wide-connected me-1"></i> جاري العمل على طلبك</button>' +
-      '<span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i> بدأ العمل الفعلي (لا يمكن الإلغاء أو استرداد المبلغ)</span></div>';
+      '<button type="button" class="btn btn-light btn-sm text-muted border px-3 py-2 rounded-3" disabled>' +
+      '<i class="bi bi-gear-wide-connected me-1"></i> جاري التنفيذ</button>' +
+      '<span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i> بدأ العمل الفعلي</span></div>';
   }
 
   // صندوق التقييم للطلبات الجاهزة
@@ -1987,8 +2091,8 @@ function buildStudentOrderCard(order) {
           ' me-1"></i>';
       }
       ratingBoxHtml =
-        '<div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small">' +
-        '<div><span class="fw-bold text-dark me-2">تقييمك للخدمة:</span>' +
+        '<div class="mt-2 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small">' +
+        '<div><span class="fw-bold me-2">تقييمك للخدمة:</span>' +
         starsDisplay +
         '<span class="badge bg-warning text-dark ms-1">' +
         order.rating +
@@ -2007,11 +2111,11 @@ function buildStudentOrderCard(order) {
           escapeHtml(order.id) +
           '" data-star="' +
           i +
-          '" style="font-size:1.3rem;">' +
+          '" style="font-size:1.25rem;">' +
           '<i class="bi bi-star text-warning"></i></button>';
       }
       ratingBoxHtml =
-        '<div class="mt-3 pt-3 border-top rating-box" data-orderid="' +
+        '<div class="mt-2 pt-3 border-top rating-box" data-orderid="' +
         escapeHtml(order.id) +
         '" data-selected="0">' +
         '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
@@ -2029,63 +2133,65 @@ function buildStudentOrderCard(order) {
   }
 
   return (
-    '<div class="col-12"><div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white ' +
-    (isCancelled ? "opacity-75" : "") +
+    '<div class="col-12"><div class="svu-order-card status-' +
+    escapeHtml(statusKey) +
+    (isCancelled ? " opacity-75" : "") +
     '">' +
-    '<div class="card-header bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">' +
-    '<div class="d-flex align-items-center gap-2">' +
+    '<div class="svu-order-card-head flex-wrap">' +
+    '<div class="d-flex align-items-center gap-2 min-w-0">' +
     '<button type="button" class="badge border-0 svu-copy-id-btn ' +
-    (isCancelled ? "bg-danger" : "bg-primary") +
-    ' fs-6 px-3 py-2" data-orderid="' +
+    (isCancelled ? "bg-danger" : "bg-dark bg-opacity-75 text-white") +
+    ' px-2 py-1" data-orderid="' +
     escapeHtml(order.id) +
     '" title="اضغط لنسخ رقم الطلب">' +
     escapeHtml(order.id) +
-    ' <i class="bi bi-copy ms-1" style="font-size:0.75rem;"></i></button>' +
-    '<div><h5 class="fw-bold mb-0">' +
+    ' <i class="bi bi-copy ms-1" style="font-size:0.7rem;"></i></button>' +
+    '<div class="text-truncate fw-bold">' +
     escapeHtml(order.courseCode) +
-    '</h5><small class="text-muted">' +
-    escapeHtml(srvName) +
-    " • " +
-    escapeHtml(progName) +
-    "</small></div></div>" +
-    '<span class="badge ' +
-    statusInfo.badgeClass +
-    ' fs-6 px-3 py-2 rounded-pill"><i class="bi ' +
+    "</div></div>" +
+    '<span class="d-inline-flex align-items-center gap-1 small fw-bold">' +
+    '<i class="bi ' +
     statusInfo.icon +
-    ' me-1"></i> ' +
+    '"></i> ' +
     statusInfo.label +
     "</span></div>" +
-    '<div class="card-body p-4">' +
-    progressSectionHtml +
-    liveCountdownHtml +
-    '<div class="row g-3 bg-light rounded-3 p-3 mb-4 small">' +
-    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">تاريخ التسليم المطلوب</span><div class="mt-1">' +
-    deadlineBadge +
-    "</div></div>" +
-    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">التكلفة المقدرة</span><strong class="text-primary fs-6">' +
+    '<div class="svu-order-card-body p-3 p-md-4">' +
+    '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">' +
+    '<div class="small"><span class="fw-bold">' +
+    escapeHtml(srvName) +
+    '</span> <span class="text-muted">• ' +
+    escapeHtml(progName) +
+    "</span></div>" +
+    '<strong class="text-primary">' +
     formatPrice(order.price) +
     "</strong></div>" +
-    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">طريقة الدفع / الإشعار</span><strong>' +
+    progressSectionHtml +
+    liveCountdownHtml +
+    '<div class="row g-2 bg-light rounded-3 p-2 p-md-3 mb-3 small border">' +
+    '<div class="col-6 col-md-4"><span class="text-muted d-block" style="font-size:0.74rem;">موعد التسليم</span><div class="mt-1">' +
+    deadlineBadge +
+    "</div></div>" +
+    '<div class="col-6 col-md-4"><span class="text-muted d-block" style="font-size:0.74rem;">الدفع / رقم الإشعار</span><strong class="d-block text-truncate">' +
     escapeHtml(payName) +
-    '</strong><span class="d-block text-muted">' +
+    '</strong><span class="text-muted">' +
     escapeHtml(order.paymentRef || "-") +
     "</span></div>" +
-    '<div class="col-sm-6 col-md-3"><span class="text-muted d-block">ملف الوظيفة المرفق</span><strong class="text-truncate d-block">' +
+    '<div class="col-12 col-md-4"><span class="text-muted d-block" style="font-size:0.74rem;">ملف الوظيفة المرفق</span><strong class="text-truncate d-block">' +
     escapeHtml(order.taskFileName || "-") +
     "</strong></div></div>" +
     '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">' +
     actionButtonsHtml +
     '<div class="d-flex flex-wrap gap-2">' +
-    '<button type="button" class="btn btn-outline-primary fw-semibold btn-download-receipt" data-orderid="' +
+    '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold px-3 py-2 rounded-3 btn-download-receipt" data-orderid="' +
     escapeHtml(order.id) +
-    '"><i class="bi bi-receipt-cutoff me-1"></i> إيصال الطلب</button>' +
+    '"><i class="bi bi-receipt-cutoff me-1"></i> إيصال</button>' +
     '<a href="https://wa.me/' +
     SVU_CONFIG.whatsappNumber +
     "?text=" +
     waFollowText +
-    '" target="_blank" class="btn btn-outline-success fw-semibold">' +
+    '" target="_blank" class="btn btn-whatsapp-solid btn-sm px-3 py-2">' +
     '<i class="bi bi-whatsapp me-1"></i> ' +
-    (isCancelled ? "متابعة الحوالة عبر واتساب" : "استفسار عبر واتساب") +
+    (isCancelled ? "متابعة الحوالة" : "تواصل واتساب") +
     "</a></div></div>" +
     ratingBoxHtml +
     "</div></div></div>"
@@ -2508,15 +2614,48 @@ function compressImageToDataURL(file, maxWidth, quality) {
 }
 
 /* ---------------------------------------------------------
-   الوضع الليلي (Dark Mode) - زر تلقائي في الهيدر
+   الوضع الليلي الموحّد (Dark Mode)
    --------------------------------------------------------- */
 function initDarkMode() {
   const THEME_KEY = "svu_dark_mode";
-  const isDark = localStorage.getItem(THEME_KEY) === "1";
+  const isDark =
+    localStorage.getItem(THEME_KEY) === "1" ||
+    localStorage.getItem("svu_theme") === "dark";
 
   if (isDark) {
     document.body.classList.add("dark-mode");
   }
+
+  const syncAllThemeButtons = function () {
+    const nowDark = document.body.classList.contains("dark-mode");
+    document
+      .querySelectorAll(".student-theme-toggle-btn i, #svuThemeToggleBtn i")
+      .forEach(function (icon) {
+        icon.className = nowDark
+          ? "bi bi-sun-fill text-warning"
+          : "bi bi-moon-stars-fill";
+      });
+    document
+      .querySelectorAll(".student-theme-toggle-btn, #svuThemeToggleBtn")
+      .forEach(function (b) {
+        b.title = nowDark ? "التبديل للوضع النهاري" : "التبديل للوضع الليلي";
+      });
+  };
+
+  window.toggleDarkMode = function () {
+    svuVibrate(15);
+    const nowDark = document.body.classList.toggle("dark-mode");
+    try {
+      localStorage.setItem(THEME_KEY, nowDark ? "1" : "0");
+      localStorage.setItem("svu_theme", nowDark ? "dark" : "light");
+    } catch (e) {}
+    syncAllThemeButtons();
+  };
+
+  syncAllThemeButtons();
+
+  // إذا كان بالصفحة أزرار الوضع الليلي الجديدة، لا نحقن زراً مكرراً
+  if (document.querySelector(".student-theme-toggle-btn")) return;
 
   const navArea = document.getElementById("navAuthArea");
   if (!navArea || document.getElementById("svuThemeToggleBtn")) return;
@@ -2528,22 +2667,13 @@ function initDarkMode() {
     "btn btn-outline-light px-2 py-1 d-flex align-items-center justify-content-center";
   btn.style.width = "38px";
   btn.style.height = "38px";
-  btn.title = isDark ? "التبديل للوضع النهاري" : "التبديل للوضع الليلي";
   btn.innerHTML = isDark
     ? '<i class="bi bi-sun-fill text-warning"></i>'
     : '<i class="bi bi-moon-stars-fill"></i>';
 
-  btn.addEventListener("click", function () {
-    svuVibrate(15);
-    const nowDark = document.body.classList.toggle("dark-mode");
-    localStorage.setItem(THEME_KEY, nowDark ? "1" : "0");
-    btn.title = nowDark ? "التبديل للوضع النهاري" : "التبديل للوضع الليلي";
-    btn.innerHTML = nowDark
-      ? '<i class="bi bi-sun-fill text-warning"></i>'
-      : '<i class="bi bi-moon-stars-fill"></i>';
-  });
-
+  btn.addEventListener("click", window.toggleDarkMode);
   navArea.prepend(btn);
+  syncAllThemeButtons();
 }
 
 /* ---------------------------------------------------------

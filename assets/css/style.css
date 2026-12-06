@@ -1,9 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap");
-html,
-body {
-  max-width: 100%;
-  overflow-x: hidden;
-}
+
+/* =========================================================
+   1. متغيرات التصميم (النهاري والليلي) - ستايل الأصيل المبسط
+   ========================================================= */
 :root {
   --primary-color: #0f2942;
   --secondary-color: #1e56a0;
@@ -11,34 +10,58 @@ body {
   --accent-hover: #d97706;
   --whatsapp-green: #25d366;
   --whatsapp-dark: #128c7e;
-  --light-bg: #f8fafc;
-  --text-dark: #1e293b;
+
+  --app-bg: #f4f6f9;
+  --light-bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --border-color: #e5eaf1;
+  --text-dark: #0f172a;
   --text-muted: #64748b;
+  --shadow-sm: 0 2px 10px rgba(15, 41, 66, 0.04);
+  --shadow-md: 0 6px 20px rgba(15, 41, 66, 0.07);
+  --bottom-nav-height: 68px;
+}
+
+body.dark-mode {
+  --app-bg: #0b1120;
+  --light-bg: #0b1120;
+  --surface: #131c2e;
+  --surface-alt: #1b273d;
+  --border-color: #25344d;
+  --text-dark: #f1f5f9;
+  --text-muted: #94a3b8;
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 * {
   box-sizing: border-box;
 }
 
-html {
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
   scroll-behavior: smooth;
-  overflow-x: hidden;
 }
 
 body {
   font-family: "Cairo", sans-serif;
-  background-color: var(--light-bg);
+  background-color: var(--app-bg);
   color: var(--text-dark);
-  overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease;
 }
 
 /* =========================================================
-   الهيدر (Navbar)
+   2. ترويسة التطبيق الخفيفة + الهيدر (App Header & Navbar)
    ========================================================= */
 .navbar-custom {
   background-color: var(--primary-color);
-  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.12);
 }
 
 .navbar-brand {
@@ -51,12 +74,460 @@ body {
 
 .navbar-custom .nav-link {
   white-space: nowrap;
-  font-size: 0.93rem;
+  font-size: 0.92rem;
   font-weight: 600;
 }
 
+/* ترويسة الأصيل المبسط للموبايل */
+.svu-app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border-color);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.svu-app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-dark);
+  font-weight: 800;
+  font-size: 1rem;
+  min-width: 0;
+}
+
+.svu-app-brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: var(--primary-color);
+  color: var(--accent-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+  letter-spacing: -0.5px;
+}
+
+.svu-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.svu-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-alt);
+  color: var(--text-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.svu-icon-btn:hover,
+.svu-icon-btn:active {
+  background-color: var(--primary-color);
+  color: #ffffff;
+  border-color: var(--primary-color);
+}
+
 /* =========================================================
-   القسم الترحيبي (Hero Section)
+   3. شريط التنقل السفلي الثابت (Fixed Bottom Navigation)
+   ========================================================= */
+.svu-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1040;
+  background-color: var(--surface);
+  border-top: 1px solid var(--border-color);
+  box-shadow: 0 -4px 18px rgba(15, 41, 66, 0.06);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
+  height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.svu-bottom-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 6px 4px;
+  transition:
+    color 0.18s ease,
+    transform 0.15s ease;
+  cursor: pointer;
+}
+
+.svu-bottom-item i {
+  font-size: 1.28rem;
+  line-height: 1;
+  transition: transform 0.18s ease;
+}
+
+.svu-bottom-item.active {
+  color: var(--primary-color);
+}
+
+body.dark-mode .svu-bottom-item.active {
+  color: var(--accent-color);
+}
+
+.svu-bottom-item.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background-color: var(--primary-color);
+}
+
+body.dark-mode .svu-bottom-item.active::before {
+  background-color: var(--accent-color);
+}
+
+.svu-bottom-item:active i {
+  transform: scale(0.9);
+}
+
+.svu-bottom-badge {
+  position: absolute;
+  top: 6px;
+  left: calc(50% - 18px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: #ef4444;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+  animation: svuPulseDot 1.8s infinite;
+}
+
+/* مساحة سفلية تلقائية على الموبايل عند وجود الشريط السفلي */
+@media (max-width: 991.98px) {
+  body.has-bottom-nav {
+    padding-bottom: calc(
+      var(--bottom-nav-height) + 18px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  body.has-bottom-nav .floating-whatsapp {
+    bottom: calc(var(--bottom-nav-height) + 16px) !important;
+  }
+
+  body.has-bottom-nav.has-floating-summary {
+    padding-bottom: calc(
+      var(--bottom-nav-height) + 100px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  body.has-bottom-nav.has-floating-summary .svu-floating-summary {
+    bottom: calc(var(--bottom-nav-height) + 10px);
+  }
+
+  body.has-bottom-nav.has-floating-summary .floating-whatsapp {
+    bottom: calc(var(--bottom-nav-height) + 92px) !important;
+  }
+}
+
+/* إخفاء الشريط السفلي على الديسكتوب (حيث يوجد الهيدر/السايدبار) */
+@media (min-width: 992px) {
+  .svu-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* =========================================================
+   4. مكونات ستايل «الأصيل المبسط» (القوائم والبطاقات المضغوطة)
+   ========================================================= */
+.svu-app-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.svu-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.svu-section-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.svu-section-link {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--secondary-color);
+  text-decoration: none;
+}
+
+body.dark-mode .svu-section-link {
+  color: var(--accent-color);
+}
+
+/* بطاقة ترحيب مبسطة وخفيفة بدل البانر الطويل */
+.svu-compact-hero {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 18px;
+}
+
+.svu-compact-hero-accent {
+  background: linear-gradient(
+    135deg,
+    var(--primary-color) 0%,
+    var(--secondary-color) 100%
+  );
+  color: #ffffff;
+  border: none;
+}
+
+/* قائمة الخدمات الأفقية الأنيقة (مثل التصميم المختار) */
+.svu-service-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.svu-service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  text-decoration: none;
+  color: var(--text-dark);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.16s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.svu-service-row:hover {
+  border-color: var(--secondary-color);
+  transform: translateX(-2px);
+  color: var(--text-dark);
+}
+
+body.dark-mode .svu-service-row:hover {
+  border-color: var(--accent-color);
+}
+
+.svu-service-row-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background-color: rgba(30, 86, 160, 0.09);
+  color: var(--secondary-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+body.dark-mode .svu-service-row-icon {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: var(--accent-color);
+}
+
+.svu-service-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.svu-service-row-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  line-height: 1.3;
+}
+
+.svu-service-row-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.svu-service-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.svu-price-chip {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--secondary-color);
+  background-color: rgba(30, 86, 160, 0.08);
+  padding: 4px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+body.dark-mode .svu-price-chip {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+}
+
+/* بطاقة الطلب المضغوطة ذات الشريط العلوي الملوّن حسب الحالة */
+.svu-order-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.svu-order-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.svu-order-card-head {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.svu-order-card.status-pending .svu-order-card-head {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.svu-order-card.status-paid .svu-order-card-head {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+.svu-order-card.status-progress .svu-order-card-head {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+.svu-order-card.status-done .svu-order-card-head {
+  background-color: #dcfce7;
+  color: #166534;
+}
+.svu-order-card.status-cancelled .svu-order-card-head {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+body.dark-mode .svu-order-card.status-pending .svu-order-card-head {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+body.dark-mode .svu-order-card.status-paid .svu-order-card-head {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+body.dark-mode .svu-order-card.status-progress .svu-order-card-head {
+  background-color: rgba(99, 102, 241, 0.22);
+  color: #c7d2fe;
+}
+body.dark-mode .svu-order-card.status-done .svu-order-card-head {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+body.dark-mode .svu-order-card.status-cancelled .svu-order-card-head {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.svu-order-card-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.btn-whatsapp-solid {
+  background-color: #198754;
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  border-radius: 10px;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.btn-whatsapp-solid:hover {
+  background-color: #157347;
+  color: #ffffff;
+}
+
+/* =========================================================
+   5. الأقسام والبطاقات الكلاسيكية (متوافقة مع جميع الصفحات)
    ========================================================= */
 .hero-section {
   background: linear-gradient(
@@ -65,75 +536,75 @@ body {
     var(--secondary-color) 100%
   );
   color: #ffffff;
-  padding: 85px 0;
+  padding: 64px 0;
   position: relative;
 }
 
 .btn-accent {
   background-color: var(--accent-color);
-  color: #fff;
-  font-weight: 700;
+  color: #0f172a;
+  font-weight: 800;
   border: none;
-  transition: all 0.25s ease;
+  transition: all 0.22s ease;
 }
 
 .btn-accent:hover {
   background-color: var(--accent-hover);
-  color: #fff;
-  transform: translateY(-2px);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
-/* =========================================================
-   بطاقات الخدمات (Services Cards)
-   ========================================================= */
 .service-card {
-  border: none;
+  border: 1px solid var(--border-color);
   border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.25s ease;
   height: 100%;
 }
 
 .service-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 25px rgba(30, 86, 160, 0.14);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--secondary-color);
 }
 
 .icon-box {
-  width: 62px;
-  height: 62px;
-  border-radius: 14px;
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
   background-color: rgba(30, 86, 160, 0.1);
   color: var(--secondary-color);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.75rem;
-  margin-bottom: 1.15rem;
+  font-size: 1.55rem;
+  margin-bottom: 1rem;
 }
 
-/* =========================================================
-   قسم كيف تطلب خدمتك (4 خطوات)
-   ========================================================= */
+body.dark-mode .icon-box {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: var(--accent-color);
+}
+
 .step-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 26px 18px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 15px;
+  padding: 20px 15px;
+  box-shadow: var(--shadow-sm);
   height: 100%;
-  position: relative;
-  border-top: 4px solid var(--secondary-color);
-  transition: transform 0.3s ease;
+  border-top: 3px solid var(--secondary-color);
+  transition: transform 0.25s ease;
 }
 
 .step-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
 }
 
 .step-number {
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: linear-gradient(
     135deg,
@@ -142,27 +613,23 @@ body {
   );
   color: #fff;
   font-weight: 800;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 16px;
-  box-shadow: 0 4px 12px rgba(30, 86, 160, 0.25);
+  margin: 0 auto 12px;
 }
 
-/* =========================================================
-   قسم العروض وقناة الواتساب
-   ========================================================= */
 .offer-banner {
   background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  border-right: 6px solid var(--accent-color);
+  border-right: 5px solid var(--accent-color);
   border-radius: 16px;
   color: #ffffff;
 }
 
 .whatsapp-channel-card {
   background: linear-gradient(135deg, #075e54 0%, #128c7e 100%);
-  border-radius: 18px;
+  border-radius: 16px;
   color: #ffffff;
   position: relative;
   overflow: hidden;
@@ -173,31 +640,29 @@ body {
   color: #075e54;
   font-weight: 700;
   border: none;
-  transition: all 0.25s ease;
+  transition: all 0.2s ease;
 }
 
 .btn-whatsapp-light:hover {
   background-color: #dcf8c6;
   color: #075e54;
-  transform: translateY(-2px);
 }
 
-/* =========================================================
-   الأسئلة الشائعة (FAQ)
-   ========================================================= */
 .faq-accordion .accordion-item {
-  border: none;
-  border-radius: 12px !important;
-  margin-bottom: 12px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-color);
+  border-radius: 13px !important;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
+  background-color: var(--surface);
 }
 
 .faq-accordion .accordion-button {
   font-weight: 700;
-  color: var(--primary-color);
-  background-color: #ffffff;
-  padding: 16px 18px;
+  font-size: 0.92rem;
+  color: var(--text-dark);
+  background-color: var(--surface);
+  padding: 14px 16px;
   line-height: 1.5;
 }
 
@@ -207,22 +672,27 @@ body {
   box-shadow: none;
 }
 
+body.dark-mode .faq-accordion .accordion-button:not(.collapsed) {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: var(--accent-color);
+}
+
 .faq-accordion .accordion-button:focus {
   box-shadow: none;
 }
 
 /* =========================================================
-   زر الواتساب العائم
+   6. زر الواتساب العائم + الفوتر + شارات الحالة + التنبيهات
    ========================================================= */
 .floating-whatsapp {
   position: fixed;
-  bottom: 24px;
-  left: 24px;
-  z-index: 1050;
+  bottom: 22px;
+  left: 22px;
+  z-index: 1035;
   background-color: var(--whatsapp-green);
   color: #ffffff;
-  height: 54px;
-  padding: 0 20px;
+  height: 50px;
+  padding: 0 18px;
   border-radius: 50px;
   display: flex;
   align-items: center;
@@ -230,23 +700,20 @@ body {
   gap: 8px;
   text-decoration: none;
   font-weight: 700;
-  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.45);
-  transition: all 0.3s ease;
+  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.4);
+  transition: all 0.25s ease;
 }
 
 .floating-whatsapp:hover {
   background-color: var(--whatsapp-dark);
   color: #ffffff;
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 
 .floating-whatsapp i {
-  font-size: 1.45rem;
+  font-size: 1.35rem;
 }
 
-/* =========================================================
-   الفوتر وشارات الحالة والإشعارات
-   ========================================================= */
 .footer-custom {
   background-color: var(--primary-color);
   color: #cbd5e1;
@@ -285,216 +752,14 @@ body {
 
 .toast-container-svu {
   position: fixed;
-  top: 20px;
-  left: 20px;
+  top: 16px;
+  left: 16px;
   z-index: 2000;
 }
 
 /* =========================================================
-   قواعد التجاوب (لابتوب + آيباد + هاتف)
+   7. الميزات التفاعلية (العداد الحي، الشريط العائم، النقطة النابضة، Skeleton)
    ========================================================= */
-
-/* 1. اللابتوب والشاشات الكبيرة (>= 992px): تثبيت الهيدر على سطر واحد */
-@media (min-width: 992px) {
-  #navAuthArea {
-    flex-wrap: nowrap !important;
-    flex-shrink: 0;
-  }
-
-  #navAuthArea .btn {
-    white-space: nowrap;
-    padding-left: 0.85rem !important;
-    padding-right: 0.85rem !important;
-    font-size: 0.88rem;
-  }
-
-  .navbar-custom .navbar-nav {
-    gap: 0.25rem !important;
-  }
-}
-
-/* 2. الآيباد والتابلت (< 992px): ترتيب القائمة المنسدلة وإلغاء التثبيت العائم للسايدبار */
-@media (max-width: 991.98px) {
-  .navbar-custom .navbar-collapse {
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    margin-top: 10px;
-  }
-
-  #navAuthArea {
-    margin-top: 12px;
-    padding-bottom: 6px;
-    width: 100%;
-  }
-
-  #navAuthArea > .btn,
-  #navAuthArea > .dropdown {
-    flex: 1 1 auto;
-  }
-
-  #navAuthArea > .dropdown > .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .hero-section {
-    padding: 60px 0;
-  }
-
-  /* منع تداخل حاسبة السعر مع النموذج على الآيباد والهاتف */
-  main .sticky-top {
-    position: static !important;
-  }
-}
-
-/* 3. الهواتف الذكية (< 576px) */
-@media (max-width: 575.98px) {
-  .hero-section {
-    padding: 46px 0;
-  }
-
-  .hero-section .display-5 {
-    font-size: 1.7rem;
-    line-height: 1.45 !important;
-  }
-
-  .hero-section .lead {
-    font-size: 0.98rem;
-  }
-
-  .hero-section .btn-lg {
-    width: 100%;
-    font-size: 1rem;
-    padding-top: 0.75rem !important;
-    padding-bottom: 0.75rem !important;
-  }
-
-  .offer-banner h3,
-  .whatsapp-channel-card h3 {
-    font-size: 1.25rem;
-  }
-
-  .offer-banner .btn-lg,
-  .whatsapp-channel-card .btn-lg {
-    width: 100%;
-    font-size: 1rem;
-  }
-
-  /* منع تكبير المتصفح التلقائي عند الكتابة في الحقول على iPhone/iPad */
-  input.form-control,
-  select.form-select,
-  textarea.form-control {
-    font-size: 16px !important;
-  }
-
-  /* زر واتساب دائري أنيق على الهاتف */
-  .floating-whatsapp {
-    width: 52px;
-    height: 52px;
-    padding: 0;
-    bottom: 16px;
-    left: 16px;
-  }
-
-  /* إشعارات متمركزة بعرض مناسب للهاتف */
-  .toast-container-svu {
-    top: 12px;
-    left: 12px;
-    right: 12px;
-  }
-
-  .toast-container-svu > div {
-    min-width: unset !important;
-    max-width: 100% !important;
-    width: 100%;
-  }
-}
-/* =========================================================
-   الوضع الليلي (Dark Mode)
-   ========================================================= */
-body.dark-mode {
-  background-color: #0b1120 !important;
-  color: #e2e8f0 !important;
-}
-
-body.dark-mode .bg-white,
-body.dark-mode .card,
-body.dark-mode .card-header,
-body.dark-mode .modal-content,
-body.dark-mode .dropdown-menu {
-  background-color: #162032 !important;
-  color: #e2e8f0 !important;
-  border-color: #263449 !important;
-}
-
-body.dark-mode .bg-light,
-body.dark-mode .input-group-text {
-  background-color: #1e293b !important;
-  color: #cbd5e1 !important;
-  border-color: #334155 !important;
-}
-
-body.dark-mode .text-dark {
-  color: #f8fafc !important;
-}
-
-body.dark-mode .text-muted {
-  color: #94a3b8 !important;
-}
-
-body.dark-mode .border,
-body.dark-mode .border-bottom,
-body.dark-mode .border-top,
-body.dark-mode .dropdown-divider {
-  border-color: #263449 !important;
-}
-
-body.dark-mode .form-control,
-body.dark-mode .form-select {
-  background-color: #0f172a !important;
-  color: #f1f5f9 !important;
-  border-color: #334155 !important;
-}
-
-body.dark-mode .form-control::placeholder {
-  color: #64748b !important;
-}
-
-body.dark-mode .dropdown-item {
-  color: #e2e8f0 !important;
-}
-
-body.dark-mode .dropdown-item:hover {
-  background-color: #1e293b !important;
-}
-
-body.dark-mode .btn-light {
-  background-color: #1e293b !important;
-  color: #cbd5e1 !important;
-  border-color: #334155 !important;
-}
-
-body.dark-mode .accordion-item,
-body.dark-mode .accordion-button {
-  background-color: #162032 !important;
-  color: #e2e8f0 !important;
-  border-color: #263449 !important;
-}
-
-body.dark-mode .btn-close {
-  filter: invert(1) grayscale(100%) brightness(200%);
-}
-/* =========================================================
-   إضافات التحديث الاحترافي (التحميل الهيكلي، العداد، الشريط العائم، النوافذ المخصصة، التجاوب)
-   ========================================================= */
-
-html,
-body {
-  max-width: 100%;
-  overflow-x: clip;
-}
-
-/* 1. شريط انقطاع الاتصال بالإنترنت (Offline Banner) */
 .svu-offline-banner {
   position: fixed;
   top: 0;
@@ -503,15 +768,15 @@ body {
   z-index: 100000;
   background: linear-gradient(90deg, #b91c1c, #dc2626);
   color: #ffffff;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   text-align: center;
-  padding: 10px 16px;
+  padding: 9px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 16px rgba(185, 28, 28, 0.35);
+  box-shadow: 0 4px 14px rgba(185, 28, 28, 0.3);
   transform: translateY(-110%);
   transition: transform 0.3s ease;
 }
@@ -522,19 +787,16 @@ body {
 
 .svu-offline-banner.is-online {
   background: linear-gradient(90deg, #15803d, #16a34a);
-  box-shadow: 0 4px 16px rgba(21, 128, 61, 0.3);
 }
 
-/* 2. نقطة التنبيه النابضة على (متابعة طلباتي) ومؤشر الاتصال الحي */
 .svu-nav-dot {
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background-color: #ef4444;
   margin-right: 6px;
   vertical-align: middle;
-  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
   animation: svuPulseDot 1.6s infinite;
 }
 
@@ -542,16 +804,15 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 19px;
-  height: 19px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 5px;
   border-radius: 999px;
   background-color: #ef4444;
-  color: #fff;
-  font-size: 0.7rem;
+  color: #ffffff;
+  font-size: 0.68rem;
   font-weight: 800;
   margin-right: 5px;
-  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65);
   animation: svuPulseDot 1.8s infinite;
 }
 
@@ -571,9 +832,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   background: rgba(22, 163, 74, 0.12);
   color: #15803d;
@@ -581,9 +842,14 @@ body {
   white-space: nowrap;
 }
 
+body.dark-mode .svu-live-badge {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.14);
+}
+
 .svu-live-badge.is-offline {
   background: rgba(220, 38, 38, 0.12);
-  color: #b91c1c;
+  color: #dc2626;
   border-color: rgba(220, 38, 38, 0.25);
 }
 
@@ -612,37 +878,36 @@ body {
   }
 }
 
-/* 3. شريط الترحيب حسب الوقت (للطلاب ولوحة التحكم) */
 .svu-greeting-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 6px 13px;
   border-radius: 999px;
   background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.32);
+  border: 1px solid rgba(245, 158, 11, 0.3);
   color: #fef3c7;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
 .svu-greeting-pill-light {
-  background: linear-gradient(135deg, rgba(15, 41, 66, 0.06), rgba(245, 158, 11, 0.12));
-  border: 1px solid rgba(15, 41, 66, 0.12);
-  color: #0f2942;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-dark);
+  box-shadow: var(--shadow-sm);
 }
 
-/* 4. العداد التنازلي الحي لموعد التسليم (Live Countdown) */
 .svu-countdown-wrapper {
-  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-  border: 1px solid #dbeafe;
-  border-radius: 14px;
-  padding: 12px 14px;
-  margin-bottom: 1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  padding: 10px 12px;
+  margin-bottom: 0.85rem;
 }
 
 .svu-countdown-wrapper.is-urgent {
-  background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%);
+  background: #fff5f5;
   border-color: #fecaca;
 }
 
@@ -653,25 +918,24 @@ body {
 
 .svu-countdown-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(56px, 1fr));
-  gap: 8px;
-  max-width: 340px;
+  grid-template-columns: repeat(4, minmax(52px, 1fr));
+  gap: 6px;
+  max-width: 320px;
 }
 
 .svu-cd-unit {
-  background: #ffffff;
-  border: 1px solid rgba(15, 41, 66, 0.09);
-  border-radius: 10px;
-  padding: 6px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  padding: 5px 4px;
   text-align: center;
-  box-shadow: 0 2px 6px rgba(15, 41, 66, 0.04);
 }
 
 .svu-cd-val {
   display: block;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 800;
-  color: #0f2942;
+  color: var(--text-dark);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
@@ -682,12 +946,11 @@ body {
 
 .svu-cd-lbl {
   display: block;
-  font-size: 0.7rem;
-  color: #64748b;
+  font-size: 0.68rem;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
-/* 5. الشريط العائم لملخص الطلب في صفحة order-request.html */
 .svu-floating-summary {
   position: fixed;
   bottom: 14px;
@@ -700,10 +963,12 @@ body {
   -webkit-backdrop-filter: blur(10px);
   color: #ffffff;
   border: 1px solid rgba(245, 158, 11, 0.35);
-  border-radius: 16px;
-  padding: 12px 18px;
-  box-shadow: 0 12px 32px rgba(15, 41, 66, 0.35);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  border-radius: 15px;
+  padding: 11px 16px;
+  box-shadow: 0 10px 28px rgba(15, 41, 66, 0.32);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
   opacity: 0;
   pointer-events: none;
 }
@@ -715,24 +980,24 @@ body {
 }
 
 body.has-floating-summary {
-  padding-bottom: 105px;
+  padding-bottom: 100px;
 }
 
 body.has-floating-summary .floating-whatsapp {
-  bottom: 92px !important;
+  bottom: 88px !important;
 }
 
-/* 6. زر نسخ رقم الطلب بضغطة واحدة */
 .svu-copy-id-btn {
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .svu-copy-id-btn:active {
   transform: scale(0.95);
 }
 
-/* 7. التحميل الهيكلي المتحرك (Skeleton Loading) */
 .svu-skeleton {
   position: relative;
   overflow: hidden;
@@ -766,37 +1031,34 @@ body.has-floating-summary .floating-whatsapp {
 }
 
 .svu-skeleton-title {
-  height: 20px;
+  height: 19px;
   width: 65%;
   margin-bottom: 12px;
 }
 
 .svu-skeleton-circle {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
-/* 8. نوافذ التأكيد والتنبيه المخصصة (بديل confirm/alert) */
 .svu-confirm-icon-wrap {
-  width: 62px;
-  height: 62px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 14px;
-  font-size: 1.75rem;
+  font-size: 1.7rem;
 }
 
-/* 9. إشعارات داخلية منبثقة احترافية حسب حالة الطلب */
 .svu-toast-rich {
-  border-right: 4px solid #f59e0b;
+  border-right: 4px solid var(--accent-color);
   backdrop-filter: blur(8px);
 }
 
-/* 10. بطاقة فلترة الإيرادات المستقلة بالتاريخ في لوحة التحكم */
 .svu-revenue-filter-box {
   background: linear-gradient(135deg, #f8fafc 0%, #f0fdf4 100%);
   border: 1px solid #bbf7d0;
@@ -804,34 +1066,110 @@ body.has-floating-summary .floating-whatsapp {
   padding: 14px 16px;
 }
 
-/* 11. دعم الوضع الليلي لجميع الإضافات الجديدة */
-body.dark-mode .svu-greeting-pill-light {
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(245, 158, 11, 0.3);
-  color: #fde68a;
+/* =========================================================
+   8. الوضع الليلي الشامل (Dark Mode Overrides)
+   ========================================================= */
+body.dark-mode .bg-white,
+body.dark-mode .card,
+body.dark-mode .card-header,
+body.dark-mode .modal-content,
+body.dark-mode .dropdown-menu,
+body.dark-mode .admin-topbar,
+body.dark-mode .kpi-card {
+  background-color: var(--surface) !important;
+  color: var(--text-dark) !important;
+  border-color: var(--border-color) !important;
 }
 
-body.dark-mode .svu-countdown-wrapper {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  border-color: #334155;
+body.dark-mode .bg-light,
+body.dark-mode .input-group-text,
+body.dark-mode .perm-box,
+body.dark-mode .modal-footer.bg-light {
+  background-color: var(--surface-alt) !important;
+  color: #cbd5e1 !important;
+  border-color: var(--border-color) !important;
+}
+
+body.dark-mode .text-dark {
+  color: #f8fafc !important;
+}
+
+body.dark-mode .text-muted {
+  color: var(--text-muted) !important;
+}
+
+body.dark-mode .border,
+body.dark-mode .border-bottom,
+body.dark-mode .border-top,
+body.dark-mode .dropdown-divider {
+  border-color: var(--border-color) !important;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+body.dark-mode .form-control::placeholder {
+  color: #64748b !important;
+}
+
+body.dark-mode .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #e2e8f0;
+  --bs-table-border-color: #25344d;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.04);
+  --bs-table-hover-color: #ffffff;
+  color: #e2e8f0 !important;
+}
+
+body.dark-mode .table-admin th,
+body.dark-mode .table-light {
+  background-color: var(--surface-alt) !important;
+  color: #cbd5e1 !important;
+}
+
+body.dark-mode .dropdown-item {
+  color: #e2e8f0 !important;
+}
+
+body.dark-mode .dropdown-item:hover {
+  background-color: var(--surface-alt) !important;
+}
+
+body.dark-mode .btn-light {
+  background-color: var(--surface-alt) !important;
+  color: #e2e8f0 !important;
+  border-color: var(--border-color) !important;
+}
+
+body.dark-mode .nav-pills .nav-link:not(.active) {
+  color: #cbd5e1 !important;
+}
+
+body.dark-mode .accordion-item,
+body.dark-mode .accordion-button,
+body.dark-mode .accordion-body {
+  background-color: var(--surface) !important;
+  color: var(--text-dark) !important;
+  border-color: var(--border-color) !important;
+}
+
+body.dark-mode .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+body.dark-mode .svu-greeting-pill-light {
+  background: var(--surface-alt);
+  border-color: var(--border-color);
+  color: #fde68a;
 }
 
 body.dark-mode .svu-countdown-wrapper.is-urgent {
   background: linear-gradient(135deg, #3b1219 0%, #1e1b2e 100%);
   border-color: #991b1b;
-}
-
-body.dark-mode .svu-cd-unit {
-  background: #0f172a;
-  border-color: #334155;
-}
-
-body.dark-mode .svu-cd-val {
-  color: #f8fafc;
-}
-
-body.dark-mode .svu-cd-lbl {
-  color: #94a3b8;
 }
 
 body.dark-mode .svu-skeleton {
@@ -848,42 +1186,145 @@ body.dark-mode .svu-skeleton::after {
 }
 
 body.dark-mode .svu-revenue-filter-box {
-  background: #1e293b;
-  border-color: #334155;
+  background: var(--surface-alt);
+  border-color: var(--border-color);
 }
 
-body.dark-mode .modal-content {
-  background-color: #0f172a;
-  color: #f1f5f9;
-  border: 1px solid #334155;
+/* =========================================================
+   9. التجاوب الشامل (لابتوب + آيباد + هاتف)
+   ========================================================= */
+@media (min-width: 992px) {
+  #navAuthArea {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+  }
+
+  #navAuthArea .btn {
+    white-space: nowrap;
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+    font-size: 0.88rem;
+  }
+
+  .navbar-custom .navbar-nav {
+    gap: 0.25rem !important;
+  }
 }
 
-/* 12. تحسينات التجاوب للموبايل والآيباد والتابلت */
 @media (max-width: 991.98px) {
+  .navbar-custom .navbar-collapse {
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    margin-top: 10px;
+  }
+
+  #navAuthArea {
+    margin-top: 12px;
+    padding-bottom: 6px;
+    width: 100%;
+  }
+
+  #navAuthArea > .btn,
+  #navAuthArea > .dropdown {
+    flex: 1 1 auto;
+  }
+
+  #navAuthArea > .dropdown > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hero-section {
+    padding: 44px 0;
+  }
+
+  main .sticky-top {
+    position: static !important;
+  }
+
   .table-responsive {
     -webkit-overflow-scrolling: touch;
   }
 }
 
 @media (max-width: 575.98px) {
+  .hero-section {
+    padding: 34px 0;
+  }
+
+  .hero-section .display-5 {
+    font-size: 1.55rem;
+    line-height: 1.4 !important;
+  }
+
+  .hero-section .lead {
+    font-size: 0.94rem;
+  }
+
+  .hero-section .btn-lg {
+    width: 100%;
+    font-size: 0.96rem;
+    padding-top: 0.7rem !important;
+    padding-bottom: 0.7rem !important;
+  }
+
+  .offer-banner h3,
+  .whatsapp-channel-card h3 {
+    font-size: 1.2rem;
+  }
+
+  .offer-banner .btn-lg,
+  .whatsapp-channel-card .btn-lg {
+    width: 100%;
+    font-size: 0.96rem;
+  }
+
+  input.form-control,
+  select.form-select,
+  textarea.form-control {
+    font-size: 16px !important;
+  }
+
+  .floating-whatsapp {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    left: 14px;
+  }
+
+  .floating-whatsapp span {
+    display: none;
+  }
+
+  .toast-container-svu {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .toast-container-svu > div {
+    min-width: unset !important;
+    max-width: 100% !important;
+    width: 100%;
+  }
+
   .svu-floating-summary {
-    bottom: 10px;
     padding: 10px 13px;
     border-radius: 14px;
   }
 
   .svu-countdown-grid {
     max-width: 100%;
-    gap: 6px;
+    gap: 5px;
   }
 
   .svu-cd-val {
-    font-size: 1rem;
+    font-size: 0.98rem;
   }
 
   .svu-greeting-pill {
     font-size: 0.8rem;
-    padding: 6px 12px;
+    padding: 5px 11px;
   }
 }
-/* === نهاية إضافات style.css === */
+/* === نهاية ملف style.css === */

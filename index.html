@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- إعدادات تطبيق الويب التقدّمي PWA -->
+    <!-- إعدادات تطبيق الطلاب المستقل (Student PWA) -->
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0f2942" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-title" content="المرشد A+" />
     <link
       rel="apple-touch-icon"
-      type="image/jpeg"
+      type="image/png"
       href="assets/icon/icon-192.png"
     />
     <link
@@ -22,7 +22,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f2942'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='900' font-size='34' fill='%23f59e0b'>A+</text></svg>"
     />
-    <title>A+ Academic Advisor | منصة خدمات الجامعة الافتراضية</title>
+    <title>A+ المرشد الأكاديمي | منصة خدمات الجامعة الافتراضية</title>
 
     <!-- Bootstrap 5.3.3 RTL CSS -->
     <link
@@ -36,11 +36,143 @@
     />
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/style.css" />
+
+    <style>
+      /* =========================================================
+         تنسيقات الصفحة الرئيسية — ستايل الأصيل المبسط (نهاري + ليلي)
+         ========================================================= */
+      .home-hero-card {
+        background-color: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .home-quick-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .home-quick-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 12px;
+        border-radius: 13px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        text-decoration: none;
+        transition:
+          transform 0.16s ease,
+          box-shadow 0.18s ease;
+      }
+
+      .home-quick-btn:active {
+        transform: scale(0.97);
+      }
+
+      .home-mini-feature {
+        background-color: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      /* تنسيق مبسط لبطاقة الخدمة على الموبايل */
+      #homeServicesGrid .service-card {
+        border-radius: 15px;
+      }
+
+      /* قسم كيف تطلب بشكل مضغوط ومرتب */
+      .home-steps-section {
+        background-color: var(--surface);
+        border-top: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .home-faq-section {
+        background-color: var(--surface);
+        border-top: 1px solid var(--border-color);
+      }
+
+      /* تحسينات الهيرو على الموبايل ليظهر كبطاقة تطبيق خفيفة بدل بانر طويل */
+      @media (max-width: 991.98px) {
+        .hero-section {
+          background: transparent !important;
+          color: var(--text-dark) !important;
+          padding: 16px 0 6px !important;
+        }
+
+        .hero-desktop-only {
+          display: none !important;
+        }
+      }
+
+      @media (min-width: 992px) {
+        .hero-mobile-only {
+          display: none !important;
+        }
+      }
+    </style>
   </head>
-  <body>
-    <!-- 1. الهيدر (Header / Navbar) -->
+  <body class="has-bottom-nav">
+    <!-- =========================================================
+       1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
+       ========================================================= -->
+    <header class="svu-app-header d-lg-none">
+      <a href="index.html" class="svu-app-brand">
+        <span class="svu-app-brand-badge">A+</span>
+        <div class="lh-sm text-truncate">
+          <div
+            class="fw-bold text-truncate svu-brand-name"
+            style="font-size: 0.96rem"
+          >
+            المرشد الأكاديمي A+
+          </div>
+          <div
+            class="text-muted"
+            style="font-size: 0.72rem"
+            id="mobileHeaderSubtitle"
+          >
+            خدمات الجامعة الافتراضية SVU
+          </div>
+        </div>
+      </a>
+
+      <div class="svu-header-actions">
+        <button
+          type="button"
+          class="svu-icon-btn student-theme-toggle-btn"
+          onclick="toggleStudentTheme()"
+          title="تبديل الوضع الليلي"
+          aria-label="تبديل الوضع الليلي"
+        >
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+        <button
+          type="button"
+          class="svu-icon-btn"
+          onclick="shareStudentApp()"
+          title="مشاركة التطبيق"
+          aria-label="مشاركة التطبيق"
+        >
+          <i class="bi bi-share-fill"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+       2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
+       ========================================================= -->
     <nav
-      class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3"
+      class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
     >
       <div class="container">
         <a class="navbar-brand fw-bold fs-4" href="index.html">
@@ -76,22 +208,83 @@
               >
             </li>
           </ul>
-          <div
-            class="d-flex align-items-center flex-wrap gap-2"
-            id="navAuthArea"
-          >
-            <a href="order-request.html" class="btn btn-accent px-4">
-              <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
-            </a>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-light btn-sm rounded-3 student-theme-toggle-btn"
+              onclick="toggleStudentTheme()"
+              title="تبديل الوضع الليلي"
+            >
+              <i class="bi bi-moon-stars-fill"></i>
+            </button>
+            <div
+              class="d-flex align-items-center flex-wrap gap-2"
+              id="navAuthArea"
+            >
+              <a href="order-request.html" class="btn btn-accent px-4">
+                <i class="bi bi-send-check me-1"></i> اطلب خدمتك الآن
+              </a>
+            </div>
           </div>
         </div>
       </div>
     </nav>
 
-    <!-- 2. القسم الترحيبي (Hero Section) -->
+    <!-- =========================================================
+       3. القسم الترحيبي (بطاقة مبسطة للموبايل + بانر أنيق للابتوب)
+       ========================================================= -->
     <header class="hero-section">
       <div class="container">
-        <div class="row align-items-center g-5">
+        <!-- واجهة الموبايل والتابلت (الأصيل المبسط) -->
+        <div class="hero-mobile-only">
+          <div class="home-hero-card p-3">
+            <div
+              class="d-flex align-items-center justify-content-between gap-2 mb-2"
+            >
+              <div
+                id="mobileHomeGreetingPill"
+                class="svu-greeting-pill svu-greeting-pill-light"
+              >
+                <i class="bi bi-stars text-warning"></i>
+                <span>أهلاً بك في المنصة</span>
+              </div>
+              <a
+                href="auth.html"
+                id="mobileHeroAuthChip"
+                class="badge bg-primary bg-opacity-10 text-primary text-decoration-none px-3 py-2 rounded-pill fw-bold"
+              >
+                <i class="bi bi-person-circle me-1"></i> دخول
+              </a>
+            </div>
+
+            <h1 class="fs-5 fw-bold mb-1 lh-base">
+              خدمات طلاب الجامعة الافتراضية
+              <span class="text-primary">من الألف إلى الياء</span>
+            </h1>
+            <p class="text-muted small mb-3">
+              وظائف فصلية، حلقات بحث، مشاريع تخرج، وخرائط ArcGIS بإشراف مختصين.
+            </p>
+
+            <div class="home-quick-actions">
+              <a href="order-request.html" class="home-quick-btn btn-accent">
+                <i class="bi bi-plus-circle-fill"></i>
+                <span>طلب خدمة جديدة</span>
+              </a>
+              <a
+                href="https://wa.me/963936460067"
+                data-wa-text="مرحباً، أرغب بالاستفسار عن خدماتكم الأكاديمية للجامعة الافتراضية"
+                target="_blank"
+                class="home-quick-btn btn-whatsapp-solid svu-wa-link"
+              >
+                <i class="bi bi-whatsapp"></i>
+                <span>تواصل واتساب</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- واجهة الديسكتوب واللابتوب -->
+        <div class="row align-items-center g-5 hero-desktop-only">
           <div class="col-lg-7">
             <span
               class="badge bg-warning text-dark fw-bold px-3 py-2 mb-3 rounded-pill"
@@ -111,7 +304,7 @@
             <div class="d-flex flex-wrap gap-3">
               <a
                 href="order-request.html"
-                class="btn btn-accent btn-lg px-4 py-3 shadow"
+                class="btn btn-accent btn-lg px-4 py-3 shadow rounded-3"
               >
                 اطلب خدمتك الآن <i class="bi bi-arrow-left ms-2"></i>
               </a>
@@ -119,7 +312,7 @@
                 href="https://wa.me/963936460067"
                 data-wa-text="مرحباً، أرغب بالاستفسار عن خدماتكم الأكاديمية للجامعة الافتراضية"
                 target="_blank"
-                class="btn btn-outline-light btn-lg px-4 py-3 svu-wa-link"
+                class="btn btn-outline-light btn-lg px-4 py-3 rounded-3 svu-wa-link"
               >
                 <i class="bi bi-whatsapp text-success me-1"></i> تواصل معنا
                 فوراً
@@ -134,25 +327,33 @@
               <h4 class="fw-bold mb-3">لماذا تختار منصة A+؟</h4>
               <div class="row g-3 text-start">
                 <div class="col-6">
-                  <div class="p-3 bg-dark bg-opacity-25 rounded-3">
+                  <div
+                    class="p-3 bg-dark bg-opacity-25 rounded-3 small fw-semibold"
+                  >
                     <i class="bi bi-check-circle-fill text-warning me-1"></i>
                     دقة أكاديمية عالية
                   </div>
                 </div>
                 <div class="col-6">
-                  <div class="p-3 bg-dark bg-opacity-25 rounded-3">
+                  <div
+                    class="p-3 bg-dark bg-opacity-25 rounded-3 small fw-semibold"
+                  >
                     <i class="bi bi-clock-history text-warning me-1"></i> التزام
                     تام بالمواعيد
                   </div>
                 </div>
                 <div class="col-6">
-                  <div class="p-3 bg-dark bg-opacity-25 rounded-3">
+                  <div
+                    class="p-3 bg-dark bg-opacity-25 rounded-3 small fw-semibold"
+                  >
                     <i class="bi bi-calculator text-warning me-1"></i> حاسبة
                     أسعار فورية
                   </div>
                 </div>
                 <div class="col-6">
-                  <div class="p-3 bg-dark bg-opacity-25 rounded-3">
+                  <div
+                    class="p-3 bg-dark bg-opacity-25 rounded-3 small fw-semibold"
+                  >
                     <i class="bi bi-headset text-warning me-1"></i> متابعة خطوة
                     بخطوة
                   </div>
@@ -164,10 +365,42 @@
       </div>
     </header>
 
-    <!-- 3. قسم الخدمات المتاحة (يتحدث تلقائياً من لوحة التحكم) -->
-    <section id="services" class="py-5 my-4">
+    <!-- =========================================================
+       4. قسم «طلباتي الأخيرة» السريع (يظهر تلقائياً للطالب المسجّل)
+       ========================================================= -->
+    <section id="homeRecentOrdersSection" class="pt-3 pb-2 d-none">
       <div class="container">
-        <div class="text-center mb-5">
+        <div class="svu-section-head">
+          <h2 class="svu-section-title">
+            <i class="bi bi-clock-history text-primary"></i>
+            <span>طلباتي الأخيرة</span>
+          </h2>
+          <a href="student-dashboard.html" class="svu-section-link">
+            عرض الكل <i class="bi bi-chevron-left"></i>
+          </a>
+        </div>
+        <div class="row g-2 g-md-3" id="homeRecentOrdersGrid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+       5. قسم الخدمات المتاحة (يتحدث تلقائياً من لوحة التحكم)
+       ========================================================= -->
+    <section id="services" class="py-4 py-lg-5">
+      <div class="container">
+        <div class="svu-section-head mb-3 d-lg-none">
+          <div>
+            <h2 id="homeServicesTitleMobile" class="svu-section-title">
+              <i class="bi bi-grid-1x2-fill text-primary"></i>
+              <span>الخدمات الأكاديمية</span>
+            </h2>
+          </div>
+          <a href="order-request.html" class="svu-section-link">
+            اطلب الآن <i class="bi bi-chevron-left"></i>
+          </a>
+        </div>
+
+        <div class="text-center mb-4 d-none d-lg-block">
           <h2 id="homeServicesTitle" class="fw-bold">
             خدماتنا الأكاديمية المتكاملة
           </h2>
@@ -176,16 +409,58 @@
           </p>
         </div>
 
-        <div class="row g-4" id="homeServicesGrid">
+        <div class="row g-3 g-md-4" id="homeServicesGrid">
           <!-- يتم تعبئة بطاقات الخدمات تلقائياً من قاعدة البيانات -->
         </div>
       </div>
     </section>
 
-    <!-- 4. قسم كيف تطلب خدمتك (4 خطوات) -->
-    <section id="how-it-works" class="py-5 bg-white">
+    <!-- =========================================================
+       6. قسم العروض والخصومات (يظهر/يختفي ويتعدل من لوحة التحكم)
+       ========================================================= -->
+    <section id="offers" class="py-3 py-lg-4 d-none">
       <div class="container">
-        <div class="text-center mb-5">
+        <div class="offer-banner p-3 p-md-5 shadow-sm">
+          <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+              <span
+                id="homeOfferBadge"
+                class="badge bg-warning text-dark fw-bold mb-2 px-3 py-1 rounded-pill"
+                >عروض الفصل الحالي</span
+              >
+              <h3 id="homeOfferTitle" class="fw-bold mb-2">
+                عروض خاصة لطلاب الجامعة الافتراضية!
+              </h3>
+              <p id="homeOfferDesc" class="mb-0 text-light opacity-75 small">
+                استفد من أسعارنا التفضيلية وحزم المواد.
+              </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+              <a
+                href="order-request.html"
+                class="btn btn-accent btn-lg px-4 rounded-3"
+              >
+                احسب تكلفة طلبك الآن <i class="bi bi-calculator ms-2"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+       7. قسم كيف تطلب خدمتك (4 خطوات مضغوطة)
+       ========================================================= -->
+    <section id="how-it-works" class="py-4 py-lg-5 home-steps-section">
+      <div class="container">
+        <div class="svu-section-head mb-3 d-lg-none">
+          <h2 class="svu-section-title">
+            <i class="bi bi-list-ol text-primary"></i>
+            <span>كيف تطلب خدمتك؟</span>
+          </h2>
+        </div>
+
+        <div class="text-center mb-4 d-none d-lg-block">
           <span
             class="badge bg-primary bg-opacity-10 text-primary fw-bold px-3 py-2 rounded-pill mb-2"
             >خطوات بسيطة وسريعة</span
@@ -196,44 +471,40 @@
           </p>
         </div>
 
-        <div class="row g-4 text-center">
-          <div class="col-md-6 col-lg-3">
+        <div class="row g-2 g-md-4 text-center">
+          <div class="col-6 col-lg-3">
             <div class="step-card">
               <div class="step-number">1</div>
-              <h5 class="fw-bold mb-2">حدد الخدمة والفرع</h5>
+              <h6 class="fw-bold mb-1">حدد الخدمة والفرع</h6>
               <p class="text-muted small mb-0">
-                اختر فرعك الدراسي ونوع الخدمة المطلوبة وحدد كود المادة وموعد
-                التسليم النهائي.
+                اختر فرعك الدراسي ونوع الخدمة وكود المادة وموعد التسليم.
               </p>
             </div>
           </div>
-          <div class="col-md-6 col-lg-3">
+          <div class="col-6 col-lg-3">
             <div class="step-card">
               <div class="step-number">2</div>
-              <h5 class="fw-bold mb-2">اعرف السعر وأكّد الطلب</h5>
+              <h6 class="fw-bold mb-1">اعرف السعر وأكّد</h6>
               <p class="text-muted small mb-0">
-                تظهر لك التكلفة التقديرية فوراً، ارفع ملف الوظيفة وإشعار الدفع
-                وأكّد طلبك بضغطة زر.
+                تظهر التكلفة فوراً، ارفع ملف الوظيفة وإشعار الدفع وأكّد طلبك.
               </p>
             </div>
           </div>
-          <div class="col-md-6 col-lg-3">
+          <div class="col-6 col-lg-3">
             <div class="step-card">
               <div class="step-number">3</div>
-              <h5 class="fw-bold mb-2">تابع مراحل الإنجاز</h5>
+              <h6 class="fw-bold mb-1">تابع الإنجاز</h6>
               <p class="text-muted small mb-0">
-                راقب حالة طلبك أولاً بأول من صفحة "متابعة طلباتي" (قيد المراجعة،
-                تم الدفع، قيد الإنجاز، جاهز).
+                راقب حالة طلبك لحظياً من تبويب «طلباتي» حتى يصبح جاهزاً.
               </p>
             </div>
           </div>
-          <div class="col-md-6 col-lg-3">
+          <div class="col-6 col-lg-3">
             <div class="step-card">
               <div class="step-number">4</div>
-              <h5 class="fw-bold mb-2">استلم الحل النهائي</h5>
+              <h6 class="fw-bold mb-1">استلم الحل</h6>
               <p class="text-muted small mb-0">
-                بمجرد جهوزية العمل، حمّل ملف الحل النهائي مباشرة من لوحتك أو عبر
-                الواتساب بكل سهولة.
+                حمّل ملف الحل النهائي مباشرة من التطبيق أو عبر الواتساب.
               </p>
             </div>
           </div>
@@ -241,62 +512,35 @@
       </div>
     </section>
 
-    <!-- 5. قسم العروض والخصومات (يظهر/يختفي ويتعدل من لوحة التحكم) -->
-    <section id="offers" class="py-5 d-none">
+    <!-- =========================================================
+       8. البطاقة البارزة لقناة الواتساب الرسمية
+       ========================================================= -->
+    <section class="py-4">
       <div class="container">
-        <div class="offer-banner p-4 p-md-5 shadow-lg">
-          <div class="row align-items-center g-4">
+        <div class="whatsapp-channel-card p-3 p-md-5 shadow-sm">
+          <div class="row align-items-center g-3">
             <div class="col-lg-8">
-              <span
-                id="homeOfferBadge"
-                class="badge bg-warning text-dark fw-bold mb-2 px-3 py-1"
-                >عروض الفصل الحالي</span
-              >
-              <h3 id="homeOfferTitle" class="fw-bold mb-3">
-                عروض خاصة لطلاب الجامعة الافتراضية!
-              </h3>
-              <p id="homeOfferDesc" class="mb-0 text-light opacity-75">
-                استفد من أسعارنا التفضيلية وحزم المواد.
-              </p>
-            </div>
-            <div class="col-lg-4 text-lg-end">
-              <a href="order-request.html" class="btn btn-accent btn-lg px-4">
-                احسب تكلفة طلبك الآن <i class="bi bi-calculator ms-2"></i>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. البطاقة البارزة لقناة الواتساب -->
-    <section class="pb-5">
-      <div class="container">
-        <div class="whatsapp-channel-card p-4 p-md-5 shadow">
-          <div class="row align-items-center g-4">
-            <div class="col-lg-8">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-whatsapp fs-3"></i>
-                <span class="fw-bold text-uppercase small opacity-75"
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <i class="bi bi-whatsapp fs-4"></i>
+                <span class="fw-bold small opacity-75"
                   >القناة الرسمية للطلاب</span
                 >
               </div>
-              <h3 class="fw-bold mb-2">
+              <h3 class="fw-bold mb-2 fs-5 fs-md-3">
                 انضم إلى قناة
                 <span class="svu-brand-name">المرشد الأكاديمي A+</span> على
                 واتساب
               </h3>
-              <p class="mb-0 opacity-75">
-                ابقَ على اطلاع دائم بمواعيد المفاضلات، تعليمات التسجيل الفصلي،
-                تنبيهات تسليم الوظائف، والجداول الامتحانية لطلاب الجامعة
-                الافتراضية السورية أولاً بأول.
+              <p class="mb-0 opacity-75 small">
+                تنبيهات المفاضلات، تعليمات التسجيل الفصلي، مواعيد تسليم الوظائف،
+                والجداول الامتحانية أولاً بأول.
               </p>
             </div>
             <div class="col-lg-4 text-lg-end">
               <a
                 href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
                 target="_blank"
-                class="btn btn-whatsapp-light btn-lg px-4 py-3 shadow-sm svu-channel-link"
+                class="btn btn-whatsapp-light btn-lg px-4 py-2 py-md-3 rounded-3 shadow-sm svu-channel-link"
               >
                 <i class="bi bi-box-arrow-up-left me-1"></i> اشترك بالقناة الآن
               </a>
@@ -306,10 +550,19 @@
       </div>
     </section>
 
-    <!-- 7. قسم الأسئلة الشائعة (FAQ - يتحدث تلقائياً من لوحة التحكم) -->
-    <section id="faq" class="py-5 bg-white">
+    <!-- =========================================================
+       9. قسم الأسئلة الشائعة (FAQ - يتحدث تلقائياً من لوحة التحكم)
+       ========================================================= -->
+    <section id="faq" class="py-4 py-lg-5 home-faq-section">
       <div class="container">
-        <div class="text-center mb-5">
+        <div class="svu-section-head mb-3 d-lg-none">
+          <h2 class="svu-section-title">
+            <i class="bi bi-question-circle-fill text-primary"></i>
+            <span>الأسئلة الشائعة</span>
+          </h2>
+        </div>
+
+        <div class="text-center mb-4 d-none d-lg-block">
           <span
             class="badge bg-warning bg-opacity-25 text-dark fw-bold px-3 py-2 rounded-pill mb-2"
             >إجابات سريعة</span
@@ -330,32 +583,34 @@
       </div>
     </section>
 
-    <!-- 8. الفوتر (Footer) -->
-    <footer class="footer-custom pt-5 pb-4">
+    <!-- =========================================================
+       10. الفوتر (Footer)
+       ========================================================= -->
+    <footer class="footer-custom pt-4 pt-lg-5 pb-4">
       <div class="container">
-        <div class="row g-4 mb-4">
+        <div class="row g-4 mb-3">
           <div class="col-md-5">
-            <h5 class="text-white fw-bold mb-3">
+            <h6 class="text-white fw-bold mb-2">
               <i class="bi bi-mortarboard-fill text-warning me-1"></i>
               <span class="svu-brand-name">المرشد الأكاديمي A+</span>
-            </h5>
-            <p class="small">
+            </h6>
+            <p class="small mb-0">
               منصة المرشد الأكاديمي المتخصصة بخدمات طلاب الجامعة الافتراضية
               السورية (SVU). إشراف مختصين لضمان أعلى النتائج الأكاديمية.
             </p>
           </div>
-          <div class="col-md-3">
-            <h6 class="text-white fw-bold mb-3">روابط سريعة</h6>
-            <ul class="list-unstyled small d-flex flex-column gap-2">
-              <li><a href="index.html">الصفحة الرئيسية</a></li>
+          <div class="col-6 col-md-3">
+            <h6 class="text-white fw-bold mb-2 small">روابط سريعة</h6>
+            <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+              <li><a href="index.html">الرئيسية</a></li>
               <li><a href="order-request.html">تقديم طلب جديد</a></li>
-              <li><a href="student-dashboard.html">لوحة متابعة الطالب</a></li>
+              <li><a href="student-dashboard.html">متابعة طلباتي</a></li>
               <li><a href="#faq">الأسئلة الشائعة</a></li>
             </ul>
           </div>
-          <div class="col-md-4">
-            <h6 class="text-white fw-bold mb-3">تواصل معنا مباشرة</h6>
-            <ul class="list-unstyled small d-flex flex-column gap-2">
+          <div class="col-6 col-md-4">
+            <h6 class="text-white fw-bold mb-2 small">تواصل معنا</h6>
+            <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
               <li>
                 <a
                   href="https://wa.me/963936460067"
@@ -364,7 +619,6 @@
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
                   <span dir="ltr" class="svu-wa-phone-text">963936460067</span>
-                  (واتساب / اتصال)
                 </a>
               </li>
               <li>
@@ -380,11 +634,10 @@
             </ul>
           </div>
         </div>
-        <hr class="border-secondary" />
+        <hr class="border-secondary border-opacity-50" />
         <div class="text-center small text-secondary">
           جميع الحقوق محفوظة &copy; 2026 -
-          <span class="svu-brand-name">المرشد الأكاديمي A+</span> لخدمات الجامعة
-          الافتراضية
+          <span class="svu-brand-name">المرشد الأكاديمي A+</span>
         </div>
       </div>
     </footer>
@@ -401,6 +654,33 @@
       <span class="d-none d-sm-inline">تواصل معنا</span>
     </a>
 
+    <!-- =========================================================
+       11. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+       ========================================================= -->
+    <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
+      <a href="index.html" class="svu-bottom-item active">
+        <i class="bi bi-house-door-fill"></i>
+        <span>الرئيسية</span>
+      </a>
+      <a href="order-request.html" class="svu-bottom-item">
+        <i class="bi bi-plus-square-fill"></i>
+        <span>طلب جديد</span>
+      </a>
+      <a
+        href="student-dashboard.html"
+        class="svu-bottom-item"
+        id="bottomNavOrdersLink"
+      >
+        <i class="bi bi-clipboard2-check-fill"></i>
+        <span>طلباتي</span>
+        <span id="bottomNavOrdersBadge" class="svu-bottom-badge d-none">0</span>
+      </a>
+      <a href="auth.html" class="svu-bottom-item" id="bottomNavAccountLink">
+        <i class="bi bi-person-fill"></i>
+        <span id="bottomNavAccountLabel">حسابي</span>
+      </a>
+    </nav>
+
     <!-- Bootstrap 5.3.3 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- مكتبات Firebase Firestore -->
@@ -409,5 +689,214 @@
     <!-- ملفات الجافاسكريبت للمشروع -->
     <script src="assets/js/data.js"></script>
     <script src="assets/js/app.js"></script>
+
+    <!-- ربط الترويسة السريعة + الوضع الليلي + طلباتي الأخيرة + الشريط السفلي -->
+    <script>
+      function syncStudentThemeIcons() {
+        const isDark = document.body.classList.contains("dark-mode");
+        document
+          .querySelectorAll(".student-theme-toggle-btn i")
+          .forEach(function (icon) {
+            icon.className = isDark
+              ? "bi bi-sun-fill text-warning"
+              : "bi bi-moon-stars-fill";
+          });
+      }
+
+      function toggleStudentTheme() {
+        if (typeof window.toggleDarkMode === "function") {
+          window.toggleDarkMode();
+        } else {
+          const isDark = document.body.classList.toggle("dark-mode");
+          try {
+            localStorage.setItem("svu_dark_mode", isDark ? "1" : "0");
+            localStorage.setItem("svu_theme", isDark ? "dark" : "light");
+          } catch (e) {}
+        }
+        syncStudentThemeIcons();
+      }
+
+      function shareStudentApp() {
+        const shareData = {
+          title:
+            (typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.brandName) ||
+            "المرشد الأكاديمي A+",
+          text: "منصة المرشد الأكاديمي A+ لخدمات طلاب الجامعة الافتراضية السورية",
+          url: window.location.origin + window.location.pathname,
+        };
+        if (navigator.share) {
+          navigator.share(shareData).catch(function () {});
+        } else if (typeof svuCopyText === "function") {
+          svuCopyText(shareData.url, "تم نسخ رابط التطبيق بنجاح!");
+        }
+      }
+
+      function renderHomeStudentWidgets() {
+        const student =
+          typeof SVU_AUTH !== "undefined" ? SVU_AUTH.getCurrentStudent() : null;
+
+        // 1. تحديث الترحيب العلوي على الموبايل
+        const greetEl = document.getElementById("mobileHomeGreetingPill");
+        if (greetEl && typeof getTimeGreeting === "function") {
+          const g = getTimeGreeting(student ? student.fullName : "");
+          greetEl.innerHTML =
+            '<i class="bi ' +
+            g.icon +
+            ' text-warning"></i><span>' +
+            g.fullText +
+            "</span>";
+        }
+
+        // 2. تحديث زر الحساب في الترويسة والشريط السفلي
+        const heroChip = document.getElementById("mobileHeroAuthChip");
+        const accLink = document.getElementById("bottomNavAccountLink");
+        const accLbl = document.getElementById("bottomNavAccountLabel");
+        const subEl = document.getElementById("mobileHeaderSubtitle");
+
+        if (student) {
+          if (heroChip) {
+            heroChip.href = "student-dashboard.html";
+            heroChip.innerHTML =
+              '<i class="bi bi-person-check-fill me-1"></i> لوحتي';
+          }
+          if (accLink) accLink.href = "student-dashboard.html";
+          if (accLbl) accLbl.textContent = "حسابي";
+          if (subEl) subEl.textContent = "مرحباً، " + student.fullName;
+        } else {
+          if (heroChip) {
+            heroChip.href = "auth.html";
+            heroChip.innerHTML =
+              '<i class="bi bi-person-circle me-1"></i> دخول';
+          }
+          if (accLink) accLink.href = "auth.html";
+          if (accLbl) accLbl.textContent = "دخول";
+        }
+
+        // 3. عرض «طلباتي الأخيرة» وشارة التنبيه على الشريط السفلي
+        const sec = document.getElementById("homeRecentOrdersSection");
+        const grid = document.getElementById("homeRecentOrdersGrid");
+        const badge = document.getElementById("bottomNavOrdersBadge");
+        if (!sec || !grid || !student || typeof SVU_DB === "undefined") {
+          if (sec) sec.classList.add("d-none");
+          return;
+        }
+
+        const myOrders = SVU_DB.getOrders()
+          .filter(function (o) {
+            return (
+              o.studentAccountId === student.id ||
+              String(o.studentId || "")
+                .trim()
+                .toLowerCase() ===
+                String(student.studentId || "")
+                  .trim()
+                  .toLowerCase()
+            );
+          })
+          .sort(function (a, b) {
+            return new Date(b.createdAt) - new Date(a.createdAt);
+          });
+
+        const activeCount = myOrders.filter(function (o) {
+          return o.status !== "done" && o.status !== "cancelled";
+        }).length;
+
+        if (badge) {
+          badge.textContent = activeCount > 9 ? "+9" : String(activeCount);
+          badge.classList.toggle("d-none", activeCount === 0);
+        }
+
+        if (myOrders.length === 0) {
+          sec.classList.add("d-none");
+          return;
+        }
+
+        sec.classList.remove("d-none");
+        const waNumber =
+          (typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.whatsappNumber) ||
+          "963936460067";
+
+        grid.innerHTML = myOrders
+          .slice(0, 4)
+          .map(function (o) {
+            const st = (typeof SVU_STATUSES !== "undefined" &&
+              SVU_STATUSES[o.status]) || {
+              label: o.status,
+            };
+            const srvName =
+              typeof SVU_SERVICES !== "undefined" && SVU_SERVICES[o.service]
+                ? SVU_SERVICES[o.service].name
+                : o.service;
+            const waText = encodeURIComponent(
+              "مرحباً، أستفسر عن طلبي رقم " +
+                o.id +
+                " (" +
+                (o.courseCode || "") +
+                ")",
+            );
+
+            return [
+              '<div class="col-6 col-md-3">',
+              '  <div class="svu-order-card status-' +
+                (o.status || "pending") +
+                '">',
+              '    <div class="svu-order-card-head">',
+              '      <span class="text-truncate">' +
+                (o.courseCode || o.id) +
+                "</span>",
+              '      <span class="small opacity-75">' + o.id + "</span>",
+              "    </div>",
+              '    <div class="svu-order-card-body">',
+              '      <div class="small fw-bold text-truncate">' +
+                srvName +
+                "</div>",
+              '      <div class="small text-muted"><i class="bi bi-hourglass-split me-1"></i>' +
+                st.label +
+                "</div>",
+              '      <div class="mt-auto pt-1 d-grid gap-1">',
+              '        <a href="https://wa.me/' +
+                waNumber +
+                "?text=" +
+                waText +
+                '" target="_blank" class="btn btn-whatsapp-solid btn-sm py-1" style="font-size:0.78rem;">',
+              '          <i class="bi bi-whatsapp me-1"></i> تواصل واتساب',
+              "        </a>",
+              "      </div>",
+              "    </div>",
+              "  </div>",
+              "</div>",
+            ].join("\n");
+          })
+          .join("\n");
+      }
+
+      document.addEventListener("DOMContentLoaded", async function () {
+        try {
+          const savedDark =
+            localStorage.getItem("svu_dark_mode") === "1" ||
+            localStorage.getItem("svu_theme") === "dark";
+          if (savedDark) document.body.classList.add("dark-mode");
+        } catch (e) {}
+        syncStudentThemeIcons();
+
+        if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
+          await SVU_CLOUD.ready;
+        }
+        renderHomeStudentWidgets();
+      });
+
+      window.addEventListener("svu:orders-updated", renderHomeStudentWidgets);
+      window.addEventListener("svu:catalog-updated", function () {
+        const mobTitle = document.getElementById("homeServicesTitleMobile");
+        if (
+          mobTitle &&
+          typeof SVU_CONFIG !== "undefined" &&
+          SVU_CONFIG.servicesSectionTitle
+        ) {
+          const span = mobTitle.querySelector("span");
+          if (span) span.textContent = SVU_CONFIG.servicesSectionTitle;
+        }
+      });
+    </script>
   </body>
 </html>
