@@ -506,6 +506,8 @@ function renderNavbarAuth() {
         '<div class="text-muted" style="font-size: 0.78rem;">الرقم الجامعي: ' +
         escapeHtml(student.studentId) +
         "</div></li>" +
+        '<li><a class="dropdown-item py-2 small" href="profile.html">' +
+        '<i class="bi bi-person-circle text-info me-1"></i> حسابي وبياناتي</a></li>' +
         '<li><a class="dropdown-item py-2 small" href="student-dashboard.html">' +
         '<i class="bi bi-list-check text-primary me-1"></i> متابعة طلباتي</a></li>' +
         '<li><a class="dropdown-item py-2 small" href="order-request.html">' +
@@ -551,7 +553,7 @@ function renderNavbarAuth() {
   const bottomAccLabel = document.getElementById("bottomNavAccountLabel");
   if (bottomAccLink && bottomAccLabel) {
     if (student) {
-      bottomAccLink.href = "student-dashboard.html";
+      bottomAccLink.href = "profile.html";
       bottomAccLabel.textContent = "حسابي";
     } else {
       bottomAccLink.href = "auth.html";
@@ -1424,23 +1426,10 @@ function initStudentDashboardPage() {
   };
   updateStudentHeader(currentStudent);
 
-  // زر تعديل بيانات الطالب داخل لوحة المتابعة
-  const metaEl = document.getElementById("dashStudentMeta");
-  if (metaEl && !document.getElementById("dashEditProfileBtn")) {
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.id = "dashEditProfileBtn";
-    editBtn.className =
-      "btn btn-sm btn-outline-primary mt-2 fw-semibold rounded-3";
-    editBtn.innerHTML = '<i class="bi bi-person-gear me-1"></i> تعديل بياناتي';
-    editBtn.addEventListener("click", openStudentProfileModal);
-    metaEl.insertAdjacentElement("afterend", editBtn);
-  }
-
   const container = document.getElementById("studentOrdersContainer");
   const filterInput = document.getElementById("dashFilterInput");
 
-  // حقن القائمة المنسدلة لاختيار معيار البحث بجانب خانة البحث
+  // حقن القائمة المنسدلة لاختيار معيار البحث فقط إذا لم تكن موجودة بالـ HTML
   let searchBySelect = document.getElementById("dashSearchBy");
   if (filterInput && !searchBySelect) {
     searchBySelect = document.createElement("select");
@@ -2138,8 +2127,8 @@ function buildStudentOrderCard(order) {
     (isCancelled ? " opacity-75" : "") +
     '">' +
     '<div class="svu-order-card-head flex-wrap">' +
-    '<div class="d-flex align-items-center gap-2 min-w-0">' +
-    '<button type="button" class="badge border-0 svu-copy-id-btn ' +
+    '<div class="d-flex align-items-center gap-2" style="min-width: 0;">' +
+    '<button type="button" class="badge border-0 svu-copy-id-btn flex-shrink-0 ' +
     (isCancelled ? "bg-danger" : "bg-dark bg-opacity-75 text-white") +
     ' px-2 py-1" data-orderid="' +
     escapeHtml(order.id) +
@@ -2149,7 +2138,7 @@ function buildStudentOrderCard(order) {
     '<div class="text-truncate fw-bold">' +
     escapeHtml(order.courseCode) +
     "</div></div>" +
-    '<span class="d-inline-flex align-items-center gap-1 small fw-bold">' +
+    '<span class="d-inline-flex align-items-center gap-1 small fw-bold flex-shrink-0">' +
     '<i class="bi ' +
     statusInfo.icon +
     '"></i> ' +
@@ -2467,6 +2456,15 @@ function openStudentProfileModal() {
           ? SVU_PROGRAMS[updated.program].name
           : updated.program;
 
+        // تحديث عناصر صفحة «حسابي» (profile.html) فوراً إن كانت مفتوحة
+        const profNameEl = document.getElementById("profileFullName");
+        const profPhoneEl = document.getElementById("profilePhone");
+        const profProgEl = document.getElementById("profileProgram");
+        if (profNameEl) profNameEl.textContent = updated.fullName;
+        if (profPhoneEl) profPhoneEl.textContent = updated.phone;
+        if (profProgEl) profProgEl.textContent = pName;
+
+        // تحديث عناصر صفحة «طلباتي» (student-dashboard.html) إن كانت مفتوحة
         const dashName = document.getElementById("dashStudentName");
         const dashMeta = document.getElementById("dashStudentMeta");
         if (dashName) {

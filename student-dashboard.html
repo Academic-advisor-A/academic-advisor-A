@@ -38,9 +38,6 @@
     <link rel="stylesheet" href="assets/css/style.css" />
 
     <style>
-      /* =========================================================
-         تنسيقات لوحة الطالب — ستايل الأصيل المبسط (نهاري + ليلي)
-         ========================================================= */
       .dash-surface-card {
         background-color: var(--surface);
         border: 1px solid var(--border-color);
@@ -76,22 +73,11 @@
         flex-shrink: 0;
       }
 
-      .dash-avatar {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        background-color: rgba(30, 86, 160, 0.1);
-        color: var(--secondary-color);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.45rem;
-        flex-shrink: 0;
-      }
-
-      body.dark-mode .dash-avatar {
-        background-color: rgba(245, 158, 11, 0.14);
-        color: var(--accent-color);
+      #dashStudentName,
+      #dashStudentMeta {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       @media (max-width: 575.98px) {
@@ -105,16 +91,12 @@
     </style>
   </head>
   <body class="has-bottom-nav">
-    <!-- =========================================================
-       1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
-       ========================================================= -->
+    <!-- 1. ترويسة الموبايل (الأصيل المبسط) -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
         <span class="svu-app-brand-badge">A+</span>
-        <div class="lh-sm text-truncate">
-          <div class="fw-bold text-truncate" style="font-size: 0.96rem">
-            متابعة طلباتي
-          </div>
+        <div class="lh-sm" style="min-width: 0">
+          <div class="fw-bold" style="font-size: 0.96rem">متابعة طلباتي</div>
           <div
             class="text-muted"
             style="font-size: 0.72rem"
@@ -135,22 +117,18 @@
         >
           <i class="bi bi-moon-stars-fill"></i>
         </button>
-        <button
-          type="button"
-          id="mobileHeaderLogoutBtn"
-          class="svu-icon-btn text-danger d-none"
-          onclick="handleMobileStudentLogout()"
-          title="تسجيل الخروج"
-          aria-label="تسجيل الخروج"
+        <a
+          href="order-request.html"
+          class="svu-icon-btn"
+          title="تقديم طلب جديد"
+          aria-label="تقديم طلب جديد"
         >
-          <i class="bi bi-box-arrow-right"></i>
-        </button>
+          <i class="bi bi-plus-lg"></i>
+        </a>
       </div>
     </header>
 
-    <!-- =========================================================
-       2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
-       ========================================================= -->
+    <!-- 2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب -->
     <nav
       class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
     >
@@ -159,16 +137,7 @@
           <i class="bi bi-mortarboard-fill text-warning me-1"></i>
           <span class="svu-brand-name">المرشد الأكاديمي A+</span>
         </a>
-        <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#mainNavbar"
-        >
-          <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="mainNavbar">
+        <div class="collapse navbar-collapse show" id="mainNavbar">
           <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
             <li class="nav-item">
               <a class="nav-link" href="index.html">الرئيسية</a>
@@ -207,9 +176,7 @@
       </div>
     </nav>
 
-    <!-- =========================================================
-       3. ترويسة الديسكتوب (مخفية على الموبايل لراحة العرض)
-       ========================================================= -->
+    <!-- 3. ترويسة الديسكتوب فقط -->
     <section class="hero-section py-4 d-none d-lg-block">
       <div class="container text-center">
         <span
@@ -225,12 +192,10 @@
       </div>
     </section>
 
-    <!-- =========================================================
-       4. المحتوى الرئيسي
-       ========================================================= -->
+    <!-- 4. المحتوى الرئيسي -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
-        <!-- شاشة الحماية: تظهر للزائر غير المسجل -->
+        <!-- شاشة الحماية للزائر غير المسجل -->
         <div id="dashboardAuthGuard" class="row justify-content-center d-none">
           <div class="col-md-9 col-lg-6">
             <div class="dash-surface-card p-4 p-md-5 text-center mt-2">
@@ -267,60 +232,55 @@
           </div>
         </div>
 
-        <!-- لوحة الطالب: تظهر تلقائياً للطالب المسجّل -->
+        <!-- لوحة متابعة الطلبات للطالب المسجّل -->
         <div id="dashboardMainContent" class="d-none">
-          <!-- بطاقة معلومات الحساب + البحث السريع -->
+          <!-- شريط ترحيب خفيف + أدوات البحث والفلترة المتجاوبة -->
           <div class="dash-surface-card p-3 p-md-4 mb-3">
-            <div class="row align-items-center g-3">
-              <div class="col-lg-6">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="dash-avatar">
-                    <i class="bi bi-person-fill"></i>
-                  </div>
-                  <div class="min-w-0 flex-grow-1">
-                    <h5 class="fw-bold mb-1 text-truncate" id="dashStudentName">
-                      مرحباً بك
-                    </h5>
-                    <div
-                      class="text-muted small text-truncate"
-                      id="dashStudentMeta"
-                    >
-                      الرقم الجامعي: --- • الفرع: ---
-                    </div>
-                  </div>
+            <div
+              class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom"
+            >
+              <div style="min-width: 0; flex: 1 1 200px">
+                <h6 class="fw-bold mb-1" id="dashStudentName">مرحباً بك</h6>
+                <div class="text-muted small" id="dashStudentMeta">
+                  الرقم الجامعي: --- • الفرع: ---
                 </div>
               </div>
+              <a
+                href="order-request.html"
+                class="btn btn-accent btn-sm fw-bold px-3 py-2 rounded-3 flex-shrink-0"
+              >
+                <i class="bi bi-plus-circle-fill me-1"></i> طلب جديد
+              </a>
+            </div>
 
-              <div class="col-lg-6">
-                <div
-                  class="d-flex flex-wrap justify-content-lg-end align-items-center gap-2"
-                >
-                  <div
-                    class="input-group input-group-sm flex-grow-1"
-                    style="max-width: 280px"
-                  >
-                    <span class="input-group-text bg-light border-end-0"
-                      ><i class="bi bi-search text-muted"></i
-                    ></span>
-                    <input
-                      type="text"
-                      id="dashFilterInput"
-                      class="form-control border-start-0"
-                      placeholder="فلترة برقم الطلب أو المادة..."
-                    />
-                  </div>
-                  <a
-                    href="order-request.html"
-                    class="btn btn-accent btn-sm fw-bold px-3 py-2 rounded-3"
-                  >
-                    <i class="bi bi-plus-circle-fill me-1"></i> طلب جديد
-                  </a>
+            <!-- شريط البحث المتجاوب (قائمة الفلتر + خانة البحث بدون تداخل) -->
+            <div class="row g-2">
+              <div class="col-5 col-md-3">
+                <select id="dashSearchBy" class="form-select form-select-sm">
+                  <option value="id">رقم الطلب</option>
+                  <option value="course">المادة</option>
+                  <option value="service">الخدمة</option>
+                  <option value="paymentRef">رقم الإشعار</option>
+                  <option value="all">الكل</option>
+                </select>
+              </div>
+              <div class="col-7 col-md-9">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-light">
+                    <i class="bi bi-search text-muted"></i>
+                  </span>
+                  <input
+                    type="text"
+                    id="dashFilterInput"
+                    class="form-control"
+                    placeholder="ابحث في طلباتك..."
+                  />
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- عداد سريع لحالة طلبات الطالب (بطاقات الأصيل المبسط) -->
+          <!-- عداد سريع لحالة طلبات الطالب -->
           <div class="row g-2 g-md-3 mb-3 mb-md-4">
             <div class="col-6 col-md-3">
               <div class="dash-stat-card">
@@ -399,15 +359,13 @@
             </h2>
           </div>
 
-          <!-- قائمة بطاقات الطلبات (تُعبّأ تلقائياً من app.js) -->
+          <!-- قائمة بطاقات الطلبات -->
           <div id="studentOrdersContainer" class="row g-3 g-md-4"></div>
         </div>
       </div>
     </main>
 
-    <!-- =========================================================
-       5. نافذة تأكيد إلغاء الطلب للطالب
-       ========================================================= -->
+    <!-- 5. نافذة تأكيد إلغاء الطلب للطالب -->
     <div class="modal fade" id="cancelOrderModal" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
@@ -467,9 +425,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-       6. الفوتر (مخفي على الموبايل لإبقاء مظهر التطبيق نظيفاً)
-       ========================================================= -->
+    <!-- 6. الفوتر للديسكتوب فقط -->
     <footer class="footer-custom pt-5 pb-4 mt-5 d-none d-lg-block">
       <div class="container">
         <div class="row g-4 mb-4">
@@ -489,6 +445,7 @@
               <li><a href="index.html">الصفحة الرئيسية</a></li>
               <li><a href="order-request.html">تقديم طلب جديد</a></li>
               <li><a href="student-dashboard.html">لوحة متابعة الطالب</a></li>
+              <li><a href="profile.html">حسابي</a></li>
             </ul>
           </div>
           <div class="col-md-4">
@@ -539,9 +496,7 @@
       <span class="d-none d-sm-inline">تواصل معنا</span>
     </a>
 
-    <!-- =========================================================
-       7. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
-       ========================================================= -->
+    <!-- 7. شريط التنقل السفلي الثابت للموبايل -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
         <i class="bi bi-house-door-fill"></i>
@@ -560,7 +515,7 @@
         <span>طلباتي</span>
         <span id="bottomNavOrdersBadge" class="svu-bottom-badge d-none">0</span>
       </a>
-      <a href="auth.html" class="svu-bottom-item" id="bottomNavAccountLink">
+      <a href="profile.html" class="svu-bottom-item" id="bottomNavAccountLink">
         <i class="bi bi-person-fill"></i>
         <span id="bottomNavAccountLabel">حسابي</span>
       </a>
@@ -575,7 +530,6 @@
     <script src="assets/js/data.js"></script>
     <script src="assets/js/app.js"></script>
 
-    <!-- ربط الوضع الليلي + الشريط السفلي + تسجيل الخروج للموبايل -->
     <script>
       function syncStudentThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
@@ -601,81 +555,25 @@
         syncStudentThemeIcons();
       }
 
-      async function handleMobileStudentLogout() {
-        let confirmed = true;
-        if (typeof svuConfirm === "function") {
-          confirmed = await svuConfirm({
-            title: "تسجيل الخروج",
-            message: "هل تريد تسجيل الخروج من حسابك الحالي؟",
-            confirmText: "نعم، خروج",
-            cancelText: "إلغاء",
-            variant: "danger",
-          });
-        } else {
-          confirmed = confirm("هل تريد تسجيل الخروج من حسابك الحالي؟");
-        }
-        if (confirmed && typeof SVU_AUTH !== "undefined") {
-          SVU_AUTH.logout();
-          window.location.reload();
-        }
-      }
-
       function syncDashboardMobileShell() {
         const student =
           typeof SVU_AUTH !== "undefined" ? SVU_AUTH.getCurrentStudent() : null;
-        const logoutBtn = document.getElementById("mobileHeaderLogoutBtn");
         const headerSub = document.getElementById("mobileDashHeaderSub");
         const accLink = document.getElementById("bottomNavAccountLink");
         const accLbl = document.getElementById("bottomNavAccountLabel");
-        const badge = document.getElementById("bottomNavOrdersBadge");
 
         if (student) {
-          if (logoutBtn) logoutBtn.classList.remove("d-none");
           if (headerSub) headerSub.textContent = student.fullName;
-          if (accLink) {
-            accLink.href = "#";
-            accLink.onclick = function (e) {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            };
-          }
+          if (accLink) accLink.href = "profile.html";
           if (accLbl) accLbl.textContent = "حسابي";
-
-          if (badge && typeof SVU_DB !== "undefined") {
-            const activeCount = SVU_DB.getOrders().filter(function (o) {
-              const isMine =
-                o.studentAccountId === student.id ||
-                String(o.studentId || "")
-                  .trim()
-                  .toLowerCase() ===
-                  String(student.studentId || "")
-                    .trim()
-                    .toLowerCase();
-              return isMine && o.status !== "done" && o.status !== "cancelled";
-            }).length;
-            badge.textContent = activeCount > 9 ? "+9" : String(activeCount);
-            badge.classList.toggle("d-none", activeCount === 0);
-          }
         } else {
-          if (logoutBtn) logoutBtn.classList.add("d-none");
-          if (accLink) {
-            accLink.href = "auth.html?redirect=student-dashboard.html";
-            accLink.onclick = null;
-          }
+          if (accLink) accLink.href = "auth.html?redirect=profile.html";
           if (accLbl) accLbl.textContent = "دخول";
-          if (badge) badge.classList.add("d-none");
         }
       }
 
       document.addEventListener("DOMContentLoaded", async function () {
-        try {
-          const savedDark =
-            localStorage.getItem("svu_dark_mode") === "1" ||
-            localStorage.getItem("svu_theme") === "dark";
-          if (savedDark) document.body.classList.add("dark-mode");
-        } catch (e) {}
         syncStudentThemeIcons();
-
         if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
           await SVU_CLOUD.ready;
         }
