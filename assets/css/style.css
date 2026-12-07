@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap");
 
 /* =========================================================
-   1. متغيرات التصميم (النهاري والليلي) - ستايل الأصيل المبسط
+   1. متغيرات التصميم (النهاري والليلي) - ستايل الأصيل المبسط الموحّد
    ========================================================= */
 :root {
   --primary-color: #0f2942;
@@ -57,7 +57,7 @@ body {
 }
 
 /* =========================================================
-   2. ترويسة التطبيق الخفيفة + الهيدر (App Header & Navbar)
+   2. ترويسة التطبيق الخفيفة (App Header)
    ========================================================= */
 .navbar-custom {
   background-color: var(--primary-color);
@@ -78,7 +78,6 @@ body {
   font-weight: 600;
 }
 
-/* ترويسة الأصيل المبسط للموبايل */
 .svu-app-header {
   position: sticky;
   top: 0;
@@ -104,6 +103,10 @@ body {
   min-width: 0;
 }
 
+.svu-app-brand:hover {
+  color: var(--text-dark);
+}
+
 .svu-app-brand-badge {
   width: 34px;
   height: 34px;
@@ -117,6 +120,7 @@ body {
   font-size: 0.92rem;
   flex-shrink: 0;
   letter-spacing: -0.5px;
+  direction: ltr;
 }
 
 .svu-header-actions {
@@ -150,7 +154,7 @@ body {
 }
 
 /* =========================================================
-   3. شريط التنقل السفلي الثابت (Fixed Bottom Navigation)
+   3. شريط التنقل السفلي (موبايل كامل + دوك عائم أنيق للابتوب)
    ========================================================= */
 .svu-bottom-nav {
   position: fixed;
@@ -193,6 +197,14 @@ body {
   font-size: 1.28rem;
   line-height: 1;
   transition: transform 0.18s ease;
+}
+
+.svu-bottom-item:hover {
+  color: var(--primary-color);
+}
+
+body.dark-mode .svu-bottom-item:hover {
+  color: var(--accent-color);
 }
 
 .svu-bottom-item.active {
@@ -241,26 +253,26 @@ body.dark-mode .svu-bottom-item.active::before {
   animation: svuPulseDot 1.8s infinite;
 }
 
-/* مساحة سفلية تلقائية على الموبايل عند وجود الشريط السفلي */
-@media (max-width: 991.98px) {
-  body.has-bottom-nav {
-    padding-bottom: calc(
-      var(--bottom-nav-height) + 18px + env(safe-area-inset-bottom, 0px)
-    );
-  }
+/* مساحة سفلية تلقائية لتطبيق الطلاب على جميع الشاشات */
+body.has-bottom-nav {
+  padding-bottom: calc(
+    var(--bottom-nav-height) + 20px + env(safe-area-inset-bottom, 0px)
+  );
+}
 
+body.has-bottom-nav.has-floating-summary {
+  padding-bottom: calc(
+    var(--bottom-nav-height) + 102px + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+body.has-bottom-nav.has-floating-summary .svu-floating-summary {
+  bottom: calc(var(--bottom-nav-height) + 14px);
+}
+
+@media (max-width: 991.98px) {
   body.has-bottom-nav .floating-whatsapp {
     bottom: calc(var(--bottom-nav-height) + 16px) !important;
-  }
-
-  body.has-bottom-nav.has-floating-summary {
-    padding-bottom: calc(
-      var(--bottom-nav-height) + 100px + env(safe-area-inset-bottom, 0px)
-    );
-  }
-
-  body.has-bottom-nav.has-floating-summary .svu-floating-summary {
-    bottom: calc(var(--bottom-nav-height) + 10px);
   }
 
   body.has-bottom-nav.has-floating-summary .floating-whatsapp {
@@ -268,18 +280,11 @@ body.dark-mode .svu-bottom-item.active::before {
   }
 }
 
-/* إخفاء الشريط السفلي على الديسكتوب (حيث يوجد الهيدر/السايدبار) */
-@media (min-width: 992px) {
-  .svu-bottom-nav {
-    display: none !important;
-  }
-}
-
 /* =========================================================
    4. مكونات ستايل «الأصيل المبسط» (القوائم والبطاقات المضغوطة)
    ========================================================= */
 .svu-app-container {
-  max-width: 1120px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -313,7 +318,6 @@ body.dark-mode .svu-section-link {
   color: var(--accent-color);
 }
 
-/* بطاقة ترحيب مبسطة وخفيفة بدل البانر الطويل */
 .svu-compact-hero {
   background: var(--surface);
   border: 1px solid var(--border-color);
@@ -323,21 +327,10 @@ body.dark-mode .svu-section-link {
   margin-bottom: 18px;
 }
 
-.svu-compact-hero-accent {
-  background: linear-gradient(
-    135deg,
-    var(--primary-color) 0%,
-    var(--secondary-color) 100%
-  );
-  color: #ffffff;
-  border: none;
-}
-
-/* قائمة الخدمات الأفقية الأنيقة (مثل التصميم المختار) */
 .svu-service-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 
 .svu-service-row {
@@ -360,7 +353,7 @@ body.dark-mode .svu-section-link {
 
 .svu-service-row:hover {
   border-color: var(--secondary-color);
-  transform: translateX(-2px);
+  transform: translateY(-2px);
   color: var(--text-dark);
 }
 
@@ -527,16 +520,12 @@ body.dark-mode .svu-order-card.status-cancelled .svu-order-card-head {
 }
 
 /* =========================================================
-   5. الأقسام والبطاقات الكلاسيكية (متوافقة مع جميع الصفحات)
+   5. الأقسام والبطاقات الكلاسيكية
    ========================================================= */
 .hero-section {
-  background: linear-gradient(
-    135deg,
-    var(--primary-color) 0%,
-    var(--secondary-color) 100%
-  );
-  color: #ffffff;
-  padding: 64px 0;
+  background: transparent;
+  color: var(--text-dark);
+  padding: 18px 0 8px;
   position: relative;
 }
 
@@ -682,7 +671,7 @@ body.dark-mode .faq-accordion .accordion-button:not(.collapsed) {
 }
 
 /* =========================================================
-   6. زر الواتساب العائم + الفوتر + شارات الحالة + التنبيهات
+   6. زر الواتساب العائم + الفوتر المبسط + شارات الحالة + التنبيهات
    ========================================================= */
 .floating-whatsapp {
   position: fixed;
@@ -714,18 +703,30 @@ body.dark-mode .faq-accordion .accordion-button:not(.collapsed) {
   font-size: 1.35rem;
 }
 
+/* فوتر نظيف متناسق مع ستايل الأصيل المبسط في الوضعين النهاري والليلي */
 .footer-custom {
-  background-color: var(--primary-color);
-  color: #cbd5e1;
+  background-color: var(--surface);
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+}
+
+.footer-custom h5,
+.footer-custom h6,
+.footer-custom .text-white {
+  color: var(--text-dark) !important;
 }
 
 .footer-custom a {
-  color: #cbd5e1;
+  color: var(--text-muted);
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .footer-custom a:hover {
+  color: var(--secondary-color);
+}
+
+body.dark-mode .footer-custom a:hover {
   color: var(--accent-color);
 }
 
@@ -892,10 +893,10 @@ body.dark-mode .svu-live-badge {
 }
 
 .svu-greeting-pill-light {
-  background: var(--surface);
+  background: var(--surface-alt);
   border: 1px solid var(--border-color);
   color: var(--text-dark);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .svu-countdown-wrapper {
@@ -979,14 +980,6 @@ body.dark-mode .svu-live-badge {
   pointer-events: auto;
 }
 
-body.has-floating-summary {
-  padding-bottom: 100px;
-}
-
-body.has-floating-summary .floating-whatsapp {
-  bottom: 88px !important;
-}
-
 .svu-copy-id-btn {
   cursor: pointer;
   transition:
@@ -1067,7 +1060,193 @@ body.has-floating-summary .floating-whatsapp {
 }
 
 /* =========================================================
-   8. الوضع الليلي الشامل (Dark Mode Overrides)
+   8. توحيد ستايل «الأصيل المبسط» على الموبايل واللابتوب معاً
+      (تطبيق الطلاب + لوحة التحكم)
+   ========================================================= */
+
+/* --- أ) تطبيق الطلاب الموحّد على اللابتوب والشاشات الكبيرة --- */
+body.has-bottom-nav .navbar-custom {
+  display: none !important;
+}
+
+body.has-bottom-nav .svu-app-header {
+  display: flex !important;
+  padding-inline: max(16px, calc((100% - 1000px) / 2));
+}
+
+body.has-bottom-nav .hero-section {
+  background: transparent !important;
+  color: var(--text-dark) !important;
+  padding: 18px 0 6px !important;
+}
+
+body.has-bottom-nav .hero-mobile-only {
+  display: block !important;
+}
+
+body.has-bottom-nav .hero-desktop-only {
+  display: none !important;
+}
+
+/* إخفاء البانر الأزرق القديم في صفحات طلباتي والطلب والدخول */
+body.has-bottom-nav section.hero-section.d-lg-block {
+  display: none !important;
+}
+
+/* توحيد عناوين الأقسام بستايل الأصيل المبسط */
+body.has-bottom-nav .svu-section-head.d-lg-none {
+  display: flex !important;
+}
+
+body.has-bottom-nav #services > .container > .text-center.d-lg-block,
+body.has-bottom-nav #how-it-works > .container > .text-center.d-lg-block,
+body.has-bottom-nav #faq > .container > .text-center.d-lg-block {
+  display: none !important;
+}
+
+/* توحيد قائمة الخدمات الأفقية على كل الشاشات (عمود للموبايل + عمودان للابتوب) */
+body.has-bottom-nav #homeServicesGrid > .d-lg-none {
+  display: block !important;
+}
+
+body.has-bottom-nav #homeServicesGrid > .d-lg-block {
+  display: none !important;
+}
+
+@media (min-width: 768px) {
+  body.has-bottom-nav #homeServicesGrid .svu-service-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* إظهار شعار A+ المبسط داخل بطاقة الدخول على اللابتوب أيضاً */
+body.has-bottom-nav .auth-surface-card .d-lg-none {
+  display: block !important;
+}
+
+/* ضبط عرض محتوى تطبيق الطلاب على اللابتوب ليكون متوازناً وأنيقاً */
+@media (min-width: 992px) {
+  body.has-bottom-nav:not(:has(#adminDashboardApp)) .container {
+    max-width: 1000px;
+  }
+
+  /* شريط تنقل سفلي عائم أنيق في منتصف أسفل الشاشة على اللابتوب */
+  body.has-bottom-nav .svu-bottom-nav {
+    display: grid !important;
+    width: min(500px, calc(100% - 32px));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(15, 41, 66, 0.14);
+    height: 66px;
+    padding-bottom: 0;
+  }
+
+  body.dark-mode.has-bottom-nav .svu-bottom-nav {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  }
+
+  body.has-bottom-nav .svu-bottom-item {
+    font-size: 0.76rem;
+  }
+
+  body.has-bottom-nav.has-floating-summary .svu-floating-summary {
+    bottom: 92px;
+  }
+}
+
+/* --- ب) لوحة التحكم (admin.html) بستايل الأصيل المبسط على اللابتوب والموبايل --- */
+body #adminDashboardApp .admin-sidebar,
+body #adminDashboardApp #adminMobileSidebar {
+  background-color: var(--surface) !important;
+  color: var(--text-dark) !important;
+  border-left: 1px solid var(--border-color) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+body #adminDashboardApp .admin-sidebar .border-secondary,
+body #adminDashboardApp #adminMobileSidebar .border-secondary {
+  border-color: var(--border-color) !important;
+}
+
+body #adminDashboardApp .admin-sidebar .text-warning {
+  color: var(--secondary-color) !important;
+  opacity: 1 !important;
+  font-weight: 700;
+}
+
+body.dark-mode #adminDashboardApp .admin-sidebar .text-warning {
+  color: var(--accent-color) !important;
+}
+
+body #adminDashboardApp .admin-sidebar .admin-nav-btn,
+body #adminDashboardApp #adminMobileSidebar .admin-nav-btn {
+  color: var(--text-muted) !important;
+  border: 1px solid transparent;
+}
+
+body #adminDashboardApp .admin-sidebar .admin-nav-btn:hover,
+body #adminDashboardApp #adminMobileSidebar .admin-nav-btn:hover {
+  background-color: var(--surface-alt) !important;
+  color: var(--text-dark) !important;
+  border-color: var(--border-color);
+}
+
+body #adminDashboardApp .admin-sidebar .admin-nav-btn.active,
+body #adminDashboardApp #adminMobileSidebar .admin-nav-btn.active {
+  background-color: var(--primary-color) !important;
+  color: #ffffff !important;
+  border-color: var(--primary-color);
+  box-shadow: 0 4px 12px rgba(15, 41, 66, 0.16);
+}
+
+body.dark-mode #adminDashboardApp .admin-sidebar .admin-nav-btn.active,
+body.dark-mode #adminDashboardApp #adminMobileSidebar .admin-nav-btn.active {
+  background-color: var(--accent-color) !important;
+  color: #0f172a !important;
+  border-color: var(--accent-color);
+}
+
+body #adminDashboardApp .admin-sidebar .btn-outline-light,
+body #adminDashboardApp #adminMobileSidebar .btn-outline-light {
+  color: var(--text-dark) !important;
+  border-color: var(--border-color) !important;
+  background-color: var(--surface-alt) !important;
+}
+
+body #adminDashboardApp .admin-sidebar .btn-outline-light:hover,
+body #adminDashboardApp #adminMobileSidebar .btn-outline-light:hover {
+  background-color: var(--primary-color) !important;
+  color: #ffffff !important;
+  border-color: var(--primary-color) !important;
+}
+
+body:not(.dark-mode) #adminMobileSidebar .btn-close-white {
+  filter: none !important;
+}
+
+/* على اللابتوب: لوحة التحكم تستخدم القائمة الجانبية النظيفة والتوب بار بدون تكرار الشريط السفلي */
+@media (min-width: 992px) {
+  body.has-bottom-nav #adminDashboardApp .svu-app-header {
+    display: none !important;
+  }
+
+  body.has-bottom-nav #adminDashboardApp .svu-bottom-nav {
+    display: none !important;
+  }
+
+  body.has-bottom-nav:has(#adminDashboardApp) {
+    padding-bottom: 0 !important;
+  }
+}
+
+/* =========================================================
+   9. الوضع الليلي الشامل (Dark Mode Overrides)
    ========================================================= */
 body.dark-mode .bg-white,
 body.dark-mode .card,
@@ -1191,53 +1370,9 @@ body.dark-mode .svu-revenue-filter-box {
 }
 
 /* =========================================================
-   9. التجاوب الشامل (لابتوب + آيباد + هاتف)
+   10. التجاوب الإضافي للهواتف والتابلت
    ========================================================= */
-@media (min-width: 992px) {
-  #navAuthArea {
-    flex-wrap: nowrap !important;
-    flex-shrink: 0;
-  }
-
-  #navAuthArea .btn {
-    white-space: nowrap;
-    padding-left: 0.85rem !important;
-    padding-right: 0.85rem !important;
-    font-size: 0.88rem;
-  }
-
-  .navbar-custom .navbar-nav {
-    gap: 0.25rem !important;
-  }
-}
-
 @media (max-width: 991.98px) {
-  .navbar-custom .navbar-collapse {
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    margin-top: 10px;
-  }
-
-  #navAuthArea {
-    margin-top: 12px;
-    padding-bottom: 6px;
-    width: 100%;
-  }
-
-  #navAuthArea > .btn,
-  #navAuthArea > .dropdown {
-    flex: 1 1 auto;
-  }
-
-  #navAuthArea > .dropdown > .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .hero-section {
-    padding: 44px 0;
-  }
-
   main .sticky-top {
     position: static !important;
   }
@@ -1248,26 +1383,6 @@ body.dark-mode .svu-revenue-filter-box {
 }
 
 @media (max-width: 575.98px) {
-  .hero-section {
-    padding: 34px 0;
-  }
-
-  .hero-section .display-5 {
-    font-size: 1.55rem;
-    line-height: 1.4 !important;
-  }
-
-  .hero-section .lead {
-    font-size: 0.94rem;
-  }
-
-  .hero-section .btn-lg {
-    width: 100%;
-    font-size: 0.96rem;
-    padding-top: 0.7rem !important;
-    padding-bottom: 0.7rem !important;
-  }
-
   .offer-banner h3,
   .whatsapp-channel-card h3 {
     font-size: 1.2rem;
