@@ -4,6 +4,8 @@
    ========================================================= */
 
 let _svuCountdownInterval = null;
+let _profEmailOtpState = null;
+let _profEmailResendTimer = null;
 const SVU_ORDER_DRAFT_KEY = "svu_order_draft_v1";
 const SVU_CLIENT_APP_VERSION = "1.0"; // رقم الإصدار الحالي المدمج في هذه النسخة
 const SVU_DISMISSED_UPDATE_KEY = "svu_dismissed_update_ver_v1";
@@ -3205,11 +3207,83 @@ function downloadOrderReceiptImage(order) {
 }
 
 /* ---------------------------------------------------------
-   نافذة تعديل بيانات الطالب (Profile Modal)
+   نافذة تعديل بيانات الطالب + إضافة وتوثيق البريد الإلكتروني (Profile Modal)
    --------------------------------------------------------- */
 function openStudentProfileModal() {
   const student = SVU_AUTH.getCurrentStudent();
   if (!student) return;
+
+  const stopProfEmailResendTimer = function () {
+    if (_profEmailResendTimer) {
+      clearInterval(_profEmailResendTimer);
+      _profEmailResendTimer = null;
+    }
+  };
+
+  const syncProfileEmailUI = function () {
+    const activeStu = SVU_AUTH.getCurrentStudent() || student;
+    const emailInput = document.getElementById("profEmail");
+    const statusBadge = document.getElementById("profEmailStatusBadge");
+    const sendBtn = document.getElementById("profSendEmailOtpBtn");
+    const otpBox = document.getElementById("profEmailOtpBox");
+    const verifiedHint = document.getElementById("profEmailVerifiedNote");
+    if (!emailInput || !statusBadge || !sendBtn) return;
+
+    const currentVal = emailInput.value.trim().toLowerCase();
+    const savedEmail = String(activeStu.email || "")
+      .trim()
+      .toLowerCase();
+    const isAlreadySavedVerified = Boolean(
+      savedEmail && currentVal === savedEmail && activeStu.emailVerified,
+    );
+    const isNewlyVerified = Boolean(
+      _profEmailOtpState &&
+      _profEmailOtpState.verifiedEmail &&
+      _profEmailOtpState.verifiedEmail === currentVal,
+    );
+
+    if (isAlreadySavedVerified || isNewlyVerified) {
+      statusBadge.className =
+        "badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill";
+      statusBadge.innerHTML =
+        '<i class="bi bi-patch-check-fill me-1"></i> موثّق';
+      sendBtn.classList.add("d-none");
+      if (otpBox) otpBox.classList.add("d-none");
+      if (verifiedHint) {
+        verifiedHint.classList.toggle("d-none", !isNewlyVerified);
+      }
+      return;
+    }
+
+    if (verifiedHint) verifiedHint.classList.add("d-none");
+
+    if (!currentVal) {
+      statusBadge.className =
+        "badge bg-secondary bg-opacity-10 text-secondary border rounded-pill";
+      statusBadge.textContent = "غير مضاف";
+      sendBtn.classList.remove("d-none");
+      if (!_profEmailResendTimer) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="bi bi-send me-1"></i> إرسال الرمز';
+      }
+      if (otpBox) otpBox.classList.add("d-none");
+      return;
+    }
+
+    statusBadge.className =
+      "badge bg-warning bg-opacity-25 text-dark border border-warning rounded-pill";
+    statusBadge.textContent = "بحاجة لتوثيق";
+    sendBtn.classList.remove("d-none");
+    if (!_profEmailResendTimer) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '<i class="bi bi-send me-1"></i> إرسال الرمز';
+    }
+
+    if (_profEmailOtpState && _profEmailOtpState.email !== currentVal) {
+      _profEmailOtpState = null;
+      if (otpBox) otpBox.classList.add("d-none");
+    }
+  };
 
   let modalEl = document.getElementById("studentProfileModal");
   if (!modalEl) {
@@ -3241,6 +3315,25 @@ function openStudentProfileModal() {
       '<input type="tel" id="profPhone" class="form-control" dir="ltr" required />' +
       "</div>" +
       '<div class="mb-3">' +
+      '<div class="d-flex align-items-center justify-content-between mb-1">' +
+      '<label for="profEmail" class="form-label small fw-semibold mb-0">البريد الإلكتروني (لاستعادة كلمة المرور والإشعارات)</label>' +
+      '<span id="profEmailStatusBadge" class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill" style="font-size:0.7rem;">غير مضاف</span>' +
+      "</div>" +
+      '<div class="input-group">' +
+      '<input type="email" id="profEmail" class="form-control" dir="ltr" placeholder="example@gmail.com" autocomplete="email" />' +
+      '<button type="button" id="profSendEmailOtpBtn" class="btn btn-outline-primary btn-sm fw-semibold text-nowrap"><i class="bi bi-send me-1"></i> إرسال الرمز</button>' +
+      "</div>" +
+      '<div id="profEmailVerifiedNote" class="text-success small fw-semibold mt-1 d-none"><i class="bi bi-check-circle-fill me-1"></i> تم التحقق من بريدك الإلكتروني! اضغط «حفظ التعديلات» بالأسفل لتثبيته في حسابك.</div>' +
+      '<div id="profEmailOtpBox" class="mt-2 p-3 bg-light border rounded-3 d-none">' +
+      '<div class="small fw-semibold text-primary mb-2"><i class="bi bi-shield-lock-fill me-1"></i> أدخل رمز التفعيل المكوّن من 6 أرقام المرسل لبريدك:</div>' +
+      '<div class="input-group input-group-sm">' +
+      '<input type="text" id="profEmailOtpInput" class="form-control text-center fw-bold" dir="ltr" inputmode="numeric" maxlength="6" placeholder="------" style="letter-spacing:0.35rem;" />' +
+      '<button type="button" id="profVerifyEmailOtpBtn" class="btn btn-success fw-bold px-3">تأكيد الرمز</button>' +
+      "</div>" +
+      '<div class="form-text small mb-0 mt-1">الرمز صالح لمدة 5 دقائق (تفقّد مجلد Spam إن لم يصلك خلال ثوانٍ).</div>' +
+      "</div>" +
+      "</div>" +
+      '<div class="mb-3">' +
       '<label for="profProgram" class="form-label small fw-semibold">الفرع الدراسي <span class="text-danger">*</span></label>' +
       '<select id="profProgram" class="form-select" required></select>' +
       "</div>" +
@@ -3262,6 +3355,172 @@ function openStudentProfileModal() {
 
     document.body.appendChild(modalEl);
 
+    modalEl.addEventListener("hidden.bs.modal", function () {
+      stopProfEmailResendTimer();
+    });
+
+    const profEmailEl = document.getElementById("profEmail");
+    const profSendOtpBtn = document.getElementById("profSendEmailOtpBtn");
+    const profOtpBox = document.getElementById("profEmailOtpBox");
+    const profOtpInput = document.getElementById("profEmailOtpInput");
+    const profVerifyOtpBtn = document.getElementById("profVerifyEmailOtpBtn");
+
+    profEmailEl.addEventListener("input", function () {
+      const errBox = document.getElementById("profErrorBox");
+      if (errBox) errBox.classList.add("d-none");
+      syncProfileEmailUI();
+    });
+
+    profOtpInput.addEventListener("input", function () {
+      const clean = normalizeArabicDigits(profOtpInput.value).replace(
+        /[^\d]/g,
+        "",
+      );
+      profOtpInput.value = clean.slice(0, 6);
+    });
+
+    const verifyEnteredProfileOtp = function () {
+      const errBox = document.getElementById("profErrorBox");
+      if (errBox) errBox.classList.add("d-none");
+
+      if (!_profEmailOtpState) {
+        errBox.textContent = "يرجى الضغط على «إرسال الرمز» أولاً.";
+        errBox.classList.remove("d-none");
+        return false;
+      }
+
+      const entered = normalizeArabicDigits(profOtpInput.value).replace(
+        /[^\d]/g,
+        "",
+      );
+      if (entered.length !== 6) {
+        errBox.textContent = "يرجى إدخال رمز التفعيل المكوّن من 6 أرقام.";
+        errBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return false;
+      }
+
+      if (Date.now() > _profEmailOtpState.expiresAt) {
+        errBox.textContent =
+          "انتهت صلاحية الرمز (5 دقائق). اضغط «إرسال الرمز» لطلب رمز جديد.";
+        errBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return false;
+      }
+
+      if (entered !== _profEmailOtpState.code) {
+        _profEmailOtpState.attempts += 1;
+        if (_profEmailOtpState.attempts >= 5) {
+          _profEmailOtpState.expiresAt = 0;
+          errBox.textContent =
+            "تجاوزت عدد المحاولات الخاطئة. يرجى طلب رمز جديد.";
+        } else {
+          errBox.textContent =
+            "رمز التفعيل غير صحيح، تأكد من الرسالة وحاول مجدداً.";
+        }
+        errBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return false;
+      }
+
+      _profEmailOtpState.verifiedEmail = _profEmailOtpState.email;
+      stopProfEmailResendTimer();
+      syncProfileEmailUI();
+      svuVibrate(30);
+      playNotificationSound("success");
+      showToast(
+        "تم التحقق من البريد الإلكتروني بنجاح! اضغط «حفظ التعديلات» لتثبيته.",
+        "success",
+      );
+      return true;
+    };
+
+    profSendOtpBtn.addEventListener("click", async function () {
+      const activeStu = SVU_AUTH.getCurrentStudent();
+      if (!activeStu) return;
+
+      const errBox = document.getElementById("profErrorBox");
+      errBox.classList.add("d-none");
+
+      const cleanEmail = profEmailEl.value.trim().toLowerCase();
+      if (!cleanEmail) {
+        errBox.textContent = "يرجى كتابة بريدك الإلكتروني أولاً.";
+        errBox.classList.remove("d-none");
+        profEmailEl.focus();
+        playNotificationSound("error");
+        return;
+      }
+
+      if (typeof SVU_AUTH.validateEmailForProfile === "function") {
+        const check = SVU_AUTH.validateEmailForProfile(
+          activeStu.id,
+          cleanEmail,
+        );
+        if (!check.ok) {
+          errBox.textContent = check.error;
+          errBox.classList.remove("d-none");
+          playNotificationSound("error");
+          return;
+        }
+      }
+
+      profSendOtpBtn.disabled = true;
+      profSendOtpBtn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span> جاري الإرسال...';
+
+      try {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const nameForMail =
+          document.getElementById("profFullName").value.trim() ||
+          activeStu.fullName;
+
+        await sendVerificationEmailOtp(cleanEmail, code, nameForMail);
+
+        _profEmailOtpState = {
+          email: cleanEmail,
+          code: code,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+          attempts: 0,
+          verifiedEmail: "",
+        };
+
+        profOtpInput.value = "";
+        profOtpBox.classList.remove("d-none");
+        profOtpInput.focus();
+
+        stopProfEmailResendTimer();
+        let remaining = 60;
+        profSendOtpBtn.disabled = true;
+        profSendOtpBtn.textContent = "إعادة بعد " + remaining + "ث";
+        _profEmailResendTimer = setInterval(function () {
+          remaining -= 1;
+          if (remaining <= 0) {
+            stopProfEmailResendTimer();
+            profSendOtpBtn.disabled = false;
+            profSendOtpBtn.innerHTML =
+              '<i class="bi bi-arrow-clockwise me-1"></i> إعادة الإرسال';
+          } else {
+            profSendOtpBtn.textContent = "إعادة بعد " + remaining + "ث";
+          }
+        }, 1000);
+
+        svuVibrate(25);
+        playNotificationSound("success");
+        showToast("تم إرسال رمز التفعيل إلى بريدك الإلكتروني.", "info");
+      } catch (err) {
+        console.error("Profile email OTP failed:", err);
+        errBox.textContent =
+          "تعذر إرسال رمز التفعيل حالياً. تحقق من اتصال الإنترنت وحاول مجدداً.";
+        errBox.classList.remove("d-none");
+        profSendOtpBtn.disabled = false;
+        profSendOtpBtn.innerHTML =
+          '<i class="bi bi-send me-1"></i> إرسال الرمز';
+        playNotificationSound("error");
+      }
+    });
+
+    profVerifyOtpBtn.addEventListener("click", verifyEnteredProfileOtp);
+
     const form = document.getElementById("studentProfileForm");
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -3280,6 +3539,39 @@ function openStudentProfileModal() {
         return;
       }
 
+      const enteredEmail = profEmailEl.value.trim().toLowerCase();
+      const savedEmail = String(activeStudent.email || "")
+        .trim()
+        .toLowerCase();
+
+      let isEmailVerified = Boolean(
+        savedEmail &&
+        enteredEmail === savedEmail &&
+        activeStudent.emailVerified,
+      );
+
+      if (enteredEmail && !isEmailVerified) {
+        if (
+          _profEmailOtpState &&
+          _profEmailOtpState.verifiedEmail === enteredEmail
+        ) {
+          isEmailVerified = true;
+        } else if (
+          _profEmailOtpState &&
+          _profEmailOtpState.email === enteredEmail &&
+          profOtpInput.value.trim().length === 6
+        ) {
+          if (!verifyEnteredProfileOtp()) return;
+          isEmailVerified = true;
+        } else {
+          errBox.textContent =
+            "لإضافة أو تحديث البريد الإلكتروني، اضغط على «إرسال الرمز» بجانب البريد ثم أدخل رمز التفعيل لتوثيقه.";
+          errBox.classList.remove("d-none");
+          playNotificationSound("error");
+          return;
+        }
+      }
+
       const btn = document.getElementById("saveProfileSubmitBtn");
       const oldHtml = btn.innerHTML;
       btn.disabled = true;
@@ -3290,6 +3582,8 @@ function openStudentProfileModal() {
         const res = await SVU_AUTH.updateProfile(activeStudent.id, {
           fullName: document.getElementById("profFullName").value,
           phone: document.getElementById("profPhone").value,
+          email: enteredEmail,
+          emailVerified: isEmailVerified,
           program: document.getElementById("profProgram").value,
           currentPassword: document.getElementById("profCurrentPass").value,
           newPassword: newPass,
@@ -3301,6 +3595,9 @@ function openStudentProfileModal() {
           playNotificationSound("error");
           return;
         }
+
+        _profEmailOtpState = null;
+        stopProfEmailResendTimer();
 
         renderNavbarAuth();
         initDarkMode();
@@ -3315,9 +3612,27 @@ function openStudentProfileModal() {
         const profNameEl = document.getElementById("profileFullName");
         const profPhoneEl = document.getElementById("profilePhone");
         const profProgEl = document.getElementById("profileProgram");
+        const profEmailViewEl = document.getElementById("profileEmail");
+        const profEmailBadgeEl = document.getElementById(
+          "profileEmailVerifiedBadge",
+        );
         if (profNameEl) profNameEl.textContent = updated.fullName;
         if (profPhoneEl) profPhoneEl.textContent = updated.phone;
         if (profProgEl) profProgEl.textContent = pName;
+        if (profEmailViewEl) {
+          const hasMail = Boolean(
+            updated.email && String(updated.email).trim(),
+          );
+          profEmailViewEl.textContent = hasMail ? updated.email : "غير مضاف";
+          profEmailViewEl.dir = hasMail ? "ltr" : "rtl";
+          profEmailViewEl.classList.toggle("text-muted", !hasMail);
+          if (profEmailBadgeEl) {
+            profEmailBadgeEl.classList.toggle(
+              "d-none",
+              !(hasMail && updated.emailVerified),
+            );
+          }
+        }
 
         // تحديث عناصر صفحة «طلباتي» (student-dashboard.html) إن كانت مفتوحة
         const dashName = document.getElementById("dashStudentName");
@@ -3357,10 +3672,16 @@ function openStudentProfileModal() {
     });
   }
 
+  _profEmailOtpState = null;
+  stopProfEmailResendTimer();
+
   document.getElementById("profErrorBox").classList.add("d-none");
   document.getElementById("profStudentId").value = student.studentId || "";
   document.getElementById("profFullName").value = student.fullName || "";
   document.getElementById("profPhone").value = student.phone || "";
+  document.getElementById("profEmail").value = student.email || "";
+  document.getElementById("profEmailOtpInput").value = "";
+  document.getElementById("profEmailOtpBox").classList.add("d-none");
   document.getElementById("profCurrentPass").value = "";
   document.getElementById("profNewPass").value = "";
   document.getElementById("profConfirmPass").value = "";
@@ -3377,6 +3698,7 @@ function openStudentProfileModal() {
     progSelect.value = student.program;
   }
 
+  syncProfileEmailUI();
   bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 

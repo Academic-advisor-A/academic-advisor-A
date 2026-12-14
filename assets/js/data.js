@@ -1307,6 +1307,38 @@ const SVU_AUTH = {
     return _studentsCache;
   },
 
+  validateEmailForProfile(accountId, email) {
+    const cleanEmail = String(email || "")
+      .trim()
+      .toLowerCase();
+    if (!cleanEmail) {
+      return { ok: true, email: "" };
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return {
+        ok: false,
+        error: "يرجى إدخال عنوان بريد إلكتروني صحيح.",
+      };
+    }
+
+    const canonicalEmail = normalizeEmailForDuplicateCheck(cleanEmail);
+    const existsEmail = _studentsCache.some(function (s) {
+      if (s.id === accountId || !s.email) return false;
+      return normalizeEmailForDuplicateCheck(s.email) === canonicalEmail;
+    });
+
+    if (existsEmail) {
+      return {
+        ok: false,
+        error: "هذا البريد الإلكتروني مرتبط بحساب طالب آخر مسبقاً.",
+      };
+    }
+
+    return { ok: true, email: cleanEmail };
+  },
+
   validateBeforeRegister(data) {
     const fullName = String(data.fullName || "").trim();
     const cleanStudentId = String(data.studentId || "").trim();
@@ -1583,6 +1615,33 @@ const SVU_AUTH = {
       program: cleanProgram,
       updatedAt: new Date().toISOString(),
     };
+
+    // التحقق من إضافة أو تحديث البريد الإلكتروني وتوثيقه
+    if (typeof data.email !== "undefined") {
+      const emailCheck = this.validateEmailForProfile(accountId, data.email);
+      if (!emailCheck.ok) {
+        return { ok: false, error: emailCheck.error };
+      }
+
+      const prevEmail = String(current.email || "")
+        .trim()
+        .toLowerCase();
+      const nextEmail = emailCheck.email;
+
+      if (nextEmail && nextEmail !== prevEmail) {
+        if (!data.emailVerified) {
+          return {
+            ok: false,
+            error: "يرجى تأكيد البريد الإلكتروني برمز التحقق أولاً.",
+          };
+        }
+        updates.email = nextEmail;
+        updates.emailCanonical = normalizeEmailForDuplicateCheck(nextEmail);
+        updates.emailVerified = true;
+      } else if (nextEmail && nextEmail === prevEmail && data.emailVerified) {
+        updates.emailVerified = true;
+      }
+    }
 
     if (newPassword) {
       if (currentPassword !== current.password) {

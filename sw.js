@@ -2,12 +2,14 @@
    منصة المرشد الأكاديمي (SVU) - Service Worker ذكي (Network-First)
    ========================================================= */
 
-const CACHE_NAME = "svu-advisor-smart-v2";
+const CACHE_NAME = "svu-advisor-smart-v3";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./auth.html",
+  "./profile.html",
+  "./download.html",
   "./order-request.html",
   "./student-dashboard.html",
   "./admin.html",
@@ -39,7 +41,7 @@ self.addEventListener("install", function (event) {
   );
 });
 
-// 2. التفعيل: مسح أي كاش قديم (v1..v7) والسيطرة الفورية على كل الصفحات
+// 2. التفعيل: مسح أي كاش قديم والسيطرة الفورية على كل الصفحات
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches
@@ -69,8 +71,13 @@ self.addEventListener("fetch", function (event) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // عدم التدخل بملفات OneSignal إذا أُضيفت لاحقاً
-  if (url.pathname.includes("OneSignalSDK")) return;
+  // عدم التدخل بملفات OneSignal أو ملفات التطبيق القابلة للتحميل (.apk)
+  if (
+    url.pathname.includes("OneSignalSDK") ||
+    url.pathname.toLowerCase().endsWith(".apk")
+  ) {
+    return;
+  }
 
   event.respondWith(
     fetch(req.url, { cache: "no-cache" })
