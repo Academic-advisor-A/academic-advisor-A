@@ -232,6 +232,8 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
+        border: none;
+        cursor: pointer;
         transition:
           transform 0.16s ease,
           filter 0.16s ease;
@@ -284,6 +286,51 @@
         color: #86efac;
         font-weight: 700;
         margin-top: 10px;
+      }
+
+      /* نافذة اختيار رقم الدعم الفني (رقما الواتساب) */
+      .dl-wa-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 9999;
+      }
+
+      .dl-wa-dialog {
+        width: 100%;
+        max-width: 390px;
+        background: #0f2442;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 22px;
+        padding: 20px;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+        text-align: right;
+      }
+
+      .dl-wa-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        text-decoration: none;
+        color: #ffffff;
+        background: rgba(37, 211, 102, 0.14);
+        border: 1px solid rgba(37, 211, 102, 0.4);
+        transition: all 0.16s ease;
+      }
+
+      .dl-wa-option:hover {
+        color: #ffffff;
+        background: rgba(37, 211, 102, 0.25);
+        transform: translateY(-1px);
       }
     </style>
   </head>
@@ -390,16 +437,35 @@
       </div>
     </main>
 
+    <!-- نافذة اختيار رقم الدعم الفني (تظهر تلقائياً عند تفعيل رقمين من اللوحة) -->
+    <div id="dlWaPickerOverlay" class="dl-wa-overlay d-none">
+      <div class="dl-wa-dialog">
+        <div
+          class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-50"
+        >
+          <div class="fw-bold text-white">
+            <i class="bi bi-whatsapp text-success me-1"></i> اختر رقم التواصل
+          </div>
+          <button
+            type="button"
+            id="dlWaPickerCloseBtn"
+            class="btn-close btn-close-white btn-sm"
+            aria-label="إغلاق"
+          ></button>
+        </div>
+        <div id="dlWaPickerList" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <!-- ملف بيانات المنصة (يحمّل إعدادات Firebase والهوية تلقائياً) -->
+    <!-- ملف بيانات المنصة -->
     <script src="assets/js/data.js"></script>
 
     <script>
       (function () {
         const VISIT_SESSION_KEY = "svu_download_page_visited_v1";
-        const DL_SUPPORT_WHATSAPP = "963936933252";
         let lastDownloadClickAt = 0;
 
         function getApkUrl() {
@@ -411,6 +477,22 @@
             return String(SVU_CONFIG.apkDownloadUrl).trim();
           }
           return "Academic-Advisor-A+.apk";
+        }
+
+        function getSupportNumbersSafe() {
+          if (typeof getSupportWhatsAppNumbers === "function") {
+            const list = getSupportWhatsAppNumbers();
+            if (list.length > 0) return list;
+          }
+          return [{ number: "963936933252", label: "الدعم الفني" }];
+        }
+
+        function buildSupportMessage() {
+          const brandName =
+            typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.brandName
+              ? SVU_CONFIG.brandName
+              : "المرشد الأكاديمي A+";
+          return "مرحباً، أحتاج مساعدة في تحميل أو تثبيت تطبيق " + brandName;
         }
 
         function syncBrandingAndVersion() {
@@ -434,15 +516,17 @@
               : "v" + rawVer;
           }
 
+          const nums = getSupportNumbersSafe();
           const supportBtn = document.getElementById("dlSupportBtn");
           if (supportBtn) {
-            const msg =
-              "مرحباً، أحتاج مساعدة في تحميل أو تثبيت تطبيق " + brandName;
+            // الرقم الافتراضي للرابط المباشر (الرقم الثاني للدعم الفني إن وُجد)
+            const primaryNum =
+              nums.length > 1 ? nums[1].number : nums[0].number;
             supportBtn.href =
               "https://wa.me/" +
-              DL_SUPPORT_WHATSAPP +
+              primaryNum +
               "?text=" +
-              encodeURIComponent(msg);
+              encodeURIComponent(buildSupportMessage());
           }
 
           const channelBtn = document.getElementById("dlChannelBtn");
@@ -468,6 +552,13 @@
           a.remove();
         }
 
+        function escapeText(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        }
+
         document.addEventListener("DOMContentLoaded", async function () {
           syncBrandingAndVersion();
 
@@ -482,13 +573,59 @@
           const dlBtnText = document.getElementById("apkDownloadBtnText");
           const dlHint = document.getElementById("dlStartedHint");
 
+          const supportBtn = document.getElementById("dlSupportBtn");
+          const overlay = document.getElementById("dlWaPickerOverlay");
+          const pickerList = document.getElementById("dlWaPickerList");
+          const closeBtn = document.getElementById("dlWaPickerCloseBtn");
+
+          if (supportBtn && overlay && pickerList) {
+            supportBtn.addEventListener("click", function (e) {
+              const nums = getSupportNumbersSafe();
+              if (nums.length <= 1) return;
+
+              e.preventDefault();
+              const msg = encodeURIComponent(buildSupportMessage());
+              pickerList.innerHTML = nums
+                .map(function (item) {
+                  return (
+                    '<a class="dl-wa-option" target="_blank" href="https://wa.me/' +
+                    item.number +
+                    "?text=" +
+                    msg +
+                    '">' +
+                    '<div><div class="fw-bold small">' +
+                    escapeText(item.label) +
+                    '</div><div class="small opacity-75" dir="ltr">+' +
+                    escapeText(item.number) +
+                    "</div></div>" +
+                    '<i class="bi bi-whatsapp fs-4 text-success"></i></a>'
+                  );
+                })
+                .join("");
+
+              pickerList.querySelectorAll("a").forEach(function (a) {
+                a.addEventListener("click", function () {
+                  overlay.classList.add("d-none");
+                });
+              });
+
+              overlay.classList.remove("d-none");
+            });
+
+            closeBtn?.addEventListener("click", function () {
+              overlay.classList.add("d-none");
+            });
+            overlay.addEventListener("click", function (ev) {
+              if (ev.target === overlay) overlay.classList.add("d-none");
+            });
+          }
+
           let statsRef = null;
           if (typeof svuFirestore !== "undefined" && svuFirestore) {
             statsRef = svuFirestore
               .collection("payment_settings")
               .doc("app_stats");
 
-            // الاستماع اللحظي للعدّادات (تتحدث فوراً أمام الطالب)
             statsRef.onSnapshot(
               function (doc) {
                 const data = doc.exists ? doc.data() : {};
@@ -504,7 +641,6 @@
               },
             );
 
-            // تسجيل زيارة واحدة فقط لكل جلسة تصفح (لمنع التكرار عند التحديث)
             try {
               if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
                 sessionStorage.setItem(VISIT_SESSION_KEY, "1");
@@ -524,7 +660,6 @@
             if (downloadsEl) downloadsEl.textContent = "0";
           }
 
-          // عند الضغط على زر التحميل: زيادة عدّاد التحميلات + بدء تنزيل الـ APK
           if (dlBtn) {
             dlBtn.addEventListener("click", function () {
               const now = Date.now();

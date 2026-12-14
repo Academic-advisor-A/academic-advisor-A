@@ -2,7 +2,7 @@
    منصة المرشد الأكاديمي (SVU) - Service Worker ذكي (Network-First)
    ========================================================= */
 
-const CACHE_NAME = "svu-advisor-smart-v3";
+const CACHE_NAME = "svu-advisor-smart-v4";
 
 const PRECACHE_URLS = [
   "./",
@@ -21,7 +21,7 @@ const PRECACHE_URLS = [
   "./assets/js/admin.js",
 ];
 
-// 1. التثبيت: تخزين نسخة احتياطية آمنة بدون فشل إذا لم يُنشأ ملف بعد
+// 1. التثبيت: تخزين نسخة احتياطية آمنة
 self.addEventListener("install", function (event) {
   self.skipWaiting();
   event.waitUntil(
@@ -61,17 +61,14 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-// 3. استراتيجية Network-First مع تجاوز كاش GitHub Pages دائماً
+// 3. استراتيجية Network-First مع استثناء ملفات الـ APK وOneSignal
 self.addEventListener("fetch", function (event) {
   const req = event.request;
-
-  // السماح لطلبات POST/PUT والروابط الخارجية (Firebase / OneSignal / CDNs) بالمرور مباشرة
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // عدم التدخل بملفات OneSignal أو ملفات التطبيق القابلة للتحميل (.apk)
   if (
     url.pathname.includes("OneSignalSDK") ||
     url.pathname.toLowerCase().endsWith(".apk")

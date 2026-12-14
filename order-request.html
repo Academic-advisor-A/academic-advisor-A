@@ -119,6 +119,34 @@
         color: var(--text-muted);
       }
 
+      .pay-plan-card {
+        border: 2px solid var(--border-color);
+        border-radius: 14px;
+        padding: 12px 14px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        background-color: var(--surface-alt);
+      }
+
+      .pay-plan-card:has(input:checked) {
+        border-color: var(--accent-color);
+        background-color: rgba(245, 158, 11, 0.08);
+      }
+
+      .usd-converter-box {
+        background-color: var(--surface);
+        border: 1px dashed rgba(22, 163, 74, 0.45);
+        border-radius: 13px;
+        padding: 12px 14px;
+      }
+
+      .coupon-box-card {
+        background-color: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+
       @media (max-width: 575.98px) {
         .order-surface-card {
           border-radius: 15px;
@@ -128,7 +156,7 @@
   </head>
   <body class="has-bottom-nav">
     <!-- =========================================================
-       1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
+1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
        ========================================================= -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
@@ -165,7 +193,7 @@
     </header>
 
     <!-- =========================================================
-       2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
+2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
        ========================================================= -->
     <nav
       class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
@@ -224,7 +252,7 @@
     </nav>
 
     <!-- =========================================================
-       3. ترويسة الديسكتوب (مخفية على الموبايل لفتح النموذج مباشرة)
+3. ترويسة الديسكتوب (مخفية على الموبايل لفتح النموذج مباشرة)
        ========================================================= -->
     <section class="hero-section py-4 d-none d-lg-block">
       <div class="container text-center">
@@ -242,7 +270,7 @@
     </section>
 
     <!-- =========================================================
-       4. المحتوى الرئيسي
+4. المحتوى الرئيسي
        ========================================================= -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
@@ -298,18 +326,20 @@
               id="orderRequestForm"
               class="order-surface-card p-3 p-md-4 p-lg-5"
             >
-              <!-- شريط بيانات الحساب المسجّل حالياً -->
+              <!-- شريط بيانات الحساب المسجّل حالياً مع الأفاتار -->
               <div
                 id="loggedStudentBanner"
                 class="order-student-banner d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"
               >
-                <div class="small">
-                  <i class="bi bi-person-check-fill text-primary me-1"></i>
-                  تقديم الطلب بحساب:
-                  <strong id="bannerStudentName">---</strong> (<span
-                    id="bannerStudentId"
-                    >---</span
-                  >)
+                <div class="d-flex align-items-center gap-2 small">
+                  <span id="bannerStudentAvatar"></span>
+                  <div>
+                    تقديم الطلب بحساب:
+                    <strong id="bannerStudentName">---</strong> (<span
+                      id="bannerStudentId"
+                      >---</span
+                    >)
+                  </div>
                 </div>
                 <span class="badge bg-primary rounded-pill">حساب موثّق</span>
               </div>
@@ -453,11 +483,109 @@
                 </div>
               </div>
 
-              <!-- القسم الثالث: طريقة الدفع وإرفاق الإشعار -->
+              <!-- القسم الثالث: طريقة الدفع + كود الحسم + العربون (للطالب المصرّح له) -->
               <h5 class="order-section-title">
                 <i class="bi bi-3-circle-fill"></i>
-                <span>طريقة الدفع وإشعار التحويل</span>
+                <span>الدفع وإشعار التحويل</span>
               </h5>
+
+              <!-- خانة كود الحسم (تظهر وتختفي حسب إعدادات لوحة التحكم) -->
+              <div
+                id="couponSectionWrapper"
+                class="coupon-box-card mb-3 d-none"
+              >
+                <label
+                  for="couponCodeInput"
+                  class="form-label small fw-bold mb-1"
+                >
+                  <i class="bi bi-ticket-perforated-fill text-warning me-1"></i>
+                  هل لديك كود حسم (كوبون)؟
+                </label>
+                <div class="input-group input-group-sm">
+                  <input
+                    type="text"
+                    id="couponCodeInput"
+                    class="form-control text-uppercase fw-bold"
+                    dir="ltr"
+                    placeholder="أدخل كود الحسم (مثال: SVU10)"
+                  />
+                  <button
+                    type="button"
+                    id="applyCouponBtn"
+                    class="btn btn-primary fw-bold px-3"
+                  >
+                    تطبيق الكود
+                  </button>
+                  <button
+                    type="button"
+                    id="removeCouponBtn"
+                    class="btn btn-outline-danger fw-semibold d-none"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+                <div id="couponFeedbackMsg" class="small mt-1 d-none"></div>
+              </div>
+
+              <!-- خيار نظام الدفع على دفعتين (يظهر حصرياً للطالب الذي فعّلته له الإدارة) -->
+              <div id="depositPlanSection" class="mb-3 d-none">
+                <div class="small fw-bold text-primary mb-2">
+                  <i class="bi bi-pie-chart-fill text-warning me-1"></i>
+                  اختر نظام الدفع المخصّص لحسابك:
+                </div>
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <label class="pay-plan-card d-block h-100 mb-0">
+                      <div class="form-check mb-0">
+                        <input
+                          class="form-check-input"
+                          type="radio"
+                          name="orderPaymentPlan"
+                          id="payPlanFull"
+                          value="full"
+                          checked
+                        />
+                        <span class="form-check-label fw-bold small d-block">
+                          دفع كامل (100%)
+                        </span>
+                        <span class="text-muted" style="font-size: 0.76rem">
+                          سداد كامل التكلفة دفعة واحدة واستلام فوري للحل عند
+                          الجهوزية.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="pay-plan-card d-block h-100 mb-0">
+                      <div class="form-check mb-0">
+                        <input
+                          class="form-check-input"
+                          type="radio"
+                          name="orderPaymentPlan"
+                          id="payPlanDeposit"
+                          value="deposit"
+                        />
+                        <span class="form-check-label fw-bold small d-block">
+                          دفع على دفعتين (عربون
+                          <span id="depositPercentLabel">50</span>%)
+                        </span>
+                        <span class="text-muted" style="font-size: 0.76rem">
+                          تدفع العربون الآن
+                          <strong id="depositNowPreview" class="text-success"
+                            >0</strong
+                          >
+                          والمتبقي عند جهوزية الحل
+                          <strong id="depositLaterPreview" class="text-danger"
+                            >0</strong
+                          >.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
               <div class="row g-3 mb-4">
                 <div class="col-md-6">
                   <label
@@ -487,7 +615,7 @@
                   />
                 </div>
 
-                <!-- بطاقة باركود ورمز شام كاش (تظهر عند اختيار شام كاش) -->
+                <!-- بطاقة باركود ورمز شام كاش + محوّل الدولار الفوري -->
                 <div class="col-12 d-none" id="chamCashPaymentCard">
                   <div class="order-cham-card p-3 p-md-4">
                     <div class="row align-items-center g-3">
@@ -527,6 +655,25 @@
                             </button>
                           </div>
                         </div>
+
+                        <!-- المبلغ المطلوب تحويله الآن بالسوري والدولار -->
+                        <div
+                          id="chamAmountDueNowBox"
+                          class="bg-white border rounded-3 p-2 px-3 small mb-2 d-none"
+                        >
+                          <span class="text-muted" id="chamAmountDueLabel"
+                            >المطلوب تحويله الآن:</span
+                          >
+                          <div class="fw-bold text-primary mt-1">
+                            <span id="chamAmountDueSyp">0 ل.س</span>
+                            <span
+                              id="chamAmountDueUsd"
+                              class="badge bg-success ms-1"
+                              dir="ltr"
+                            ></span>
+                          </div>
+                        </div>
+
                         <p
                           id="chamNoteDisplay"
                           class="small text-muted mb-0"
@@ -548,6 +695,63 @@
                           امسح الباركود للدفع مباشرة
                         </div>
                       </div>
+                    </div>
+
+                    <!-- محوّل العملات السريع لشام كاش (ليرة سورية ⇄ دولار أمريكي) -->
+                    <div
+                      id="chamUsdConverterBox"
+                      class="usd-converter-box mt-3 d-none"
+                    >
+                      <div
+                        class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2"
+                      >
+                        <div class="fw-bold small text-success">
+                          <i class="bi bi-currency-exchange me-1"></i> حاسبة
+                          التحويل بالدولار عبر شام كاش
+                        </div>
+                        <span
+                          id="chamExRateDisplay"
+                          class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25"
+                          dir="ltr"
+                        ></span>
+                      </div>
+                      <div class="row g-2 align-items-center">
+                        <div class="col-sm-6">
+                          <div class="input-group input-group-sm">
+                            <span class="input-group-text fw-bold">ل.س</span>
+                            <input
+                              type="number"
+                              id="convSypInput"
+                              class="form-control fw-bold"
+                              dir="ltr"
+                              min="0"
+                              step="5000"
+                              placeholder="المبلغ بالليرة السورية"
+                            />
+                          </div>
+                        </div>
+                        <div class="col-sm-6">
+                          <div class="input-group input-group-sm">
+                            <span class="input-group-text fw-bold text-success"
+                              >$ USD</span
+                            >
+                            <input
+                              type="number"
+                              id="convUsdInput"
+                              class="form-control fw-bold text-success"
+                              dir="ltr"
+                              min="0"
+                              step="0.5"
+                              placeholder="المقابل بالدولار"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        id="chamExRateNote"
+                        class="text-muted mt-1"
+                        style="font-size: 0.74rem"
+                      ></div>
                     </div>
                   </div>
                 </div>
@@ -664,7 +868,7 @@
 
               <div class="p-3 p-md-4">
                 <div
-                  class="d-flex justify-content-between align-items-center mb-3 small"
+                  class="d-flex justify-content-between align-items-center mb-2 small"
                 >
                   <span class="text-muted">السعر الأساسي للخدمة:</span>
                   <span id="calcBasePrice" class="fw-bold">0 ل.س</span>
@@ -672,18 +876,18 @@
 
                 <div
                   id="calcUrgentRow"
-                  class="d-flex justify-content-between align-items-center mb-3 small text-danger d-none"
+                  class="d-flex justify-content-between align-items-center mb-2 small text-danger d-none"
                 >
                   <span
                     ><i class="bi bi-lightning-charge-fill"></i> رسوم تسليم
-                    مستعجل (≤ 3 أيام):</span
+                    مستعجل:</span
                   >
                   <span id="calcUrgentFee" class="fw-bold">+ 0 ل.س</span>
                 </div>
 
                 <div
                   id="calcDiscountRow"
-                  class="d-flex justify-content-between align-items-center mb-3 small text-success d-none"
+                  class="d-flex justify-content-between align-items-center mb-2 small text-success d-none"
                 >
                   <span id="calcOfferLabel"
                     ><i class="bi bi-stars"></i> عرض خاص:</span
@@ -691,10 +895,20 @@
                   <span id="calcDiscountAmount" class="fw-bold">- 0 ل.س</span>
                 </div>
 
+                <div
+                  id="calcCouponRow"
+                  class="d-flex justify-content-between align-items-center mb-2 small text-info d-none"
+                >
+                  <span id="calcCouponLabel"
+                    ><i class="bi bi-ticket-perforated-fill"></i> كود حسم:</span
+                  >
+                  <span id="calcCouponAmount" class="fw-bold">- 0 ل.س</span>
+                </div>
+
                 <hr />
 
                 <div
-                  class="d-flex justify-content-between align-items-center mb-3"
+                  class="d-flex justify-content-between align-items-center mb-1"
                 >
                   <span class="fw-bold small"
                     >التكلفة الإجمالية التقديرية:</span
@@ -702,6 +916,51 @@
                   <span id="calcFinalPrice" class="fw-bold fs-4 text-primary"
                     >0 ل.س</span
                   >
+                </div>
+
+                <!-- المعادل بالدولار الأمريكي -->
+                <div
+                  id="calcUsdWrap"
+                  class="d-flex justify-content-between align-items-center mb-3 small d-none"
+                >
+                  <span class="text-muted">المعادل بالدولار (شام كاش):</span>
+                  <span
+                    id="calcUsdPrice"
+                    class="badge bg-success fs-6 px-2 py-1"
+                    dir="ltr"
+                    >$0</span
+                  >
+                </div>
+
+                <!-- ملخص الدفع بالعربون في الحاسبة (يظهر فقط عند اختيار العربون) -->
+                <div
+                  id="calcDepositBox"
+                  class="p-2 px-3 rounded-3 border border-warning bg-warning bg-opacity-10 small mb-3 d-none"
+                >
+                  <div
+                    class="d-flex justify-content-between fw-bold text-success mb-1"
+                  >
+                    <span>المطلوب الآن (العربون):</span>
+                    <span id="calcDepositNowSyp">0 ل.س</span>
+                  </div>
+                  <div
+                    id="calcDepositNowUsd"
+                    class="text-end text-success mb-2"
+                    style="font-size: 0.76rem"
+                    dir="ltr"
+                  ></div>
+                  <div
+                    class="d-flex justify-content-between fw-semibold text-danger"
+                  >
+                    <span>المتبقي عند الجهوزية:</span>
+                    <span id="calcDepositLaterSyp">0 ل.س</span>
+                  </div>
+                  <div
+                    id="calcDepositLaterUsd"
+                    class="text-end text-danger"
+                    style="font-size: 0.76rem"
+                    dir="ltr"
+                  ></div>
                 </div>
 
                 <div
@@ -722,7 +981,7 @@
     </main>
 
     <!-- =========================================================
-       5. نافذة تأكيد الطلب وزر الواتساب التلقائي
+5. نافذة تأكيد الطلب وزر الواتساب التلقائي
        ========================================================= -->
     <div
       class="modal fade"
@@ -745,7 +1004,7 @@
               class="display-6 fw-bold text-primary bg-light rounded-3 py-3 px-4 mb-3 border"
               id="modalOrderId"
             >
-              SVU-103
+              #1
             </div>
             <p class="small text-muted mb-4">
               لتسريع مراجعة إشعار الدفع والبدء فوراً، اضغط على زر التأكيد عبر
@@ -783,7 +1042,7 @@
     </div>
 
     <!-- =========================================================
-       6. الفوتر (للشاشات الكبيرة فقط)
+6. الفوتر (للشاشات الكبيرة فقط)
        ========================================================= -->
     <footer class="footer-custom pt-5 pb-4 mt-5 d-none d-lg-block">
       <div class="container">
@@ -855,7 +1114,7 @@
     </a>
 
     <!-- =========================================================
-       7. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+7. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
        ========================================================= -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
