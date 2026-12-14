@@ -636,17 +636,100 @@ function renderInitialSkeletonsIfNeeded() {
     dashOrders.innerHTML = cards;
   }
 }
+function syncHomeScreenAccountAvatars(student) {
+  if (!student || typeof getStudentAvatarHtml !== "function") {
+    document.querySelectorAll(".svu-home-avatar-slot").forEach(function (el) {
+      el.remove();
+    });
+    return;
+  }
 
-function renderHomeTimeGreeting() {
+  const fullName = String(student.fullName || "").trim();
+  const firstName = fullName.split(" ")[0] || fullName;
+  const hasStudentName = function (txt) {
+    const t = String(txt || "");
+    return (
+      (fullName && t.includes(fullName)) ||
+      (firstName.length >= 2 && t.includes(firstName))
+    );
+  };
+
+  const attachOrUpdateSlot = function (el, size) {
+    if (!el || el.id === "dashStudentName") return;
+    let slot = el.querySelector(":scope > .svu-home-avatar-slot");
+    if (!slot) {
+      slot = document.createElement("span");
+      slot.className =
+        "svu-home-avatar-slot d-inline-flex align-items-center flex-shrink-0";
+      el.prepend(slot);
+    }
+    slot.innerHTML = getStudentAvatarHtml(student, size);
+    const isPill =
+      el.tagName === "SPAN" ||
+      el.id === "mobileHomeGreetingPill" ||
+      el.classList.contains("svu-greeting-pill");
+    el.style.display = isPill ? "inline-flex" : "flex";
+    el.style.alignItems = "center";
+    el.style.gap = size >= 24 ? "8px" : "6px";
+  };
+
+  // 1. بجانب اسم الحساب في الشريط العلوي (مرحباً، [الاسم])
+  const headerBrand = document.querySelector(".svu-app-header .svu-app-brand");
+  if (headerBrand) {
+    headerBrand.querySelectorAll("div, span, small").forEach(function (el) {
+      if (
+        el.classList.contains("svu-app-brand-badge") ||
+        el.classList.contains("svu-home-avatar-slot") ||
+        el.closest(".svu-home-avatar-slot")
+      ) {
+        return;
+      }
+      const hasChildDiv = Array.from(el.children).some(function (ch) {
+        return (
+          !ch.classList.contains("svu-home-avatar-slot") && ch.tagName === "DIV"
+        );
+      });
+      if (!hasChildDiv && hasStudentName(el.textContent)) {
+        attachOrUpdateSlot(el, 22);
+      }
+    });
+  }
+
+  // 2. بجانب الترحيب واسم الحساب في البطاقة الرئيسية
+  document
+    .querySelectorAll(
+      "#mobileHomeGreetingPill, #homeTimeGreetingBadge .svu-greeting-pill, [id*='Greeting'], [id*='greeting'], .svu-greeting-pill",
+    )
+    .forEach(function (el) {
+      if (
+        el.id === "homeTimeGreetingBadge" ||
+        el.closest("#adminDashboardApp") ||
+        !hasStudentName(el.textContent)
+      ) {
+        return;
+      }
+      attachOrUpdateSlot(el, 26);
+    });
+}
+
+function renderHomeTimeGreeting(isRetry) {
   const student = SVU_AUTH.getCurrentStudent();
-  const firstName = student
-    ? student.fullName.split(" ")[0] || student.fullName
-    : "";
-  const greeting = getTimeGreeting(firstName);
+  const displayName = student ? student.fullName : "";
+  const greeting = getTimeGreeting(displayName);
+  const avatarHtml =
+    student && typeof getStudentAvatarHtml === "function"
+      ? '<span class="svu-home-avatar-slot d-inline-flex align-items-center flex-shrink-0">' +
+        getStudentAvatarHtml(student, 26) +
+        "</span>"
+      : "";
 
   const mobilePill = document.getElementById("mobileHomeGreetingPill");
   if (mobilePill) {
+    mobilePill.style.display = "inline-flex";
+    mobilePill.style.alignItems = "center";
+    mobilePill.style.gap = "8px";
     mobilePill.innerHTML =
+      avatarHtml +
       '<i class="bi ' +
       greeting.icon +
       ' text-warning"></i><span>' +
@@ -655,20 +738,31 @@ function renderHomeTimeGreeting() {
   }
 
   const heroHeader = document.querySelector(".hero-section .col-lg-7");
-  if (!heroHeader) return;
-  let greetEl = document.getElementById("homeTimeGreetingBadge");
-  if (!greetEl) {
-    greetEl = document.createElement("div");
-    greetEl.id = "homeTimeGreetingBadge";
-    greetEl.className = "mb-3";
-    heroHeader.prepend(greetEl);
+  if (heroHeader) {
+    let greetEl = document.getElementById("homeTimeGreetingBadge");
+    if (!greetEl) {
+      greetEl = document.createElement("div");
+      greetEl.id = "homeTimeGreetingBadge";
+      greetEl.className = "mb-3";
+      heroHeader.prepend(greetEl);
+    }
+    greetEl.innerHTML =
+      '<span class="svu-greeting-pill d-inline-flex align-items-center gap-2">' +
+      avatarHtml +
+      '<i class="bi ' +
+      greeting.icon +
+      ' text-warning"></i><span>' +
+      escapeHtml(greeting.fullText) +
+      "</span></span>";
   }
-  greetEl.innerHTML =
-    '<span class="svu-greeting-pill"><i class="bi ' +
-    greeting.icon +
-    ' text-warning"></i><span>' +
-    escapeHtml(greeting.fullText) +
-    "</span></span>";
+
+  syncHomeScreenAccountAvatars(student);
+
+  if (!isRetry && student) {
+    setTimeout(function () {
+      syncHomeScreenAccountAvatars(SVU_AUTH.getCurrentStudent());
+    }, 350);
+  }
 }
 
 function renderDynamicSiteBranding() {

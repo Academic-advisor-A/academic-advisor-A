@@ -2,7 +2,7 @@
    منصة المرشد الأكاديمي (SVU) - Service Worker ذكي (Network-First)
    ========================================================= */
 
-const CACHE_NAME = "svu-advisor-smart-v7";
+const CACHE_NAME = "svu-advisor-smart-v8";
 
 const PRECACHE_URLS = [
   "./",
