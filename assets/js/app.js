@@ -410,15 +410,66 @@ function renderStudentNotificationsList() {
 /* ---------------------------------------------------------
    تحديث الأفاتار والامتيازات في صفحة profile.html
    --------------------------------------------------------- */
-function syncProfilePageAvatarAndExtras() {
+/* ---------------------------------------------------------
+   تحديث الأفاتار والامتيازات في صفحة profile.html
+   --------------------------------------------------------- */
+function findProfilePageAvatarBox() {
+  const direct =
+    document.getElementById("profileAvatarCircle") ||
+    document.getElementById("profileAvatar") ||
+    document.getElementById("profileAvatarBox") ||
+    document.querySelector(
+      ".profile-avatar, .profile-avatar-box, .svu-profile-avatar",
+    );
+  if (direct) return direct;
+
+  const nameEl = document.getElementById("profileFullName");
+  if (!nameEl) return null;
+
+  let cur = nameEl;
+  for (let depth = 0; depth < 3 && cur && cur.parentElement; depth++) {
+    const parent = cur.parentElement;
+    const siblings = Array.from(parent.children).filter(function (ch) {
+      return ch !== cur && !ch.contains(nameEl);
+    });
+    for (let i = 0; i < siblings.length; i++) {
+      const sib = siblings[i];
+      if (
+        sib.dataset.svuAvatarHost === "1" ||
+        sib.querySelector("i[class*='bi-person'], img")
+      ) {
+        return sib;
+      }
+    }
+    cur = parent;
+  }
+  return null;
+}
+
+function syncProfilePageAvatarAndExtras(isRetry) {
   const student = SVU_AUTH.getCurrentStudent();
   if (!student) return;
 
-  const avatarEl = document.getElementById("profileAvatarCircle");
+  const avatarEl = findProfilePageAvatarBox();
   if (avatarEl && typeof getStudentAvatarHtml === "function") {
-    avatarEl.innerHTML = getStudentAvatarHtml(student, 74);
+    avatarEl.dataset.svuAvatarHost = "1";
+    const rectW = Math.round(avatarEl.getBoundingClientRect().width || 0);
+    const size = rectW >= 44 && rectW <= 96 ? rectW : 64;
+    avatarEl.innerHTML = getStudentAvatarHtml(student, size);
     avatarEl.style.background = "transparent";
     avatarEl.style.border = "none";
+    avatarEl.style.padding = "0";
+    avatarEl.style.boxShadow = "none";
+    avatarEl.style.cursor = "pointer";
+    avatarEl.title = "اضغط لتغيير الصورة الشخصية أو الأفاتار";
+    if (!avatarEl.dataset.svuClickBound) {
+      avatarEl.dataset.svuClickBound = "1";
+      avatarEl.addEventListener("click", openStudentProfileModal);
+    }
+  } else if (!isRetry && document.getElementById("profileFullName")) {
+    setTimeout(function () {
+      syncProfilePageAvatarAndExtras(true);
+    }, 350);
   }
 
   const profileNameEl = document.getElementById("profileFullName");
@@ -427,8 +478,7 @@ function syncProfilePageAvatarAndExtras() {
     if (!badgeWrap) {
       badgeWrap = document.createElement("div");
       badgeWrap.id = "profileStudentPrivilegesBadges";
-      badgeWrap.className =
-        "d-flex flex-wrap justify-content-center gap-1 mt-2";
+      badgeWrap.className = "d-flex flex-wrap gap-1 mt-2";
       profileNameEl.parentElement.appendChild(badgeWrap);
     }
     const badges = [];
@@ -453,7 +503,6 @@ function syncProfilePageAvatarAndExtras() {
     badgeWrap.innerHTML = badges.join("");
   }
 }
-
 /* ---------------------------------------------------------
    شريط تنبيه توفر تحديث جديد للتطبيق
    --------------------------------------------------------- */
