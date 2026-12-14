@@ -78,8 +78,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     initShareButton();
   });
 
-  window.addEventListener("svu:student-notifications-updated", function () {
+  window.addEventListener("svu:student-notifications-updated", function (e) {
     updateStudentBellBadges();
+    handleIncomingStudentBroadcastNotifications(e.detail);
     const modalEl = document.getElementById("svuStudentNotifsModal");
     if (modalEl && modalEl.classList.contains("show")) {
       renderStudentNotificationsList();
@@ -176,7 +177,6 @@ function openSupportWhatsAppPickerModal(numbersList, msgText) {
 function initStudentNotificationsBell() {
   const student = SVU_AUTH.getCurrentStudent();
 
-  // إزالة الجرس إن لم يكن مسجل دخول
   if (!student) {
     document.querySelectorAll(".svu-stu-bell-btn").forEach(function (b) {
       b.remove();
@@ -184,7 +184,6 @@ function initStudentNotificationsBell() {
     return;
   }
 
-  // 1. حقن الجرس في ترويسة الموبايل
   const mobileActions = document.querySelector(
     ".svu-app-header .svu-header-actions",
   );
@@ -200,7 +199,6 @@ function initStudentNotificationsBell() {
     mobileActions.prepend(btn);
   }
 
-  // 2. حقن الجرس في الهيدر للديسكتوب
   const navArea = document.getElementById("navAuthArea");
   if (navArea && !navArea.querySelector(".svu-stu-bell-btn")) {
     const dBtn = document.createElement("button");
@@ -228,6 +226,37 @@ function updateStudentBellBadges() {
   document.querySelectorAll(".svu-stu-bell-badge").forEach(function (b) {
     b.textContent = count > 9 ? "9+" : String(count);
     b.classList.toggle("d-none", count === 0);
+  });
+}
+
+function handleIncomingStudentBroadcastNotifications(detail) {
+  if (!detail || !Array.isArray(detail.added) || detail.added.length === 0) {
+    return;
+  }
+  const student = SVU_AUTH.getCurrentStudent();
+  if (!student) return;
+
+  detail.added.forEach(function (n) {
+    if (!n) return;
+    const isForMe =
+      n.targetType === "all" ||
+      (n.targetType === "program" && n.targetValue === student.program) ||
+      (n.targetType === "student" &&
+        (n.targetValue === student.id ||
+          String(n.targetValue || "").toLowerCase() ===
+            String(student.studentId || "").toLowerCase()));
+
+    if (!isForMe) return;
+
+    svuVibrate([35, 25, 45]);
+    playNotificationSound("status");
+    showToast(n.message || "", "info", n.title || "إشعار جديد من المنصة");
+    SVU_PUSH.sendSystemNotification(
+      n.title || SVU_CONFIG.brandName,
+      n.message || "",
+      n.url ? "./" + n.url : "./index.html",
+      false,
+    );
   });
 }
 
@@ -379,7 +408,7 @@ function renderStudentNotificationsList() {
 }
 
 /* ---------------------------------------------------------
-   تحديث الأفاتار والامتيازات في صفحة profile.html إن كانت مفتوحة
+   تحديث الأفاتار والامتيازات في صفحة profile.html
    --------------------------------------------------------- */
 function syncProfilePageAvatarAndExtras() {
   const student = SVU_AUTH.getCurrentStudent();
@@ -479,9 +508,11 @@ function checkAndRenderAppUpdateBanner() {
     banner.style.cssText =
       "background:linear-gradient(135deg,#0f2942 0%,#163a5f 100%);color:#ffffff;border-bottom:2px solid #f59e0b;padding:10px 14px;position:relative;z-index:1020;";
     const mainEl = document.querySelector("main");
-    if (mainEl && mainEl.parentElement)
+    if (mainEl && mainEl.parentElement) {
       mainEl.parentElement.insertBefore(banner, mainEl);
-    else document.body.prepend(banner);
+    } else {
+      document.body.prepend(banner);
+    }
   }
 
   banner.innerHTML =
@@ -519,15 +550,25 @@ function renderInitialSkeletonsIfNeeded() {
       '<div class="col-12 d-lg-none"><div class="svu-service-list">';
     for (let m = 0; m < 4; m++) {
       mobileRows +=
-        '<div class="svu-service-row"><div class="svu-skeleton" style="width:42px;height:42px;border-radius:12px;flex-shrink:0;"></div>' +
-        '<div class="flex-grow-1"><div class="svu-skeleton svu-skeleton-line" style="width:65%;height:15px;"></div><div class="svu-skeleton svu-skeleton-line mb-0" style="width:88%;height:11px;"></div></div></div>';
+        '<div class="svu-service-row">' +
+        '<div class="svu-skeleton" style="width:42px;height:42px;border-radius:12px;flex-shrink:0;"></div>' +
+        '<div class="flex-grow-1">' +
+        '<div class="svu-skeleton svu-skeleton-line" style="width:65%;height:15px;"></div>' +
+        '<div class="svu-skeleton svu-skeleton-line mb-0" style="width:88%;height:11px;"></div>' +
+        "</div></div>";
     }
     mobileRows += "</div></div>";
+
     let desktopCards = "";
     for (let i = 0; i < 4; i++) {
       desktopCards +=
-        '<div class="col-md-6 col-lg-3 d-none d-lg-block"><div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">' +
-        '<div class="svu-skeleton svu-skeleton-circle"></div><div class="svu-skeleton svu-skeleton-title"></div><div class="svu-skeleton svu-skeleton-line" style="width:45%;"></div><div class="svu-skeleton mt-auto" style="height:38px;border-radius:10px;"></div></div></div>';
+        '<div class="col-md-6 col-lg-3 d-none d-lg-block">' +
+        '<div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">' +
+        '<div class="svu-skeleton svu-skeleton-circle"></div>' +
+        '<div class="svu-skeleton svu-skeleton-title"></div>' +
+        '<div class="svu-skeleton svu-skeleton-line" style="width:45%;"></div>' +
+        '<div class="svu-skeleton mt-auto" style="height:38px;border-radius:10px;"></div>' +
+        "</div></div>";
     }
     homeGrid.innerHTML = mobileRows + desktopCards;
   }
@@ -537,7 +578,11 @@ function renderInitialSkeletonsIfNeeded() {
     let cards = "";
     for (let k = 0; k < 2; k++) {
       cards +=
-        '<div class="col-12"><div class="svu-order-card p-3 p-md-4"><div class="svu-skeleton" style="width:190px;height:22px;margin-bottom:12px;"></div><div class="svu-skeleton svu-skeleton-line" style="width:100%;"></div><div class="svu-skeleton" style="width:100%;height:62px;border-radius:12px;"></div></div></div>';
+        '<div class="col-12"><div class="svu-order-card p-3 p-md-4">' +
+        '<div class="svu-skeleton" style="width:190px;height:22px;margin-bottom:12px;"></div>' +
+        '<div class="svu-skeleton svu-skeleton-line" style="width:100%;"></div>' +
+        '<div class="svu-skeleton" style="width:100%;height:62px;border-radius:12px;"></div>' +
+        "</div></div>";
     }
     dashOrders.innerHTML = cards;
   }
@@ -622,11 +667,13 @@ function renderHomeServicesAndOffer() {
       const titleEl =
         document.getElementById("homeServicesTitle") ||
         servicesSection.querySelector("h2");
-      if (titleEl && SVU_CONFIG.servicesSectionTitle)
+      if (titleEl && SVU_CONFIG.servicesSectionTitle) {
         titleEl.textContent = SVU_CONFIG.servicesSectionTitle;
+      }
       const mobSpan = document.querySelector("#homeServicesTitleMobile span");
-      if (mobSpan && SVU_CONFIG.servicesSectionTitle)
+      if (mobSpan && SVU_CONFIG.servicesSectionTitle) {
         mobSpan.textContent = SVU_CONFIG.servicesSectionTitle;
+      }
       const subtitleEl =
         document.getElementById("homeServicesSubtitle") ||
         (titleEl?.parentElement
@@ -841,8 +888,9 @@ function handleGlobalStudentOrderNotifications(detail) {
 
 function initGlobalHapticFeedback() {
   document.addEventListener("click", function (e) {
-    if (e.target.closest('.svu-haptic-btn, a[href*="order-request.html"]'))
+    if (e.target.closest('.svu-haptic-btn, a[href*="order-request.html"]')) {
       svuVibrate(25);
+    }
   });
 }
 
@@ -925,21 +973,54 @@ function renderNavbarAuth() {
 }
 
 /* ---------------------------------------------------------
-   إرسال رسائل OTP عبر Google Apps Script
+   إرسال رسائل OTP عبر Google Apps Script (مع تشخيص دقيق ومهلة آمنة)
    --------------------------------------------------------- */
 async function sendPlatformOtpRequest(payload) {
-  const response = await fetch(SVU_OTP_SCRIPT_URL, {
-    method: "POST",
-    redirect: "follow",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) throw new Error("فشل الاتصال بخدمة البريد الإلكتروني.");
-  const result = await response.json();
-  if (!result || result.status !== "success") {
-    throw new Error((result && result.message) || "تعذر إرسال رمز التحقق.");
+  const controller =
+    typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutId = controller
+    ? setTimeout(function () {
+        controller.abort();
+      }, 20000)
+    : null;
+
+  try {
+    const response = await fetch(SVU_OTP_SCRIPT_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined,
+    });
+
+    if (timeoutId) clearTimeout(timeoutId);
+
+    const rawText = await response.text();
+    let result = null;
+    try {
+      result = JSON.parse(rawText);
+    } catch (parseErr) {
+      console.error("OTP Script non-JSON response:", rawText.slice(0, 300));
+      throw new Error(
+        "خدمة إرسال البريد لم تُرجع استجابة صالحة. تأكد من صلاحية نشر Google Apps Script (Anyone).",
+      );
+    }
+
+    if (!response.ok || !result || result.status !== "success") {
+      throw new Error(
+        (result && result.message) || "تعذر إرسال رمز التحقق من خادم البريد.",
+      );
+    }
+    return true;
+  } catch (err) {
+    if (timeoutId) clearTimeout(timeoutId);
+    if (err && err.name === "AbortError") {
+      throw new Error(
+        "انتهت مهلة الاتصال بخادم البريد. تحقق من الإنترنت وحاول مجدداً.",
+      );
+    }
+    throw err;
   }
-  return true;
 }
 
 async function sendVerificationEmailOtp(email, code, fullName) {
@@ -1208,9 +1289,10 @@ function initAuthPage() {
   });
   openForgotBtn?.addEventListener("click", function () {
     resetForgotToStep1();
-    if (forgotIdentifierInput)
+    if (forgotIdentifierInput) {
       forgotIdentifierInput.value =
         document.getElementById("loginIdentifier")?.value.trim() || "";
+    }
     forgotModal?.show();
   });
   document
@@ -1271,17 +1353,22 @@ function initAuthPage() {
         attempts: 0,
         student: stu,
       };
-      if (forgotMaskedEmailText)
+      if (forgotMaskedEmailText) {
         forgotMaskedEmailText.textContent = maskEmailAddress(stu.email);
+      }
       forgotStep1Form.classList.add("d-none");
       forgotStep2Form.classList.remove("d-none");
       startForgotCooldown(60);
       playNotificationSound("success");
-      showToast("تم إرسال رمز استعادة كلمة المرور إلى بريدك.", "info");
+      showToast(
+        "تم إرسال رمز استعادة كلمة المرور إلى بريدك (تفقّد الوارد أو Spam).",
+        "info",
+      );
       forgotOtpInput?.focus();
-    } catch {
+    } catch (err) {
       if (forgotErrorBox) {
-        forgotErrorBox.textContent = "تعذر إرسال رمز الاستعادة حالياً.";
+        forgotErrorBox.textContent =
+          (err && err.message) || "تعذر إرسال رمز الاستعادة حالياً.";
         forgotErrorBox.classList.remove("d-none");
       }
       playNotificationSound("error");
@@ -1387,7 +1474,8 @@ function initAuthPage() {
         forgotSuccessBox.classList.remove("d-none");
       }
       startForgotCooldown(60);
-    } catch {
+    } catch (err) {
+      showToast((err && err.message) || "تعذر إعادة الإرسال.", "danger");
       forgotResendBtn.disabled = false;
     }
   });
@@ -1499,11 +1587,14 @@ function initAuthPage() {
       otpSuccessBox?.classList.add("d-none");
       startOtpCooldown(60);
       playNotificationSound("success");
-      showToast("تم إرسال رمز التفعيل إلى بريدك الإلكتروني.", "info");
+      showToast(
+        "تم إرسال رمز التفعيل إلى بريدك الإلكتروني (تفقّد الوارد أو Spam).",
+        "info",
+      );
       otpModal?.show();
-    } catch {
+    } catch (err) {
       registerErrorBox.textContent =
-        "تعذر إرسال رمز التفعيل إلى بريدك الإلكتروني.";
+        (err && err.message) || "تعذر إرسال رمز التفعيل إلى بريدك الإلكتروني.";
       registerErrorBox.classList.remove("d-none");
       playNotificationSound("error");
     } finally {
@@ -1594,7 +1685,8 @@ function initAuthPage() {
         otpSuccessBox.classList.remove("d-none");
       }
       startOtpCooldown(60);
-    } catch {
+    } catch (err) {
+      showToast((err && err.message) || "تعذر إعادة الإرسال.", "danger");
       otpResendBtn.disabled = false;
     }
   });
@@ -1617,8 +1709,9 @@ function initOrderRequestPage() {
     const loginLink = document.getElementById("guardLoginLink");
     const registerLink = document.getElementById("guardRegisterLink");
     if (loginLink) loginLink.href = "auth.html?redirect=" + currentPath;
-    if (registerLink)
+    if (registerLink) {
       registerLink.href = "auth.html?tab=register&redirect=" + currentPath;
+    }
     return;
   }
 
@@ -1712,8 +1805,9 @@ function initOrderRequestPage() {
       depositSection.classList.toggle("d-none", !canDeposit);
       if (!canDeposit && payPlanFullRadio) payPlanFullRadio.checked = true;
       const pctEl = document.getElementById("depositPercentLabel");
-      if (pctEl)
+      if (pctEl) {
         pctEl.textContent = String(Number(activeStu.depositPercent || 50));
+      }
     }
   };
 
@@ -1727,10 +1821,11 @@ function initOrderRequestPage() {
     if (dueBox && dueSypEl && dueUsdEl) {
       if (dueNowSyp > 0) {
         dueBox.classList.remove("d-none");
-        if (dueLbl)
+        if (dueLbl) {
           dueLbl.textContent = isDeposit
             ? "مبلغ العربون المطلوب تحويله الآن:"
             : "المبلغ المطلوب تحويله الآن:";
+        }
         dueSypEl.textContent = formatPrice(dueNowSyp);
         const usd = SVU_CONFIG.exchangeRateEnabled
           ? convertSypToUsd(dueNowSyp)
@@ -1751,12 +1846,13 @@ function initOrderRequestPage() {
       if (showConv) {
         const rateEl = document.getElementById("chamExRateDisplay");
         const noteEl = document.getElementById("chamExRateNote");
-        if (rateEl)
+        if (rateEl) {
           rateEl.textContent =
             "1$ = " +
             Number(SVU_CONFIG.usdToSypRate).toLocaleString("en-US") +
             " " +
             SVU_CONFIG.currency;
+        }
         if (noteEl) noteEl.textContent = SVU_CONFIG.exchangeRateNote || "";
         if (
           convSypInput &&
@@ -1774,13 +1870,15 @@ function initOrderRequestPage() {
 
   convSypInput?.addEventListener("input", function () {
     const syp = Number(convSypInput.value || 0);
-    if (convUsdInput)
+    if (convUsdInput) {
       convUsdInput.value = syp > 0 ? String(convertSypToUsd(syp)) : "";
+    }
   });
   convUsdInput?.addEventListener("input", function () {
     const usd = Number(convUsdInput.value || 0);
-    if (convSypInput)
+    if (convSypInput) {
       convSypInput.value = usd > 0 ? String(convertUsdToSyp(usd)) : "";
+    }
   });
 
   const updateCalculator = function () {
@@ -1841,31 +1939,35 @@ function initOrderRequestPage() {
             ? '<i class="bi bi-stars"></i> حسم وعرض خاص:'
             : '<i class="bi bi-stars"></i> عرض خاص:';
       }
-      if (calcDiscountAmount)
+      if (calcDiscountAmount) {
         calcDiscountAmount.textContent = "- " + formatPrice(nonCouponDiscount);
+      }
     } else {
       calcDiscountRow?.classList.add("d-none");
     }
 
     if (result.couponDiscount > 0 && result.couponCode) {
       calcCouponRow?.classList.remove("d-none");
-      if (calcCouponLabel)
+      if (calcCouponLabel) {
         calcCouponLabel.innerHTML =
           '<i class="bi bi-ticket-perforated-fill"></i> ' +
           escapeHtml(result.couponLabel);
-      if (calcCouponAmount)
+      }
+      if (calcCouponAmount) {
         calcCouponAmount.textContent =
           "- " + formatPrice(result.couponDiscount);
+      }
     } else {
       calcCouponRow?.classList.add("d-none");
     }
 
     if (result.discount > 0 && result.basePrice > 0) {
       calcOfferBadge?.classList.remove("d-none");
-      if (calcOfferBadge)
+      if (calcOfferBadge) {
         calcOfferBadge.innerHTML =
           '<i class="bi bi-patch-check-fill me-1"></i> ' +
           escapeHtml(result.offerNote);
+      }
     } else {
       calcOfferBadge?.classList.add("d-none");
     }
@@ -1946,12 +2048,13 @@ function initOrderRequestPage() {
         meta.push("المادة: " + courseCodeInput.value.trim());
       if (isDeposit) meta.push("عربون " + planInfo.percent + "%");
       if (result.couponCode) meta.push("كود: " + result.couponCode);
-      if (deadlineInput.value)
+      if (deadlineInput.value) {
         meta.push(
           "التسليم خلال " +
             Math.max(0, getDaysRemaining(deadlineInput.value)) +
             " يوم",
         );
+      }
       document.getElementById("floatOrderMeta").textContent =
         meta.join(" • ") || "حدّد موعد التسليم";
       floatingBar.classList.add("visible");
@@ -2091,8 +2194,9 @@ function initOrderRequestPage() {
       prevSrv &&
       SVU_SERVICES[prevSrv] &&
       SVU_SERVICES[prevSrv].active !== false
-    )
+    ) {
       serviceSelect.value = prevSrv;
+    }
   };
   populateOrderDropdowns();
 
@@ -2112,8 +2216,9 @@ function initOrderRequestPage() {
     document.getElementById("studentName").value = stu.fullName;
     document.getElementById("studentId").value = stu.studentId;
     document.getElementById("studentPhone").value = stu.phone;
-    if (stu.program && SVU_PROGRAMS[stu.program])
+    if (stu.program && SVU_PROGRAMS[stu.program]) {
       programSelect.value = stu.program;
+    }
   };
   fillStudentInfo();
 
@@ -2177,22 +2282,29 @@ function initOrderRequestPage() {
       draft.studentAccountId === currentStudent.id &&
       (draft.service || draft.courseCode || draft.details || draft.paymentRef)
     ) {
-      if (draft.program && SVU_PROGRAMS[draft.program])
+      if (draft.program && SVU_PROGRAMS[draft.program]) {
         programSelect.value = draft.program;
+      }
       if (
         !preselectedService &&
         draft.service &&
         SVU_SERVICES[draft.service]?.active !== false
-      )
+      ) {
         serviceSelect.value = draft.service;
+      }
       if (draft.courseCode && courseCodeInput)
         courseCodeInput.value = draft.courseCode;
-      if (draft.deadline && draft.deadline >= deadlineInput.getAttribute("min"))
+      if (
+        draft.deadline &&
+        draft.deadline >= deadlineInput.getAttribute("min")
+      ) {
         deadlineInput.value = draft.deadline;
+      }
       if (draft.details && orderDetailsInput)
         orderDetailsInput.value = draft.details;
-      if (draft.paymentMethod && SVU_PAYMENT_METHODS[draft.paymentMethod])
+      if (draft.paymentMethod && SVU_PAYMENT_METHODS[draft.paymentMethod]) {
         paymentMethodSelect.value = draft.paymentMethod;
+      }
       if (draft.paymentRef && paymentRefInput)
         paymentRefInput.value = draft.paymentRef;
     }
@@ -2484,8 +2596,9 @@ function initStudentDashboardPage() {
         "</span></span>";
     }
     const metaEl = document.getElementById("dashStudentMeta");
-    if (metaEl)
+    if (metaEl) {
       metaEl.textContent = "الرقم الجامعي: " + stu.studentId + " • " + progName;
+    }
   };
   updateStudentHeader(currentStudent);
 
@@ -2638,8 +2751,9 @@ function initStudentDashboardPage() {
           '.rating-box[data-orderid="' + orderId + '"]',
         );
         const stars = Number(box?.dataset.selected || 0);
-        if (stars < 1 || stars > 5)
+        if (stars < 1 || stars > 5) {
           return showToast("اختر عدد النجوم أولاً (من 1 إلى 5).", "warning");
+        }
         const comment = box.querySelector(".rating-comment-input").value.trim();
         SVU_DB.updateOrder(
           orderId,
@@ -2741,12 +2855,12 @@ function openSecondPaymentModal(orderId) {
     modalEl.className = "modal fade";
     modalEl.tabIndex = -1;
     modalEl.innerHTML =
-      '<div class="modal-dialog modal-dialog-centered">' +
-      '<div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +
+      '<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">' +
+      '<form id="svuSecondPaymentForm" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +
       '<div class="modal-header bg-warning text-dark border-0 py-3">' +
       '<h6 class="modal-title fw-bold mb-0"><i class="bi bi-unlock-fill me-1"></i> سداد المتبقي وفتح تحميل الحل <span id="secPayModalOrderId" class="badge bg-dark ms-1"></span></h6>' +
       '<button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>' +
-      '<form id="svuSecondPaymentForm"><div class="modal-body p-4">' +
+      '<div class="modal-body p-4">' +
       '<div id="secPaySummaryBox" class="p-3 bg-light border rounded-3 small mb-3"></div>' +
       '<div id="secPayChamInfoBox" class="p-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded-3 small mb-3"></div>' +
       '<div class="mb-3"><label for="secPayMethodSelect" class="form-label small fw-semibold">طريقة الدفع</label><select id="secPayMethodSelect" class="form-select form-select-sm"></select></div>' +
@@ -2755,7 +2869,7 @@ function openSecondPaymentModal(orderId) {
       '<img id="secPayImgPreview" src="" class="img-thumbnail rounded-3 mt-2 d-none" style="max-height:140px;" />' +
       "</div>" +
       '<div class="modal-footer border-top py-3"><button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn btn-success fw-bold px-4 btn-sm"><i class="bi bi-send-check me-1"></i> إرسال إشعار المتبقي</button></div>' +
-      "</form></div></div>";
+      "</form></div>";
     document.body.appendChild(modalEl);
 
     const mSel = document.getElementById("secPayMethodSelect");
@@ -2849,7 +2963,7 @@ function openSecondPaymentModal(orderId) {
 function getDeadlineEndTimestamp(deadlineStr) {
   if (!deadlineStr) return 0;
   const parts = String(deadlineStr).split("-");
-  if (parts.length === 3)
+  if (parts.length === 3) {
     return new Date(
       Number(parts[0]),
       Number(parts[1]) - 1,
@@ -2858,6 +2972,7 @@ function getDeadlineEndTimestamp(deadlineStr) {
       59,
       59,
     ).getTime();
+  }
   return new Date(deadlineStr).getTime();
 }
 
@@ -2987,13 +3102,14 @@ function buildStudentOrderCard(order) {
     formatArabicDate(order.deadline) +
     "</span>";
   if (!isReady && !isCancelled) {
-    if (daysLeft < 0)
+    if (daysLeft < 0) {
       deadlineBadge += ' <span class="badge bg-danger">تجاوز الموعد</span>';
-    else if (daysLeft <= 3)
+    } else if (daysLeft <= 3) {
       deadlineBadge +=
         ' <span class="badge bg-danger bg-opacity-75">عاجل (' +
         daysLeft +
         " يوم)</span>";
+    }
   }
 
   let liveCountdownHtml = "";
@@ -3160,13 +3276,14 @@ function buildStudentOrderCard(order) {
   if (isReady && !fin.isDownloadLocked) {
     if (order.rating) {
       let stars = "";
-      for (let i = 1; i <= 5; i++)
+      for (let i = 1; i <= 5; i++) {
         stars +=
           '<i class="bi ' +
           (i <= order.rating
             ? "bi-star-fill text-warning"
             : "bi-star text-muted") +
           ' me-1"></i>';
+      }
       ratingBoxHtml =
         '<div class="mt-2 pt-3 border-top d-flex flex-wrap justify-content-between gap-2 small"><div><span class="fw-bold me-2">تقييمك:</span>' +
         stars +
@@ -3181,13 +3298,14 @@ function buildStudentOrderCard(order) {
         "</div>";
     } else {
       let btns = "";
-      for (let i = 1; i <= 5; i++)
+      for (let i = 1; i <= 5; i++) {
         btns +=
           '<button type="button" class="btn btn-sm p-1 border-0 bg-transparent btn-star-pick" data-orderid="' +
           escapeHtml(order.id) +
           '" data-star="' +
           i +
           '" style="font-size:1.25rem;"><i class="bi bi-star text-warning"></i></button>';
+      }
       ratingBoxHtml =
         '<div class="mt-2 pt-3 border-top rating-box" data-orderid="' +
         escapeHtml(order.id) +
@@ -3422,7 +3540,7 @@ function downloadOrderReceiptImage(order) {
 }
 
 /* ---------------------------------------------------------
-   7. نافذة تعديل بيانات الطالب + الصورة الشخصية والأفاتار + توثيق البريد
+   7. نافذة تعديل بيانات الطالب (تم إصلاح التمرير وزر الحفظ + تشخيص كود البريد)
    --------------------------------------------------------- */
 function openStudentProfileModal() {
   const student = SVU_AUTH.getCurrentStudent();
@@ -3433,6 +3551,20 @@ function openStudentProfileModal() {
       clearInterval(_profEmailResendTimer);
       _profEmailResendTimer = null;
     }
+  };
+
+  const setEmailStatusMsg = function (text, isError) {
+    const el = document.getElementById("profEmailInlineMsg");
+    if (!el) return;
+    if (!text) {
+      el.classList.add("d-none");
+      el.textContent = "";
+      return;
+    }
+    el.className =
+      "small fw-semibold mt-1 " + (isError ? "text-danger" : "text-success");
+    el.textContent = text;
+    el.classList.remove("d-none");
   };
 
   const renderAvatarPreview = function () {
@@ -3493,6 +3625,10 @@ function openStudentProfileModal() {
         "badge bg-secondary bg-opacity-10 text-secondary border rounded-pill";
       statusBadge.textContent = "غير مضاف";
       sendBtn.classList.remove("d-none");
+      if (!_profEmailResendTimer) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="bi bi-send me-1"></i> إرسال الرمز';
+      }
       otpBox?.classList.add("d-none");
       return;
     }
@@ -3500,6 +3636,10 @@ function openStudentProfileModal() {
       "badge bg-warning bg-opacity-25 text-dark border border-warning rounded-pill";
     statusBadge.textContent = "بحاجة لتوثيق";
     sendBtn.classList.remove("d-none");
+    if (!_profEmailResendTimer) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '<i class="bi bi-send me-1"></i> إرسال الرمز';
+    }
     if (_profEmailOtpState && _profEmailOtpState.email !== currentVal) {
       _profEmailOtpState = null;
       otpBox?.classList.add("d-none");
@@ -3524,11 +3664,15 @@ function openStudentProfileModal() {
     modalEl.id = "studentProfileModal";
     modalEl.className = "modal fade";
     modalEl.tabIndex = -1;
+    // وسم <form> يحمل class="modal-content" مباشرة لضمان التمرير السلس وبقاء زر الحفظ ظاهراً بالأسفل
     modalEl.innerHTML =
       '<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">' +
-      '<div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +
-      '<div class="modal-header border-bottom py-3"><h5 class="modal-title fw-bold"><i class="bi bi-person-gear text-warning me-1"></i> تعديل بياناتي والصورة الشخصية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>' +
-      '<form id="studentProfileForm"><div class="modal-body p-4">' +
+      '<form id="studentProfileForm" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +
+      '<div class="modal-header border-bottom py-3">' +
+      '<h5 class="modal-title fw-bold"><i class="bi bi-person-gear text-warning me-1"></i> تعديل بياناتي والصورة الشخصية</h5>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+      "</div>" +
+      '<div class="modal-body p-4" id="profModalScrollBody">' +
       '<div id="profErrorBox" class="alert alert-danger py-2 px-3 small d-none"></div>' +
       '<div class="p-3 bg-light border rounded-4 mb-3">' +
       '<div class="d-flex align-items-center gap-3 mb-2">' +
@@ -3548,17 +3692,21 @@ function openStudentProfileModal() {
       '<div class="mb-3"><label for="profPhone" class="form-label small fw-semibold">رقم الواتساب *</label><input type="tel" id="profPhone" class="form-control" dir="ltr" required /></div>' +
       '<div class="mb-3"><div class="d-flex align-items-center justify-content-between mb-1"><label for="profEmail" class="form-label small fw-semibold mb-0">البريد الإلكتروني</label><span id="profEmailStatusBadge" class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill" style="font-size:0.7rem;">غير مضاف</span></div>' +
       '<div class="input-group"><input type="email" id="profEmail" class="form-control" dir="ltr" placeholder="example@gmail.com" /><button type="button" id="profSendEmailOtpBtn" class="btn btn-outline-primary btn-sm fw-semibold text-nowrap"><i class="bi bi-send me-1"></i> إرسال الرمز</button></div>' +
-      '<div id="profEmailVerifiedNote" class="text-success small fw-semibold mt-1 d-none"><i class="bi bi-check-circle-fill me-1"></i> تم التحقق! اضغط «حفظ التعديلات» لتثبيته.</div>' +
+      '<div id="profEmailInlineMsg" class="small mt-1 d-none"></div>' +
+      '<div id="profEmailVerifiedNote" class="text-success small fw-semibold mt-1 d-none"><i class="bi bi-check-circle-fill me-1"></i> تم التحقق! اضغط «حفظ التعديلات» بالأسفل لتثبيته.</div>' +
       '<div id="profEmailOtpBox" class="mt-2 p-3 bg-light border rounded-3 d-none">' +
-      '<div class="small fw-semibold text-primary mb-2">أدخل رمز التفعيل المكوّن من 6 أرقام:</div>' +
+      '<div class="small fw-semibold text-primary mb-2"><i class="bi bi-shield-lock-fill me-1"></i> أدخل رمز التفعيل المكوّن من 6 أرقام (تفقّد الوارد وSpam):</div>' +
       '<div class="input-group input-group-sm"><input type="text" id="profEmailOtpInput" class="form-control text-center fw-bold" dir="ltr" inputmode="numeric" maxlength="6" placeholder="------" style="letter-spacing:0.35rem;" /><button type="button" id="profVerifyEmailOtpBtn" class="btn btn-success fw-bold px-3">تأكيد الرمز</button></div></div></div>' +
       '<div class="mb-3"><label for="profProgram" class="form-label small fw-semibold">الفرع الدراسي *</label><select id="profProgram" class="form-select" required></select></div>' +
       '<hr class="my-3" /><div class="small fw-bold text-primary mb-2"><i class="bi bi-key me-1"></i> تغيير كلمة المرور (اختياري)</div>' +
       '<div class="mb-2"><input type="password" id="profCurrentPass" class="form-control form-control-sm" placeholder="كلمة المرور الحالية" /></div>' +
       '<div class="row g-2"><div class="col-6"><input type="password" id="profNewPass" class="form-control form-control-sm" placeholder="الجديدة (6 أحرف+)" minlength="6" /></div><div class="col-6"><input type="password" id="profConfirmPass" class="form-control form-control-sm" placeholder="تأكيد الجديدة" minlength="6" /></div></div>' +
+      '<div class="form-text small mt-1">اترك حقول كلمة المرور فارغة إذا لم ترغب بتغييرها.</div>' +
       "</div>" +
-      '<div class="modal-footer border-top py-3"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">إلغاء</button><button type="submit" id="saveProfileSubmitBtn" class="btn btn-accent fw-bold px-4">حفظ التعديلات</button></div>' +
-      "</form></div></div>";
+      '<div class="modal-footer border-top py-3">' +
+      '<button type="button" class="btn btn-light border" data-bs-dismiss="modal">إلغاء</button>' +
+      '<button type="submit" id="saveProfileSubmitBtn" class="btn btn-accent fw-bold px-4"><i class="bi bi-check2-circle me-1"></i> حفظ التعديلات</button>' +
+      "</div></form></div>";
 
     document.body.appendChild(modalEl);
     modalEl.addEventListener("hidden.bs.modal", stopProfTimer);
@@ -3589,7 +3737,7 @@ function openStudentProfileModal() {
             _profAvatarDraft = { type: "photo", value: dataUrl };
             renderAvatarPreview();
             showToast(
-              "تم تجهيز الصورة الشخصية — اضغط «حفظ التعديلات» لتثبيتها.",
+              "تم تجهيز الصورة — اضغط «حفظ التعديلات» بالأسفل لتثبيتها.",
               "info",
             );
           })
@@ -3605,6 +3753,7 @@ function openStudentProfileModal() {
 
     profEmailEl.addEventListener("input", function () {
       document.getElementById("profErrorBox")?.classList.add("d-none");
+      setEmailStatusMsg("", false);
       syncProfileEmailUI();
     });
     profOtpInput.addEventListener("input", function () {
@@ -3616,9 +3765,9 @@ function openStudentProfileModal() {
     const verifyProfOtp = function () {
       const errBox = document.getElementById("profErrorBox");
       errBox.classList.add("d-none");
+      setEmailStatusMsg("", false);
       if (!_profEmailOtpState) {
-        errBox.textContent = "اضغط «إرسال الرمز» أولاً.";
-        errBox.classList.remove("d-none");
+        setEmailStatusMsg("اضغط «إرسال الرمز» أولاً.", true);
         return false;
       }
       const entered = normalizeArabicDigits(profOtpInput.value).replace(
@@ -3626,20 +3775,21 @@ function openStudentProfileModal() {
         "",
       );
       if (entered.length !== 6) {
-        errBox.textContent = "أدخل رمز التفعيل المكوّن من 6 أرقام.";
-        errBox.classList.remove("d-none");
+        setEmailStatusMsg("أدخل رمز التفعيل المكوّن من 6 أرقام.", true);
         return false;
       }
       if (Date.now() > _profEmailOtpState.expiresAt) {
-        errBox.textContent = "انتهت صلاحية الرمز (5 دقائق).";
-        errBox.classList.remove("d-none");
+        setEmailStatusMsg(
+          "انتهت صلاحية الرمز (5 دقائق). أعد إرسال رمز جديد.",
+          true,
+        );
         return false;
       }
       if (entered !== _profEmailOtpState.code) {
         _profEmailOtpState.attempts += 1;
         if (_profEmailOtpState.attempts >= 5) _profEmailOtpState.expiresAt = 0;
-        errBox.textContent = "رمز التفعيل غير صحيح.";
-        errBox.classList.remove("d-none");
+        setEmailStatusMsg("رمز التفعيل غير صحيح، تأكد من الأرقام.", true);
+        playNotificationSound("error");
         return false;
       }
       _profEmailOtpState.verifiedEmail = _profEmailOtpState.email;
@@ -3647,7 +3797,7 @@ function openStudentProfileModal() {
       syncProfileEmailUI();
       playNotificationSound("success");
       showToast(
-        "تم التحقق من البريد! اضغط «حفظ التعديلات» لتثبيته.",
+        "تم التحقق من البريد! اضغط «حفظ التعديلات» بالأسفل لتثبيته.",
         "success",
       );
       return true;
@@ -3658,16 +3808,19 @@ function openStudentProfileModal() {
       if (!activeStu) return;
       const errBox = document.getElementById("profErrorBox");
       errBox.classList.add("d-none");
+      setEmailStatusMsg("", false);
+
       const cleanEmail = profEmailEl.value.trim().toLowerCase();
       if (!cleanEmail) {
-        errBox.textContent = "اكتب بريدك الإلكتروني أولاً.";
-        errBox.classList.remove("d-none");
+        setEmailStatusMsg("اكتب بريدك الإلكتروني أولاً داخل الحقل.", true);
+        showToast("اكتب بريدك الإلكتروني أولاً.", "warning");
+        profEmailEl.focus();
         return;
       }
       const check = SVU_AUTH.validateEmailForProfile(activeStu.id, cleanEmail);
       if (!check.ok) {
-        errBox.textContent = check.error;
-        errBox.classList.remove("d-none");
+        setEmailStatusMsg(check.error, true);
+        showToast(check.error, "danger");
         return playNotificationSound("error");
       }
 
@@ -3691,7 +3844,16 @@ function openStudentProfileModal() {
         };
         profOtpInput.value = "";
         profOtpBox.classList.remove("d-none");
-        profOtpInput.focus();
+        setEmailStatusMsg(
+          "تم إرسال الرمز إلى " +
+            cleanEmail +
+            " — تفقّد البريد الوارد أو مجلد Spam.",
+          false,
+        );
+        setTimeout(function () {
+          profOtpBox.scrollIntoView({ behavior: "smooth", block: "center" });
+          profOtpInput.focus();
+        }, 120);
         stopProfTimer();
         let rem = 60;
         profSendOtpBtn.textContent = "إعادة بعد " + rem + "ث";
@@ -3706,10 +3868,19 @@ function openStudentProfileModal() {
             profSendOtpBtn.textContent = "إعادة بعد " + rem + "ث";
           }
         }, 1000);
-        showToast("تم إرسال رمز التفعيل إلى بريدك الإلكتروني.", "info");
-      } catch {
-        errBox.textContent = "تعذر إرسال رمز التفعيل حالياً.";
-        errBox.classList.remove("d-none");
+        svuVibrate(25);
+        playNotificationSound("success");
+        showToast(
+          "تم إرسال رمز التفعيل بنجاح! تفقّد الوارد أو Spam.",
+          "success",
+        );
+      } catch (err) {
+        const msg =
+          (err && err.message) ||
+          "تعذر إرسال رمز التفعيل حالياً. تحقق من الإنترنت وحاول مجدداً.";
+        setEmailStatusMsg(msg, true);
+        showToast(msg, "danger");
+        playNotificationSound("error");
         profSendOtpBtn.disabled = false;
         profSendOtpBtn.innerHTML =
           '<i class="bi bi-send me-1"></i> إرسال الرمز';
@@ -3727,14 +3898,20 @@ function openStudentProfileModal() {
         const activeStudent = SVU_AUTH.getCurrentStudent();
         if (!activeStudent) return;
         const errBox = document.getElementById("profErrorBox");
-        errBox.classList.add("d-none");
+        const scrollBody = document.getElementById("profModalScrollBody");
+        const showTopErr = function (msg) {
+          errBox.textContent = msg;
+          errBox.classList.remove("d-none");
+          if (scrollBody) scrollBody.scrollTop = 0;
+          showToast(msg, "danger");
+          playNotificationSound("error");
+        };
 
+        errBox.classList.add("d-none");
         const newPass = document.getElementById("profNewPass").value;
         const confirmPass = document.getElementById("profConfirmPass").value;
         if (newPass && newPass !== confirmPass) {
-          errBox.textContent = "كلمتا المرور الجديدتان غير متطابقتين.";
-          errBox.classList.remove("d-none");
-          return playNotificationSound("error");
+          return showTopErr("كلمتا المرور الجديدتان غير متطابقتين.");
         }
 
         const enteredEmail = profEmailEl.value.trim().toLowerCase();
@@ -3747,19 +3924,18 @@ function openStudentProfileModal() {
           activeStudent.emailVerified,
         );
         if (enteredEmail && !isEmailVerified) {
-          if (_profEmailOtpState?.verifiedEmail === enteredEmail)
+          if (_profEmailOtpState?.verifiedEmail === enteredEmail) {
             isEmailVerified = true;
-          else if (
+          } else if (
             _profEmailOtpState?.email === enteredEmail &&
             profOtpInput.value.trim().length === 6
           ) {
             if (!verifyProfOtp()) return;
             isEmailVerified = true;
           } else {
-            errBox.textContent =
-              "لتثبيت البريد الإلكتروني اضغط «إرسال الرمز» وأدخل كود التفعيل أولاً.";
-            errBox.classList.remove("d-none");
-            return playNotificationSound("error");
+            return showTopErr(
+              "لتثبيت البريد الإلكتروني اضغط «إرسال الرمز» وأدخل كود التفعيل أولاً.",
+            );
           }
         }
 
@@ -3780,11 +3956,7 @@ function openStudentProfileModal() {
             currentPassword: document.getElementById("profCurrentPass").value,
             newPassword: newPass,
           });
-          if (!res.ok) {
-            errBox.textContent = res.error;
-            errBox.classList.remove("d-none");
-            return playNotificationSound("error");
-          }
+          if (!res.ok) return showTopErr(res.error);
 
           _profEmailOtpState = null;
           stopProfTimer();
@@ -3831,6 +4003,7 @@ function openStudentProfileModal() {
   };
 
   document.getElementById("profErrorBox").classList.add("d-none");
+  setEmailStatusMsg("", false);
   document.getElementById("profStudentId").value = student.studentId || "";
   document.getElementById("profFullName").value = student.fullName || "";
   document.getElementById("profPhone").value = student.phone || "";
@@ -3849,8 +4022,9 @@ function openStudentProfileModal() {
     opt.textContent = entry[1].name;
     progSelect.appendChild(opt);
   });
-  if (student.program && SVU_PROGRAMS[student.program])
+  if (student.program && SVU_PROGRAMS[student.program]) {
     progSelect.value = student.program;
+  }
 
   renderAvatarPreview();
   syncProfileEmailUI();
@@ -3992,15 +4166,16 @@ function initShareButton() {
       window.location.pathname.replace(/[^/]*$/, "index.html");
     const shareText =
       "جرّب منصة " + shareTitle + " لخدمات طلاب الجامعة الافتراضية السورية:";
-    if (navigator.share)
+    if (navigator.share) {
       navigator
         .share({ title: shareTitle, text: shareText, url: shareUrl })
         .catch(function () {});
-    else
+    } else {
       svuCopyText(
         shareText + "\n" + shareUrl,
         "تم نسخ رابط المنصة لمشاركته مع أصدقائك!",
       );
+    }
   });
   navArea.prepend(btn);
 }

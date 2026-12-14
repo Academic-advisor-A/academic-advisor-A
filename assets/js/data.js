@@ -1103,7 +1103,7 @@ const SVU_ADMIN_AUTH = {
     if (this.isFounder(admin)) {
       return {
         label: "المالك المؤسّس",
-        icon: "bi-crown-fill",
+        icon: "bi-award-fill",
         badgeClass: "bg-warning text-dark border border-warning",
         isFounder: true,
         isCoOwner: false,
@@ -1569,10 +1569,12 @@ const SVU_PUSH = {
 };
 
 /* =========================================================
-   مركز الإشعارات الدائم (الأدمن + الطلاب + الإرسال الجماعي)
+   مركز الإشعارات الدائم (محفوظ داخل payment_settings لضمان العمل الفوري 100%)
    ========================================================= */
 let _adminNotificationsCache = [];
 let _studentNotificationsCache = [];
+let _prevStudentNotifIds = {};
+let _studentNotifsInitialized = false;
 
 const SVU_NOTIFICATIONS = {
   STUDENT_READ_KEY_PREFIX: "svu_stu_notif_read_v1_",
@@ -1587,6 +1589,34 @@ const SVU_NOTIFICATIONS = {
     return _adminNotificationsCache.filter(function (n) {
       return !n.read;
     }).length;
+  },
+
+  async _persistAdminLogs() {
+    const trimmed = _adminNotificationsCache.slice(0, 200);
+    _adminNotificationsCache = trimmed;
+    if (svuFirestore) {
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("admin_notifications")
+        .set({
+          items: trimmed,
+          updatedAt: new Date().toISOString(),
+        });
+    }
+  },
+
+  async _persistStudentLogs() {
+    const trimmed = _studentNotificationsCache.slice(0, 200);
+    _studentNotificationsCache = trimmed;
+    if (svuFirestore) {
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("student_notifications")
+        .set({
+          items: trimmed,
+          updatedAt: new Date().toISOString(),
+        });
+    }
   },
 
   async addAdminLog(entry) {
@@ -1609,15 +1639,23 @@ const SVU_NOTIFICATIONS = {
       createdAt: new Date().toISOString(),
     };
 
-    _adminNotificationsCache = [docData].concat(_adminNotificationsCache);
+    _adminNotificationsCache = [docData]
+      .concat(_adminNotificationsCache)
+      .slice(0, 200);
     window.dispatchEvent(new CustomEvent("svu:admin-notifications-updated"));
 
     if (svuFirestore) {
       try {
         await svuFirestore
-          .collection("admin_notifications")
-          .doc(id)
-          .set(docData);
+          .collection("payment_settings")
+          .doc("admin_notifications")
+          .set(
+            {
+              items: firebase.firestore.FieldValue.arrayUnion(docData),
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true },
+          );
       } catch (err) {
         console.error("Add admin notification error:", err);
       }
@@ -1631,35 +1669,19 @@ const SVU_NOTIFICATIONS = {
     });
     if (idx !== -1) _adminNotificationsCache[idx].read = true;
     window.dispatchEvent(new CustomEvent("svu:admin-notifications-updated"));
-    if (svuFirestore) {
-      try {
-        await svuFirestore
-          .collection("admin_notifications")
-          .doc(notifId)
-          .update({ read: true });
-      } catch (e) {}
-    }
+    try {
+      await this._persistAdminLogs();
+    } catch (e) {}
   },
 
   async markAllAdminRead() {
-    const unread = _adminNotificationsCache.filter(function (n) {
-      return !n.read;
-    });
-    unread.forEach(function (n) {
+    _adminNotificationsCache.forEach(function (n) {
       n.read = true;
     });
     window.dispatchEvent(new CustomEvent("svu:admin-notifications-updated"));
-    if (svuFirestore && unread.length > 0) {
-      await Promise.all(
-        unread.map(function (n) {
-          return svuFirestore
-            .collection("admin_notifications")
-            .doc(n.id)
-            .update({ read: true })
-            .catch(function () {});
-        }),
-      );
-    }
+    try {
+      await this._persistAdminLogs();
+    } catch (e) {}
   },
 
   async deleteAdminLog(notifId) {
@@ -1667,35 +1689,19 @@ const SVU_NOTIFICATIONS = {
       return n.id !== notifId;
     });
     window.dispatchEvent(new CustomEvent("svu:admin-notifications-updated"));
-    if (svuFirestore) {
-      try {
-        await svuFirestore
-          .collection("admin_notifications")
-          .doc(notifId)
-          .delete();
-      } catch (e) {}
-    }
+    try {
+      await this._persistAdminLogs();
+    } catch (e) {}
   },
 
   async deleteReadAdminLogs() {
-    const readItems = _adminNotificationsCache.filter(function (n) {
-      return n.read;
-    });
     _adminNotificationsCache = _adminNotificationsCache.filter(function (n) {
       return !n.read;
     });
     window.dispatchEvent(new CustomEvent("svu:admin-notifications-updated"));
-    if (svuFirestore && readItems.length > 0) {
-      await Promise.all(
-        readItems.map(function (n) {
-          return svuFirestore
-            .collection("admin_notifications")
-            .doc(n.id)
-            .delete()
-            .catch(function () {});
-        }),
-      );
-    }
+    try {
+      await this._persistAdminLogs();
+    } catch (e) {}
   },
 
   // --- 2. إشعارات الطلاب والإرسال الجماعي (Broadcast) ---
@@ -1738,7 +1744,7 @@ const SVU_NOTIFICATIONS = {
 
     return _studentNotificationsCache
       .filter(function (n) {
-        if (dismissedIds.includes(n.id)) return false;
+        if (!n || dismissedIds.includes(n.id)) return false;
         if (n.targetType === "student") {
           return (
             n.targetValue === student.id ||
@@ -1751,8 +1757,9 @@ const SVU_NOTIFICATIONS = {
         }
         // إشعار جماعي لجميع الطلاب (يظهر للطلاب المسجلين أو خلال آخر 30 يوماً)
         if (n.targetType === "all") {
+          if (!student.createdAt || isNaN(createdAtMs)) return true;
           const nMs = new Date(n.createdAt || 0).getTime();
-          return nMs >= createdAtMs - 1000 * 60 * 60 * 24 * 30;
+          return isNaN(nMs) || nMs >= createdAtMs - 1000 * 60 * 60 * 24 * 30;
         }
         return false;
       })
@@ -1822,17 +1829,27 @@ const SVU_NOTIFICATIONS = {
       createdAt: new Date().toISOString(),
     };
 
-    _studentNotificationsCache = [docData].concat(_studentNotificationsCache);
+    _studentNotificationsCache = [docData]
+      .concat(_studentNotificationsCache)
+      .slice(0, 200);
+    _prevStudentNotifIds[id] = true;
     window.dispatchEvent(new CustomEvent("svu:student-notifications-updated"));
 
     if (svuFirestore) {
       try {
         await svuFirestore
-          .collection("student_notifications")
-          .doc(id)
-          .set(docData);
+          .collection("payment_settings")
+          .doc("student_notifications")
+          .set(
+            {
+              items: firebase.firestore.FieldValue.arrayUnion(docData),
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true },
+          );
       } catch (err) {
         console.error("Send student notification error:", err);
+        showToast("تعذر حفظ الإشعار في قاعدة البيانات.", "danger");
       }
     }
 
@@ -1864,14 +1881,9 @@ const SVU_NOTIFICATIONS = {
       },
     );
     window.dispatchEvent(new CustomEvent("svu:student-notifications-updated"));
-    if (svuFirestore) {
-      try {
-        await svuFirestore
-          .collection("student_notifications")
-          .doc(notifId)
-          .delete();
-      } catch (e) {}
-    }
+    try {
+      await this._persistStudentLogs();
+    } catch (e) {}
   },
 };
 
@@ -2175,45 +2187,68 @@ const SVU_CLOUD = {
           function () {},
         );
 
-      // 6. الاستماع اللحظي لمركز إشعارات الأدمن الدائم
-      svuFirestore.collection("admin_notifications").onSnapshot(
-        function (snap) {
-          const list = [];
-          snap.forEach(function (doc) {
-            list.push(Object.assign({ id: doc.id }, doc.data()));
-          });
-          list.sort(function (a, b) {
-            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-          });
-          _adminNotificationsCache = list;
-          window.dispatchEvent(
-            new CustomEvent("svu:admin-notifications-updated"),
-          );
-        },
-        function (err) {
-          console.log("Firestore admin_notifications skipped:", err);
-        },
-      );
+      // 6. الاستماع اللحظي لمركز إشعارات الأدمن الدائم (داخل payment_settings)
+      svuFirestore
+        .collection("payment_settings")
+        .doc("admin_notifications")
+        .onSnapshot(
+          function (doc) {
+            const items =
+              doc.exists && Array.isArray(doc.data().items)
+                ? doc.data().items.slice()
+                : [];
+            items.sort(function (a, b) {
+              return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+            });
+            _adminNotificationsCache = items;
+            window.dispatchEvent(
+              new CustomEvent("svu:admin-notifications-updated"),
+            );
+          },
+          function (err) {
+            console.error("Firestore admin_notifications error:", err);
+          },
+        );
 
-      // 7. الاستماع اللحظي لمركز إشعارات الطلاب والإعلانات الجماعية
-      svuFirestore.collection("student_notifications").onSnapshot(
-        function (snap) {
-          const list = [];
-          snap.forEach(function (doc) {
-            list.push(Object.assign({ id: doc.id }, doc.data()));
-          });
-          list.sort(function (a, b) {
-            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-          });
-          _studentNotificationsCache = list;
-          window.dispatchEvent(
-            new CustomEvent("svu:student-notifications-updated"),
-          );
-        },
-        function (err) {
-          console.log("Firestore student_notifications skipped:", err);
-        },
-      );
+      // 7. الاستماع اللحظي لمركز إشعارات الطلاب والإعلانات الجماعية (داخل payment_settings)
+      svuFirestore
+        .collection("payment_settings")
+        .doc("student_notifications")
+        .onSnapshot(
+          function (doc) {
+            const items =
+              doc.exists && Array.isArray(doc.data().items)
+                ? doc.data().items.slice()
+                : [];
+            items.sort(function (a, b) {
+              return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+            });
+
+            const newlyAdded = [];
+            items.forEach(function (it) {
+              if (
+                _studentNotifsInitialized &&
+                it &&
+                it.id &&
+                !_prevStudentNotifIds[it.id]
+              ) {
+                newlyAdded.push(it);
+              }
+              if (it && it.id) _prevStudentNotifIds[it.id] = true;
+            });
+
+            _studentNotifsInitialized = true;
+            _studentNotificationsCache = items;
+            window.dispatchEvent(
+              new CustomEvent("svu:student-notifications-updated", {
+                detail: { added: newlyAdded },
+              }),
+            );
+          },
+          function (err) {
+            console.error("Firestore student_notifications error:", err);
+          },
+        );
     });
   },
 };
@@ -3582,28 +3617,24 @@ const SVU_BACKUP = {
         }
       }
 
-      // 4. استعادة الإشعارات
+      // 4. استعادة الإشعارات (داخل payment_settings)
       if (Array.isArray(parsed.adminNotifications)) {
-        await Promise.all(
-          parsed.adminNotifications.map(function (n) {
-            if (!n || !n.id) return Promise.resolve();
-            return svuFirestore
-              .collection("admin_notifications")
-              .doc(n.id)
-              .set(n);
-          }),
-        );
+        await svuFirestore
+          .collection("payment_settings")
+          .doc("admin_notifications")
+          .set({
+            items: parsed.adminNotifications.slice(0, 200),
+            updatedAt: new Date().toISOString(),
+          });
       }
       if (Array.isArray(parsed.studentNotifications)) {
-        await Promise.all(
-          parsed.studentNotifications.map(function (n) {
-            if (!n || !n.id) return Promise.resolve();
-            return svuFirestore
-              .collection("student_notifications")
-              .doc(n.id)
-              .set(n);
-          }),
-        );
+        await svuFirestore
+          .collection("payment_settings")
+          .doc("student_notifications")
+          .set({
+            items: parsed.studentNotifications.slice(0, 200),
+            updatedAt: new Date().toISOString(),
+          });
       }
 
       return { ok: true };
