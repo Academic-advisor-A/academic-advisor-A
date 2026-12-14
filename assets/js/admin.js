@@ -330,6 +330,7 @@ function applyAdminIdentityAndPermissions() {
     .querySelectorAll(".excel-export-btn")
     .forEach((btn) => btn.classList.toggle("d-none", !canExcel));
   updateAdminNotificationsBadges();
+  syncAdminAvatarUI(admin);
 }
 
 function updateAdminNotificationsBadges() {
@@ -3269,8 +3270,19 @@ function renderTeamSection() {
 
         return `
           <tr class="${role.isFounder ? "table-warning bg-opacity-10" : ""}">
-            <td><div class="d-flex align-items-center gap-1 flex-wrap"><span class="fw-bold">${escapeHtml(m.name)}</span><span class="badge ${role.badgeClass}" style="font-size:0.68rem;">${role.label}</span></div><div class="small text-muted" dir="ltr">@${escapeHtml(m.username)}</div></td>
-            <td>${scopeBadge}</td>
+<td>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn p-0 border-0 bg-transparent"
+                  title="${canEditThis || m.id === currentAdmin.id ? "اضغط لتغيير الصورة أو الأفاتار" : ""}"
+                  ${canEditThis || m.id === currentAdmin.id ? `onclick="openAdminAvatarModal('${escapeJs(m.id)}')"` : "disabled"}>
+                  ${getAdminAvatarHtml(m, 36)}
+                </button>
+                <div>
+                  <div class="d-flex align-items-center gap-1 flex-wrap"><span class="fw-bold">${escapeHtml(m.name)}</span><span class="badge ${role.badgeClass}" style="font-size:0.68rem;">${role.label}</span></div>
+                  <div class="small text-muted" dir="ltr">@${escapeHtml(m.username)}</div>
+                </div>
+              </div>
+            </td>            <td>${scopeBadge}</td>
             <td class="small text-muted">${escapeHtml(permSummary)}</td>
             <td><span class="badge ${isActive ? "bg-success bg-opacity-10 text-success" : "bg-danger bg-opacity-10 text-danger"} rounded-pill px-3">${isActive ? "نشط" : "موقوف"}</span></td>
             <td>${actionsCell}</td>
@@ -3357,7 +3369,7 @@ function renderSupervisorStats() {
       totD += st.done;
       totV += st.doneValue;
       const role = SVU_ADMIN_AUTH.getRoleInfo(adm);
-      return `<tr><td><div class="fw-bold">${escapeHtml(adm.name)}</div><span class="badge ${role.badgeClass}" style="font-size:0.65rem;">${role.label}</span></td><td class="fw-bold">${st.assigned}</td><td class="text-info fw-semibold">${st.inProg}</td><td class="text-success fw-bold">${st.done}</td><td>${st.overdue > 0 ? `<span class="badge bg-danger">${st.overdue}</span>` : '<span class="text-muted">0</span>'}</td><td>${st.avgRating ? `<span class="badge bg-warning text-dark">${st.avgRating}/5 (${st.rCnt})</span>` : '<span class="text-muted">—</span>'}</td><td class="fw-bold text-primary text-nowrap">${formatPrice(st.doneValue)}</td></tr>`;
+      return `<tr><td><div class="d-flex align-items-center gap-2">${getAdminAvatarHtml(adm, 32)}<div><div class="fw-bold">${escapeHtml(adm.name)}</div><span class="badge ${role.badgeClass}" style="font-size:0.65rem;">${role.label}</span></div></div></td><td class="fw-bold">${st.assigned}</td><td class="text-info fw-semibold">${st.inProg}</td><td class="text-success fw-bold">${st.done}</td><td>${st.overdue > 0 ? `<span class="badge bg-danger">${st.overdue}</span>` : '<span class="text-muted">0</span>'}</td><td>${st.avgRating ? `<span class="badge bg-warning text-dark">${st.avgRating}/5 (${st.rCnt})</span>` : '<span class="text-muted">—</span>'}</td><td class="fw-bold text-primary text-nowrap">${formatPrice(st.doneValue)}</td></tr>`;
     })
     .join("");
 
@@ -4346,5 +4358,262 @@ function compressImageToDataURL(file, maxWidth = 650, quality = 0.72) {
     };
     reader.readAsDataURL(file);
   });
+}
+/* ---------------------------------------------------------
+14. الصورة الشخصية والأفاتار للمالكين والمشرفين
+   --------------------------------------------------------- */
+let _adminAvatarTargetId = null;
+let _adminAvatarDraft = { type: "initials", value: "" };
+
+function syncAdminAvatarUI(adminObj) {
+  const admin = adminObj || SVU_ADMIN_AUTH.getCurrentAdmin();
+  if (!admin || typeof getAdminAvatarHtml !== "function") return;
+
+  // 1. الشريط العلوي للديسكتوب + خيار القائمة المنسدلة لكل المسؤولين والمشرفين
+  const topbarBtn = document.querySelector(".admin-topbar .dropdown > button");
+  if (topbarBtn) {
+    let slot = document.getElementById("adminTopbarAvatarSlot");
+    if (!slot) {
+      const oldIcon = topbarBtn.querySelector("i.bi-person-circle");
+      slot = document.createElement("span");
+      slot.id = "adminTopbarAvatarSlot";
+      slot.className = "d-inline-flex align-items-center";
+      if (oldIcon) oldIcon.replaceWith(slot);
+      else topbarBtn.prepend(slot);
+    }
+    slot.innerHTML = getAdminAvatarHtml(admin, 32);
+  }
+
+  const topbarMenu = document.querySelector(".admin-topbar .dropdown-menu");
+  if (topbarMenu && !document.getElementById("topbarChangeAvatarItem")) {
+    const li = document.createElement("li");
+    li.id = "topbarChangeAvatarItem";
+    li.innerHTML =
+      '<button type="button" class="dropdown-item small py-2" onclick="openAdminAvatarModal()">' +
+      '<i class="bi bi-camera-fill text-warning me-1"></i> تغيير صورتي الشخصية / الأفاتار</button>';
+    topbarMenu.prepend(li);
+  }
+
+  // 2. ترويسة الموبايل + القائمة الجانبية للموبايل
+  const mobileBadge = document.querySelector(
+    ".svu-app-header .svu-app-brand-badge",
+  );
+  if (mobileBadge) {
+    mobileBadge.innerHTML = getAdminAvatarHtml(admin, 38);
+    mobileBadge.style.cssText =
+      "background:transparent;padding:0;border:none;cursor:pointer;";
+    mobileBadge.title = "اضغط لتغيير صورتك أو الأفاتار";
+    if (!mobileBadge.dataset.avatarBound) {
+      mobileBadge.dataset.avatarBound = "1";
+      mobileBadge.addEventListener("click", () => openAdminAvatarModal());
+    }
+  }
+
+  const offcanvasBadge = document.querySelector(
+    "#adminMobileSidebar .svu-app-brand-badge",
+  );
+  if (offcanvasBadge) {
+    offcanvasBadge.innerHTML = getAdminAvatarHtml(admin, 40);
+    offcanvasBadge.style.cssText =
+      "background:transparent;padding:0;border:none;cursor:pointer;";
+    if (!offcanvasBadge.dataset.avatarBound) {
+      offcanvasBadge.dataset.avatarBound = "1";
+      offcanvasBadge.addEventListener("click", () => {
+        bootstrap.Offcanvas.getInstance(
+          document.getElementById("adminMobileSidebar"),
+        )?.hide();
+        openAdminAvatarModal();
+      });
+    }
+  }
+
+  const offcanvasBody = document.querySelector(
+    "#adminMobileSidebar .offcanvas-body",
+  );
+  if (
+    offcanvasBody &&
+    !document.getElementById("mobileSidebarChangeAvatarBtn")
+  ) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "mobileSidebarChangeAvatarBtn";
+    btn.className = "btn btn-outline-warning btn-sm w-100 rounded-3";
+    btn.innerHTML =
+      '<i class="bi bi-camera-fill me-1"></i> تغيير صورتي / الأفاتار';
+    btn.addEventListener("click", () => {
+      bootstrap.Offcanvas.getInstance(
+        document.getElementById("adminMobileSidebar"),
+      )?.hide();
+      openAdminAvatarModal();
+    });
+    const hr = offcanvasBody.querySelector("hr");
+    if (hr) hr.insertAdjacentElement("afterend", btn);
+    else offcanvasBody.appendChild(btn);
+  }
+
+  // 3. بطاقة «تعديل بيانات حسابي الشخصي» داخل قسم الفريق
+  const ownerHeading = document.getElementById("ownerCredsHeading");
+  if (ownerHeading && ownerHeading.parentElement) {
+    let wrap = document.getElementById("ownerSelfAvatarTrigger");
+    if (!wrap) {
+      wrap = document.createElement("button");
+      wrap.type = "button";
+      wrap.id = "ownerSelfAvatarTrigger";
+      wrap.className =
+        "btn btn-sm btn-outline-primary rounded-3 d-inline-flex align-items-center gap-2 fw-semibold";
+      wrap.addEventListener("click", () => openAdminAvatarModal());
+      ownerHeading.parentElement.appendChild(wrap);
+    }
+    wrap.innerHTML = `${getAdminAvatarHtml(admin, 26)}<span>تغيير صورتي</span>`;
+  }
+}
+
+function openAdminAvatarModal(targetAdminId) {
+  const current = SVU_ADMIN_AUTH.getCurrentAdmin();
+  if (!current) return;
+
+  const target = targetAdminId
+    ? SVU_ADMIN_AUTH.getAdmins().find((a) => a.id === targetAdminId)
+    : current;
+  if (!target) return;
+
+  _adminAvatarTargetId = target.id;
+  _adminAvatarDraft = {
+    type: target.avatarType || "initials",
+    value: target.avatarValue || "",
+  };
+
+  const renderPreview = () => {
+    const box = document.getElementById("admAvPreviewBox");
+    if (!box) return;
+    box.innerHTML = getAdminAvatarHtml(
+      Object.assign({}, target, {
+        avatarType: _adminAvatarDraft.type,
+        avatarValue: _adminAvatarDraft.value,
+      }),
+      74,
+    );
+    document.querySelectorAll(".adm-preset-av-btn").forEach((btn) => {
+      const sel =
+        _adminAvatarDraft.type === "preset" &&
+        _adminAvatarDraft.value === btn.dataset.preset;
+      btn.style.outline = sel ? "3px solid #f59e0b" : "none";
+      btn.style.transform = sel ? "scale(1.07)" : "none";
+    });
+  };
+
+  let modalEl = document.getElementById("adminAvatarPickerModal");
+  if (!modalEl) {
+    const presetsHtml = SVU_AVATAR_PRESETS.map(
+      (p) =>
+        `<button type="button" class="btn p-0 border-0 rounded-3 adm-preset-av-btn" data-preset="${escapeHtml(p.id)}" title="${escapeHtml(p.label)}" style="transition:transform 0.15s;">${getStudentAvatarHtml({ avatarType: "preset", avatarValue: p.id }, 42)}</button>`,
+    ).join("");
+
+    modalEl = document.createElement("div");
+    modalEl.id = "adminAvatarPickerModal";
+    modalEl.className = "modal fade";
+    modalEl.tabIndex = -1;
+    modalEl.innerHTML = `
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form id="adminAvatarPickerForm" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header bg-primary text-white border-0 py-3">
+            <h6 class="modal-title fw-bold mb-0">
+              <i class="bi bi-camera-fill text-warning me-2"></i>
+              تغيير الصورة الشخصية — <span id="admAvTargetName"></span>
+            </h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="d-flex align-items-center gap-3 p-3 bg-light border rounded-4 mb-3">
+              <div id="admAvPreviewBox"></div>
+              <div class="flex-grow-1">
+                <div class="fw-bold small mb-2">ارفع صورة من جهازك أو اختر أفاتار:</div>
+                <div class="d-flex flex-wrap gap-2">
+                  <label for="admAvFileInput" class="btn btn-primary btn-sm fw-bold mb-0" style="cursor:pointer;">
+                    <i class="bi bi-upload me-1"></i> رفع صورة شخصية
+                  </label>
+                  <input type="file" id="admAvFileInput" accept="image/*" class="d-none" />
+                  <button type="button" id="admAvResetInitialsBtn" class="btn btn-outline-secondary btn-sm">
+                    حرف الاسم
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="small fw-semibold text-muted mb-2">أو اختر أفاتار جاهز:</div>
+            <div class="d-flex flex-wrap gap-2">${presetsHtml}</div>
+          </div>
+          <div class="modal-footer border-top py-3">
+            <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">إلغاء</button>
+            <button type="submit" id="admAvSaveBtn" class="btn btn-accent fw-bold px-4 btn-sm">
+              <i class="bi bi-check2-circle me-1"></i> حفظ الصورة
+            </button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modalEl);
+
+    modalEl.querySelectorAll(".adm-preset-av-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        svuVibrate(15);
+        _adminAvatarDraft = { type: "preset", value: btn.dataset.preset };
+        renderPreview();
+      });
+    });
+
+    document
+      .getElementById("admAvResetInitialsBtn")
+      .addEventListener("click", () => {
+        _adminAvatarDraft = { type: "initials", value: "" };
+        renderPreview();
+      });
+
+    document
+      .getElementById("admAvFileInput")
+      .addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        compressImageToDataURL(file, 180, 0.72)
+          .then((dataUrl) => {
+            _adminAvatarDraft = { type: "photo", value: dataUrl };
+            renderPreview();
+          })
+          .catch(() => showToast("تعذر قراءة الصورة المختارة.", "warning"));
+      });
+
+    document
+      .getElementById("adminAvatarPickerForm")
+      .addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("admAvSaveBtn");
+        const oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-1"></span> جاري الحفظ...';
+        try {
+          const res = await SVU_ADMIN_AUTH.updateAdminAvatar(
+            _adminAvatarTargetId,
+            _adminAvatarDraft.type,
+            _adminAvatarDraft.value,
+          );
+          if (!res.ok) {
+            playNotificationSound("error");
+            return showToast(res.error, "danger");
+          }
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+          svuVibrate(25);
+          playNotificationSound("success");
+          showToast("تم حفظ الصورة الشخصية بنجاح!", "success");
+          renderAllAdminViews();
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+        }
+      });
+  }
+
+  setText("admAvTargetName", target.name);
+  renderPreview();
+  bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 /* === نهاية ملف admin.js === */

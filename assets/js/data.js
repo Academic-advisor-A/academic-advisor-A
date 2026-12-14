@@ -466,7 +466,87 @@ function getStudentAvatarHtml(student, sizePx) {
     "</span>"
   );
 }
+function getAdminAvatarHtml(adminObj, sizePx) {
+  const size = Number(sizePx || 36);
+  const adm = adminObj || {};
+  const radius = Math.round(size * 0.28);
+  const isFounder = Boolean(adm.isFounder === true || adm.id === "OWNER-1");
+  const isCoOwner = Boolean(adm.isOwner === true && !isFounder);
+  const borderCol = isFounder
+    ? "#f59e0b"
+    : isCoOwner
+      ? "#ef4444"
+      : "rgba(59,130,246,0.55)";
 
+  if (adm.avatarType === "photo" && adm.avatarValue) {
+    return (
+      '<img src="' +
+      adm.avatarValue +
+      '" alt="admin-avatar" style="width:' +
+      size +
+      "px;height:" +
+      size +
+      "px;border-radius:" +
+      radius +
+      "px;object-fit:cover;flex-shrink:0;border:2px solid " +
+      borderCol +
+      ';" />'
+    );
+  }
+
+  if (adm.avatarType === "preset" && adm.avatarValue) {
+    const preset = SVU_AVATAR_PRESETS.find(function (p) {
+      return p.id === adm.avatarValue;
+    });
+    if (preset) {
+      return (
+        '<span style="width:' +
+        size +
+        "px;height:" +
+        size +
+        "px;border-radius:" +
+        radius +
+        "px;background:" +
+        preset.bg +
+        ";color:" +
+        preset.color +
+        ";border:2px solid " +
+        borderCol +
+        ";display:inline-flex;align-items:center;justify-content:center;font-size:" +
+        Math.round(size * 0.45) +
+        'px;flex-shrink:0;">' +
+        '<i class="bi ' +
+        preset.icon +
+        '"></i></span>'
+      );
+    }
+  }
+
+  const nameClean = String(adm.name || "م").trim();
+  const initial = nameClean ? nameClean.charAt(0).toUpperCase() : "م";
+  const bg = isFounder
+    ? "linear-gradient(135deg,#0f2942,#b45309)"
+    : isCoOwner
+      ? "linear-gradient(135deg,#7f1d1d,#dc2626)"
+      : "linear-gradient(135deg,#0f2942,#1d4ed8)";
+  return (
+    '<span style="width:' +
+    size +
+    "px;height:" +
+    size +
+    "px;border-radius:" +
+    radius +
+    "px;background:" +
+    bg +
+    ";color:#fde68a;border:2px solid " +
+    borderCol +
+    ";display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:" +
+    Math.round(size * 0.44) +
+    'px;flex-shrink:0;">' +
+    initial +
+    "</span>"
+  );
+}
 // المحرك المحاسبي الدقيق للطلبات (يدعم الدفع الكامل والعربون والطلبات القديمة بدقة 100%)
 function getOrderFinancials(order) {
   if (!order) {
@@ -606,6 +686,8 @@ function _normalizeAdminObject(a) {
     isOwner: isOwner,
     isFounder: isFounder,
     active: isFounder ? true : a.active !== false,
+    avatarType: a.avatarType || "initials",
+    avatarValue: a.avatarValue || "",
     permissions: perms,
     createdAt: a.createdAt || new Date().toISOString(),
   };
@@ -1211,6 +1293,47 @@ const SVU_ADMIN_AUTH = {
     return SVU_DB.getOrders().filter(function (o) {
       return self.canSeeOrder(o, admin);
     });
+  },
+  async updateAdminAvatar(targetAdminId, avatarType, avatarValue) {
+    const current = this.getCurrentAdmin();
+    if (!current) {
+      return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
+    }
+
+    const targetId = targetAdminId || current.id;
+    const list = JSON.parse(JSON.stringify(_adminsCache));
+    const idx = list.findIndex(function (a) {
+      return a.id === targetId;
+    });
+    if (idx === -1) return { ok: false, error: "الحساب غير موجود." };
+
+    const target = list[idx];
+    const isSelf = target.id === current.id;
+
+    if (!isSelf) {
+      if (!this.isOwner(current)) {
+        return { ok: false, error: "يمكنك تغيير صورتك الشخصية فقط." };
+      }
+      if (target.isFounder === true || target.id === "OWNER-1") {
+        return {
+          ok: false,
+          error: "حساب المالك المؤسّس محمي ولا يمكن تعديل صورته من حساب آخر.",
+        };
+      }
+      if (target.isOwner === true && !this.isFounder(current)) {
+        return {
+          ok: false,
+          error: "فقط المالك المؤسّس يمكنه تعديل صورة المالك الشريك.",
+        };
+      }
+    }
+
+    list[idx].avatarType = avatarType || "initials";
+    list[idx].avatarValue = avatarValue || "";
+
+    _adminsCache = list;
+    await SVU_CATALOG.saveAll();
+    return { ok: true, admin: list[idx] };
   },
 
   async saveOwnerCredentials(data) {
