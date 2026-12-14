@@ -2,8 +2,13 @@
    منصة المرشد الأكاديمي (SVU) - منطق لوحة تحكم الأدمن (admin.js)
    ========================================================= */
 
+const SVU_ADMIN_EMAIL_SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbwNNDd_ewnc9P-pokM9Swi0EUbOHrH5qFpBMHoJrIX-PL8EpsZAWPbKI8UmwTaflmIP/exec";
+const SVU_PLATFORM_SENDER_EMAIL_KEY = "svu_platform_sender_email_v1";
+
 let currentDetailOrderId = null;
 let currentSolutionOrderId = null;
+let currentEmailContext = null;
 let uploadedSolutionDataUrl = "";
 let pendingBarcodeDataUrl = null;
 let currentActiveSection = "overview";
@@ -15,6 +20,7 @@ let revenueFilterTo = "";
 let orderDetailsModal = null;
 let uploadSolutionModal = null;
 let imageZoomModal = null;
+let adminEmailModal = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
   renderAdminInitialSkeletons();
@@ -40,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /* ---------------------------------------------------------
-   0. التحميل الهيكلي (Skeleton) + الترحيب بالوقت + مؤشر الاتصال الحي
+0. التحميل الهيكلي (Skeleton) + الترحيب بالوقت + إحصائيات التحميل الحية
    --------------------------------------------------------- */
 function renderAdminInitialSkeletons() {
   const buildRows = (cols, count) =>
@@ -66,6 +72,19 @@ function renderAdminInitialSkeletons() {
   });
 }
 
+function getPublicPlatformUrl(pageName) {
+  const isLocal = ["localhost", "127.0.0.1", ""].includes(
+    window.location.hostname,
+  );
+  if (isLocal) {
+    return `https://academic-advisor-a.github.io/${pageName}`;
+  }
+  return (
+    window.location.origin +
+    window.location.pathname.replace(/[^/]*$/, pageName)
+  );
+}
+
 function ensureAdminGreetingAndLiveBar() {
   const overviewSec = document.getElementById("section-overview");
   if (!overviewSec) return;
@@ -74,7 +93,8 @@ function ensureAdminGreetingAndLiveBar() {
   if (!bar) {
     bar = document.createElement("div");
     bar.id = "adminWelcomeLiveBar";
-    bar.className = "d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3";
+    bar.className =
+      "d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3";
     bar.innerHTML = `
       <div id="adminTimeGreetingEl" class="svu-greeting-pill svu-greeting-pill-light"></div>
       <div id="adminLiveStatusBadge" class="svu-live-badge">
@@ -92,6 +112,85 @@ function ensureAdminGreetingAndLiveBar() {
   }
 
   updateAdminLiveBadgeUI(navigator.onLine);
+  ensureAdminAppStatsStrip();
+}
+
+function ensureAdminAppStatsStrip() {
+  const welcomeBar = document.getElementById("adminWelcomeLiveBar");
+  if (!welcomeBar || document.getElementById("adminAppStatsStrip")) return;
+
+  const strip = document.createElement("div");
+  strip.id = "adminAppStatsStrip";
+  strip.className = "card border-0 shadow-sm rounded-4 bg-white p-3 mb-3";
+  strip.innerHTML = `
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-primary bg-opacity-10 text-primary p-2 rounded-3">
+            <i class="bi bi-phone-fill fs-5"></i>
+          </span>
+          <div>
+            <div class="fw-bold small">إحصائيات صفحة تحميل التطبيق</div>
+            <div class="text-muted" style="font-size:0.74rem;">
+              الإصدار المنشور حالياً: <strong id="adminAppVersionLabel" class="text-primary">v1.0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-2 rounded-pill">
+            <i class="bi bi-eye-fill me-1"></i> الزيارات: <strong id="adminAppVisitsStat">0</strong>
+          </span>
+          <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill">
+            <i class="bi bi-cloud-arrow-down-fill me-1"></i> التحميلات: <strong id="adminAppDownloadsStat">0</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" id="adminCopyDownloadUrlBtn" class="btn btn-sm btn-outline-primary fw-semibold rounded-3">
+          <i class="bi bi-link-45deg me-1"></i> نسخ رابط التحميل
+        </button>
+        <a href="download.html" target="_blank" class="btn btn-sm btn-outline-secondary fw-semibold rounded-3">
+          <i class="bi bi-box-arrow-up-left me-1"></i> فتح الصفحة
+        </a>
+      </div>
+    </div>`;
+
+  welcomeBar.insertAdjacentElement("afterend", strip);
+
+  document
+    .getElementById("adminCopyDownloadUrlBtn")
+    ?.addEventListener("click", () => {
+      svuCopyText(
+        getPublicPlatformUrl("download.html"),
+        "تم نسخ رابط صفحة تحميل التطبيق بنجاح!",
+      );
+    });
+
+  renderAdminAppStatsStrip();
+}
+
+function renderAdminAppStatsStrip() {
+  const stats =
+    typeof SVU_APP_STATS !== "undefined"
+      ? SVU_APP_STATS.get()
+      : { visits: 0, downloads: 0 };
+
+  setText(
+    "adminAppVisitsStat",
+    Number(stats.visits || 0).toLocaleString("en-US"),
+  );
+  setText(
+    "adminAppDownloadsStat",
+    Number(stats.downloads || 0).toLocaleString("en-US"),
+  );
+
+  const rawVer = String(SVU_CONFIG.appVersion || "1.0").trim();
+  const formattedVer = rawVer.toLowerCase().startsWith("v")
+    ? rawVer
+    : "v" + rawVer;
+  setText("adminAppVersionLabel", formattedVer);
 }
 
 function updateAdminLiveBadgeUI(isOnline) {
@@ -100,7 +199,9 @@ function updateAdminLiveBadgeUI(isOnline) {
   badge.classList.toggle("is-offline", !isOnline);
   const textEl = badge.querySelector(".svu-live-text");
   if (textEl) {
-    textEl.textContent = isOnline ? "متصل لحظياً بالخادم" : "غير متصل بالإنترنت";
+    textEl.textContent = isOnline
+      ? "متصل لحظياً بالخادم"
+      : "غير متصل بالإنترنت";
   }
 }
 
@@ -111,7 +212,7 @@ function initAdminNetworkIndicator() {
 }
 
 /* ---------------------------------------------------------
-   1. شاشة القفل والدخول والخروج وتطبيق الصلاحيات
+1. شاشة القفل والدخول والخروج وتطبيق الصلاحيات
    --------------------------------------------------------- */
 function initAdminLockScreen() {
   const loginForm = document.getElementById("adminLoginForm");
@@ -123,7 +224,9 @@ function initAdminLockScreen() {
     toggleBtn.addEventListener("click", () => {
       const isHidden = passInput.type === "password";
       passInput.type = isHidden ? "text" : "password";
-      toggleBtn.innerHTML = isHidden ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+      toggleBtn.innerHTML = isHidden
+        ? '<i class="bi bi-eye-slash"></i>'
+        : '<i class="bi bi-eye"></i>';
     });
   }
 
@@ -210,9 +313,18 @@ function applyAdminIdentityAndPermissions() {
   });
 
   toggleEl("topbarOwnerTeamItem", isOwner);
-  toggleEl("overviewRevenueCard", SVU_ADMIN_AUTH.hasPermission("viewRevenue", admin));
-  toggleEl("overviewPaymentsBtnBox", SVU_ADMIN_AUTH.hasPermission("reviewPayments", admin));
-  toggleEl("kpiStudentsCard", SVU_ADMIN_AUTH.hasPermission("viewStudents", admin));
+  toggleEl(
+    "overviewRevenueCard",
+    SVU_ADMIN_AUTH.hasPermission("viewRevenue", admin),
+  );
+  toggleEl(
+    "overviewPaymentsBtnBox",
+    SVU_ADMIN_AUTH.hasPermission("reviewPayments", admin),
+  );
+  toggleEl(
+    "kpiStudentsCard",
+    SVU_ADMIN_AUTH.hasPermission("viewStudents", admin),
+  );
 
   document.querySelectorAll(".admin-nav-btn").forEach((btn) => {
     const perm = btn.dataset.perm;
@@ -254,7 +366,7 @@ function getPermForSection(sectionName) {
 }
 
 /* ---------------------------------------------------------
-   2. التنقل بين أقسام اللوحة + قوائم البحث المستقلة + التحديث
+2. التنقل بين أقسام اللوحة + قوائم البحث المستقلة + التحديث
    --------------------------------------------------------- */
 function injectSearchByDropdown(inputEl, selectId, optionsHtml) {
   if (!inputEl) return null;
@@ -303,6 +415,7 @@ function updateStudentsSearchPlaceholder() {
     name: "ابحث باسم الطالب...",
     studentId: "ابحث بالرقم الجامعي...",
     phone: "ابحث برقم الواتساب...",
+    email: "ابحث بالبريد الإلكتروني...",
     all: "بحث شامل في حسابات الطلاب...",
   };
   input.placeholder = map[sel.value] || "ابحث في حسابات الطلاب...";
@@ -349,21 +462,27 @@ function initNavigationEvents() {
   });
 
   ordersSearchInput?.addEventListener("input", renderOrdersTable);
-  document.getElementById("ordersStatusFilter")?.addEventListener("change", renderOrdersTable);
-  document.getElementById("ordersProgramFilter")?.addEventListener("change", renderOrdersTable);
+  document
+    .getElementById("ordersStatusFilter")
+    ?.addEventListener("change", renderOrdersTable);
+  document
+    .getElementById("ordersProgramFilter")
+    ?.addEventListener("change", renderOrdersTable);
 
-  document.getElementById("resetOrdersFilterBtn")?.addEventListener("click", () => {
-    if (ordersSearchInput) ordersSearchInput.value = "";
-    if (ordersSearchBy) {
-      ordersSearchBy.value = "id";
-      updateOrdersSearchPlaceholder();
-    }
-    const statusSel = document.getElementById("ordersStatusFilter");
-    const progSel = document.getElementById("ordersProgramFilter");
-    if (statusSel) statusSel.value = "all";
-    if (progSel) progSel.value = "all";
-    renderOrdersTable();
-  });
+  document
+    .getElementById("resetOrdersFilterBtn")
+    ?.addEventListener("click", () => {
+      if (ordersSearchInput) ordersSearchInput.value = "";
+      if (ordersSearchBy) {
+        ordersSearchBy.value = "id";
+        updateOrdersSearchPlaceholder();
+      }
+      const statusSel = document.getElementById("ordersStatusFilter");
+      const progSel = document.getElementById("ordersProgramFilter");
+      if (statusSel) statusSel.value = "all";
+      if (progSel) progSel.value = "all";
+      renderOrdersTable();
+    });
 
   // قائمة معيار البحث في جدول الطلاب
   const studentsSearchInput = document.getElementById("studentsSearchInput");
@@ -374,6 +493,7 @@ function initNavigationEvents() {
       <option value="name">اسم الطالب</option>
       <option value="studentId">الرقم الجامعي</option>
       <option value="phone">رقم الواتساب</option>
+      <option value="email">البريد الإلكتروني</option>
       <option value="all">الكل</option>
     `,
   );
@@ -384,7 +504,9 @@ function initNavigationEvents() {
     renderStudentsTable();
   });
   studentsSearchInput?.addEventListener("input", renderStudentsTable);
-  document.getElementById("studentsProgramFilter")?.addEventListener("change", renderStudentsTable);
+  document
+    .getElementById("studentsProgramFilter")
+    ?.addEventListener("change", renderStudentsTable);
 }
 
 function switchAdminSection(sectionName) {
@@ -395,7 +517,9 @@ function switchAdminSection(sectionName) {
 
   currentActiveSection = sectionName;
 
-  document.querySelectorAll(".admin-section").forEach((sec) => sec.classList.add("d-none"));
+  document
+    .querySelectorAll(".admin-section")
+    .forEach((sec) => sec.classList.add("d-none"));
   document.getElementById("section-" + sectionName)?.classList.remove("d-none");
 
   document.querySelectorAll(".admin-nav-btn").forEach((btn) => {
@@ -421,7 +545,10 @@ function populateProgramFilters() {
     sel.innerHTML =
       '<option value="all">جميع الفروع الدراسية</option>' +
       Object.entries(SVU_PROGRAMS)
-        .map(([k, p]) => `<option value="${escapeHtml(k)}">${escapeHtml(p.name)}</option>`)
+        .map(
+          ([k, p]) =>
+            `<option value="${escapeHtml(k)}">${escapeHtml(p.name)}</option>`,
+        )
         .join("");
     sel.value = prev;
   });
@@ -441,7 +568,7 @@ function renderAllAdminViews() {
 }
 
 /* ---------------------------------------------------------
-   3. النظرة العامة + فلترة الإيرادات المستقلة بالتاريخ + أقرب المواعيد
+3. النظرة العامة + فلترة الإيرادات المستقلة بالتاريخ + أقرب المواعيد
    --------------------------------------------------------- */
 function getLocalDateIso(dateInput) {
   const d = dateInput ? new Date(dateInput) : new Date();
@@ -454,7 +581,8 @@ function getLocalDateIso(dateInput) {
 
 function ensureIndependentRevenueDateFilter() {
   const revCard = document.getElementById("overviewRevenueCard");
-  if (!revCard || document.getElementById("svuIndependentRevenueFilter")) return;
+  if (!revCard || document.getElementById("svuIndependentRevenueFilter"))
+    return;
 
   const box = document.createElement("div");
   box.id = "svuIndependentRevenueFilter";
@@ -501,8 +629,12 @@ function ensureIndependentRevenueDateFilter() {
     renderFilteredRevenueStats();
   };
 
-  fromInput.addEventListener("change", () => applyRange(fromInput.value, toInput.value));
-  toInput.addEventListener("change", () => applyRange(fromInput.value, toInput.value));
+  fromInput.addEventListener("change", () =>
+    applyRange(fromInput.value, toInput.value),
+  );
+  toInput.addEventListener("change", () =>
+    applyRange(fromInput.value, toInput.value),
+  );
 
   document.getElementById("revPresetTodayBtn").addEventListener("click", () => {
     const today = getLocalDateIso(new Date());
@@ -515,7 +647,9 @@ function ensureIndependentRevenueDateFilter() {
     applyRange(firstDay, getLocalDateIso(now));
   });
 
-  document.getElementById("revPresetAllBtn").addEventListener("click", () => applyRange("", ""));
+  document
+    .getElementById("revPresetAllBtn")
+    .addEventListener("click", () => applyRange("", ""));
 }
 
 function renderFilteredRevenueStats() {
@@ -560,6 +694,8 @@ function renderOverviewSection() {
   const todayStr = getLocalDateIso(new Date());
   const isAssignedOnly = SVU_ADMIN_AUTH.getOrdersScope() === "assigned";
 
+  renderAdminAppStatsStrip();
+
   setText(
     "overviewScopeHint",
     isAssignedOnly
@@ -572,11 +708,20 @@ function renderOverviewSection() {
     .filter((o) => ["paid", "progress", "done"].includes(o.status))
     .reduce((sum, o) => sum + Number(o.price || 0), 0);
 
-  setText("kpiToday", orders.filter((o) => getLocalDateIso(o.createdAt) === todayStr).length);
+  setText(
+    "kpiToday",
+    orders.filter((o) => getLocalDateIso(o.createdAt) === todayStr).length,
+  );
   setText("kpiPending", pendingCount);
-  setText("kpiProgress", orders.filter((o) => o.status === "paid" || o.status === "progress").length);
+  setText(
+    "kpiProgress",
+    orders.filter((o) => o.status === "paid" || o.status === "progress").length,
+  );
   setText("kpiDone", orders.filter((o) => o.status === "done").length);
-  setText("kpiCancelled", orders.filter((o) => o.status === "cancelled").length);
+  setText(
+    "kpiCancelled",
+    orders.filter((o) => o.status === "cancelled").length,
+  );
   setText("kpiStudents", students.length);
   setText("kpiRevenue", formatPrice(confirmedRevenue));
 
@@ -638,8 +783,28 @@ function renderOverviewSection() {
 }
 
 /* ---------------------------------------------------------
-   4. جدول الطلبات الواردة + الإسناد + زر التذكير بجاهزية الخدمة
+4. جدول الطلبات الواردة + الإسناد + زر التذكير + مراسلة الإيميل
    --------------------------------------------------------- */
+function getStudentEmailForOrder(order) {
+  if (!order) return "";
+  if (order.email && String(order.email).trim()) {
+    return String(order.email).trim();
+  }
+  const students = SVU_AUTH.getStudents();
+  const matched = students.find(
+    (s) =>
+      (order.studentAccountId && s.id === order.studentAccountId) ||
+      (order.studentId &&
+        String(s.studentId || "")
+          .trim()
+          .toLowerCase() ===
+          String(order.studentId || "")
+            .trim()
+            .toLowerCase()),
+  );
+  return matched && matched.email ? String(matched.email).trim() : "";
+}
+
 function buildReadyReminderWhatsAppUrl(order) {
   const srvName = SVU_SERVICES[order.service]?.name || order.service;
   const waPhone = formatWhatsAppPhone(order.phone);
@@ -664,7 +829,58 @@ function sendReadyServiceReminder(orderId) {
     { lastReminderSentAt: new Date().toISOString() },
     `إرسال رسالة تذكير للطالب بجاهزية الخدمة (رقم الطلب ${order.id})`,
   );
-  showToast(`تم فتح رسالة تذكير بجاهزية الطلب ${order.id} عبر واتساب.`, "success");
+  showToast(
+    `تم فتح رسالة تذكير بجاهزية الطلب ${order.id} عبر واتساب.`,
+    "success",
+  );
+}
+
+async function sendOrderReadyEmailNotice(order, studentEmail, fileName) {
+  if (!order || !studentEmail) return;
+
+  const srvName =
+    SVU_SERVICES[order.service]?.name || order.service || "الخدمة الأكاديمية";
+  const dashboardUrl = getPublicPlatformUrl("student-dashboard.html");
+
+  try {
+    const response = await fetch(SVU_ADMIN_EMAIL_SCRIPT_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        type: "order_ready",
+        email: studentEmail,
+        name: order.studentName || "طالبنا العزيز",
+        orderId: order.id,
+        courseCode: order.courseCode || "",
+        serviceName: srvName,
+        fileName: fileName || order.solutionFileName || "ملف الحل النهائي",
+        dashboardUrl: dashboardUrl,
+      }),
+    });
+
+    if (!response.ok) throw new Error("HTTP error");
+    const result = await response.json();
+    if (!result || result.status !== "success") {
+      throw new Error((result && result.message) || "Email error");
+    }
+
+    SVU_DB.updateOrder(
+      order.id,
+      { lastEmailSentAt: new Date().toISOString() },
+      `إرسال إشعار بريد إلكتروني تلقائي للطالب بجهوزية الحل (${studentEmail})`,
+    );
+    showToast(
+      `تم إرسال إشعار جهوزية الحل إلى بريد الطالب (${studentEmail}) بنجاح!`,
+      "info",
+    );
+  } catch (err) {
+    console.error("Order ready auto-email failed:", err);
+    showToast(
+      "تم حفظ الحل بنجاح، لكن تعذر إرسال إشعار البريد الإلكتروني. يمكنك مراسلة الطالب يدوياً.",
+      "warning",
+    );
+  }
 }
 
 function renderOrdersTable() {
@@ -682,16 +898,21 @@ function renderOrdersTable() {
       : "مرتبة تلقائياً حسب الأقرب موعداً للتسليم (Urgent Deadlines أولاً)",
   );
 
-  const rawQuery = (document.getElementById("ordersSearchInput")?.value || "").trim();
+  const rawQuery = (
+    document.getElementById("ordersSearchInput")?.value || ""
+  ).trim();
   const searchMode = document.getElementById("ordersSearchBy")?.value || "id";
-  const statusFilter = document.getElementById("ordersStatusFilter")?.value || "all";
-  const programFilter = document.getElementById("ordersProgramFilter")?.value || "all";
+  const statusFilter =
+    document.getElementById("ordersStatusFilter")?.value || "all";
+  const programFilter =
+    document.getElementById("ordersProgramFilter")?.value || "all";
 
   const filtered = allOrders
     .filter((o) => {
       const matchStatus = statusFilter === "all" || o.status === statusFilter;
       const matchProg = programFilter === "all" || o.program === programFilter;
-      const matchQuery = !rawQuery || matchesAdminOrderSearch(o, rawQuery, searchMode);
+      const matchQuery =
+        !rawQuery || matchesAdminOrderSearch(o, rawQuery, searchMode);
       return matchStatus && matchProg && matchQuery;
     })
     .sort((a, b) => {
@@ -716,6 +937,7 @@ function renderOrdersTable() {
       const srvName = SVU_SERVICES[o.service]?.name || o.service;
       const st = SVU_STATUSES[o.status] || SVU_STATUSES.pending;
       const waPhone = formatWhatsAppPhone(o.phone);
+      const studentEmail = getStudentEmailForOrder(o);
       const waMsg = encodeURIComponent(
         `مرحباً ${o.studentName}، معك إدارة منصة ${SVU_CONFIG.brandName} بخصوص طلبك رقم ${o.id} (${o.courseCode}).`,
       );
@@ -803,6 +1025,14 @@ function renderOrdersTable() {
                 <i class="bi bi-whatsapp"></i>
               </a>
               ${
+                studentEmail
+                  ? `<button type="button" class="btn btn-sm btn-outline-info" title="مراسلة الطالب عبر البريد الإلكتروني"
+                      onclick="openAdminEmailForOrder('${escapeJs(o.id)}')">
+                      <i class="bi bi-envelope-fill"></i>
+                    </button>`
+                  : ""
+              }
+              ${
                 canDelete
                   ? `<button type="button" class="btn btn-sm btn-outline-danger" title="حذف الطلب نهائياً"
                       onclick="adminDeleteOrder('${escapeJs(o.id)}')">
@@ -831,12 +1061,16 @@ function quickAssignOrder(orderId, adminId) {
       assignedAdminId: targetAdmin ? targetAdmin.id : "",
       assignedAdminName: assignedName,
     },
-    assignedName ? `إسناد الطلب إلى المشرف: ${assignedName}` : "إلغاء إسناد الطلب عن المشرف",
+    assignedName
+      ? `إسناد الطلب إلى المشرف: ${assignedName}`
+      : "إلغاء إسناد الطلب عن المشرف",
   );
   svuVibrate(20);
   playNotificationSound("status");
   showToast(
-    assignedName ? `تم إسناد الطلب ${orderId} إلى ${assignedName}` : `تم إلغاء إسناد الطلب ${orderId}`,
+    assignedName
+      ? `تم إسناد الطلب ${orderId} إلى ${assignedName}`
+      : `تم إلغاء إسناد الطلب ${orderId}`,
     "success",
   );
   renderAllAdminViews();
@@ -848,8 +1082,16 @@ function quickChangeOrderStatus(orderId, newStatus) {
     return;
   }
   const label = SVU_STATUSES[newStatus]?.label || newStatus;
-  SVU_DB.updateOrder(orderId, { status: newStatus }, `تغيير حالة الطلب إلى "${label}"`);
-  showStatusPopupNotification(newStatus, orderId, `تم تحديث حالة الطلب إلى "${label}" وإشعار الطالب.`);
+  SVU_DB.updateOrder(
+    orderId,
+    { status: newStatus },
+    `تغيير حالة الطلب إلى "${label}"`,
+  );
+  showStatusPopupNotification(
+    newStatus,
+    orderId,
+    `تم تحديث حالة الطلب إلى "${label}" وإشعار الطالب.`,
+  );
   renderAllAdminViews();
 }
 
@@ -874,7 +1116,7 @@ async function adminDeleteOrder(orderId) {
 }
 
 /* ---------------------------------------------------------
-   5. مراجعة إشعارات الدفع والتسعير
+5. مراجعة إشعارات الدفع والتسعير
    --------------------------------------------------------- */
 function renderPaymentsSection() {
   const allOrders = SVU_ADMIN_AUTH.getVisibleOrders();
@@ -898,7 +1140,8 @@ function renderPaymentsSection() {
           </div>`
         : pendingOrders
             .map((o) => {
-              const payName = SVU_PAYMENT_METHODS[o.paymentMethod]?.name || o.paymentMethod;
+              const payName =
+                SVU_PAYMENT_METHODS[o.paymentMethod]?.name || o.paymentMethod;
               const srvName = SVU_SERVICES[o.service]?.name || o.service;
               const receiptHtml = o.receiptImage
                 ? `<img src="${o.receiptImage}" alt="إشعار الدفع" class="receipt-thumb border mb-2" onclick="openZoomImage(this.src)" />
@@ -948,7 +1191,9 @@ function renderPaymentsSection() {
 
   const cancelledOrders = allOrders.filter((o) => o.status === "cancelled");
   const cancelledSection = document.getElementById("cancelledPaymentsSection");
-  const cancelledContainer = document.getElementById("cancelledPaymentsContainer");
+  const cancelledContainer = document.getElementById(
+    "cancelledPaymentsContainer",
+  );
   if (!cancelledSection || !cancelledContainer) return;
 
   if (cancelledOrders.length === 0) {
@@ -959,7 +1204,8 @@ function renderPaymentsSection() {
   cancelledSection.classList.remove("d-none");
   cancelledContainer.innerHTML = cancelledOrders
     .map((o) => {
-      const payName = SVU_PAYMENT_METHODS[o.paymentMethod]?.name || o.paymentMethod;
+      const payName =
+        SVU_PAYMENT_METHODS[o.paymentMethod]?.name || o.paymentMethod;
       const waPhone = formatWhatsAppPhone(o.phone);
       const waMsg = encodeURIComponent(
         `مرحباً ${o.studentName}، بخصوص طلبك الملغي رقم ${o.id} ورقم الحوالة ${o.paymentRef || "-"}.`,
@@ -1004,26 +1250,39 @@ function approveOrderPayment(orderId, nextStatus) {
   }
 
   const label = SVU_STATUSES[nextStatus]?.label || nextStatus;
-  SVU_DB.updateOrder(orderId, updates, `تأكيد استلام الدفع وتحويل الطلب إلى "${label}"`);
-  showStatusPopupNotification(nextStatus, orderId, `تم تأكيد الدفع وتحويل الطلب إلى "${label}".`);
+  SVU_DB.updateOrder(
+    orderId,
+    updates,
+    `تأكيد استلام الدفع وتحويل الطلب إلى "${label}"`,
+  );
+  showStatusPopupNotification(
+    nextStatus,
+    orderId,
+    `تم تأكيد الدفع وتحويل الطلب إلى "${label}".`,
+  );
   renderAllAdminViews();
 }
 
 /* ---------------------------------------------------------
-   6. إدارة حسابات الطلاب + إعادة تعيين كلمة المرور
+6. إدارة حسابات الطلاب + مراسلة البريد الإلكتروني + إعادة تعيين كلمة المرور
    --------------------------------------------------------- */
 function renderStudentsTable() {
   const allStudents = SVU_AUTH.getStudents();
   const allOrders = SVU_DB.getOrders();
   const canManage = SVU_ADMIN_AUTH.hasPermission("manageStudents");
 
-  const rawQuery = (document.getElementById("studentsSearchInput")?.value || "").trim();
-  const searchMode = document.getElementById("studentsSearchBy")?.value || "name";
-  const progFilter = document.getElementById("studentsProgramFilter")?.value || "all";
+  const rawQuery = (
+    document.getElementById("studentsSearchInput")?.value || ""
+  ).trim();
+  const searchMode =
+    document.getElementById("studentsSearchBy")?.value || "name";
+  const progFilter =
+    document.getElementById("studentsProgramFilter")?.value || "all";
 
   const filtered = allStudents.filter((s) => {
     const matchProg = progFilter === "all" || s.program === progFilter;
-    const matchQuery = !rawQuery || matchesAdminStudentSearch(s, rawQuery, searchMode);
+    const matchQuery =
+      !rawQuery || matchesAdminStudentSearch(s, rawQuery, searchMode);
     return matchProg && matchQuery;
   });
 
@@ -1043,14 +1302,41 @@ function renderStudentsTable() {
       const orderCount = allOrders.filter(
         (o) =>
           o.studentAccountId === s.id ||
-          String(o.studentId || "").trim().toLowerCase() === String(s.studentId || "").trim().toLowerCase(),
+          String(o.studentId || "")
+            .trim()
+            .toLowerCase() ===
+            String(s.studentId || "")
+              .trim()
+              .toLowerCase(),
       ).length;
 
       const isActive = s.status !== "suspended";
       const waPhone = formatWhatsAppPhone(s.phone);
+      const hasEmail = Boolean(s.email && String(s.email).trim());
+
+      const emailInlineHtml = hasEmail
+        ? `<div class="mt-1">
+            <button type="button"
+              class="btn btn-link btn-sm p-0 text-decoration-none text-primary small d-inline-flex align-items-center gap-1"
+              dir="ltr"
+              title="اضغط لمراسلة الطالب عبر البريد الإلكتروني"
+              onclick="openAdminEmailForStudent('${escapeJs(s.id)}')">
+              <i class="bi ${s.emailVerified ? "bi-envelope-check-fill text-primary" : "bi-envelope-fill text-secondary"}"></i>
+              <span class="text-truncate" style="max-width:170px;">${escapeHtml(s.email)}</span>
+            </button>
+          </div>`
+        : '<div class="text-muted mt-1" style="font-size:0.72rem;">بدون بريد إلكتروني</div>';
+
+      const emailActionBtn = hasEmail
+        ? `<button type="button" class="btn btn-sm btn-outline-info" title="مراسلة عبر البريد الإلكتروني"
+            onclick="openAdminEmailForStudent('${escapeJs(s.id)}')">
+            <i class="bi bi-envelope-fill"></i>
+          </button>`
+        : "";
 
       const actionsHtml = canManage
         ? `<div class="d-flex flex-nowrap gap-1">
+            ${emailActionBtn}
             <button type="button" class="btn btn-sm btn-outline-primary" title="إعادة تعيين كلمة مرور الطالب"
               onclick="adminResetStudentPassword('${escapeJs(s.id)}')">
               <i class="bi bi-key"></i>
@@ -1065,7 +1351,9 @@ function renderStudentsTable() {
               <i class="bi bi-trash"></i>
             </button>
           </div>`
-        : '<span class="text-muted small">عرض فقط</span>';
+        : hasEmail
+          ? `<div class="d-flex flex-nowrap gap-1">${emailActionBtn}</div>`
+          : '<span class="text-muted small">عرض فقط</span>';
 
       return `
         <tr>
@@ -1076,6 +1364,7 @@ function renderStudentsTable() {
             <a href="https://wa.me/${waPhone}" target="_blank" class="text-decoration-none text-success fw-semibold" dir="ltr">
               <i class="bi bi-whatsapp me-1"></i>${escapeHtml(s.phone)}
             </a>
+            ${emailInlineHtml}
           </td>
           <td>
             <button type="button" class="btn btn-sm btn-link text-decoration-none fw-bold p-0"
@@ -1135,7 +1424,10 @@ async function adminResetStudentPassword(accountId) {
       `• كلمة المرور الجديدة: ${newPass}`,
       "يمكنك تغييرها في أي وقت من قائمة (تعديل بياناتي).",
     ].join("\n");
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(
+      `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`,
+      "_blank",
+    );
   }
 }
 
@@ -1187,11 +1479,366 @@ async function adminDeleteStudent(accountId, name) {
 }
 
 /* ---------------------------------------------------------
-   7. إدارة الخدمات + الأفرع + الأسئلة الشائعة + OneSignal + بيانات الموقع
+   نافذة مراسلة الطالب بالبريد الإلكتروني (طريقتان بحساب المنصة حصراً)
+   --------------------------------------------------------- */
+function ensureAdminEmailModal() {
+  let modalEl = document.getElementById("adminEmailComposeModal");
+  if (modalEl) return modalEl;
+
+  modalEl = document.createElement("div");
+  modalEl.id = "adminEmailComposeModal";
+  modalEl.className = "modal fade";
+  modalEl.tabIndex = -1;
+  modalEl.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-primary text-white py-3">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-envelope-paper-fill text-warning me-2"></i>
+            مراسلة الطالب عبر البريد الإلكتروني
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div id="adminEmailErrorBox" class="alert alert-danger py-2 px-3 small d-none rounded-3"></div>
+
+          <div class="bg-light border rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+              <div class="small text-muted">المستلم:</div>
+              <div class="fw-bold" id="adminEmailStudentName">-</div>
+              <div class="small text-primary fw-semibold" dir="ltr" id="adminEmailTargetAddress">-</div>
+            </div>
+            <button type="button" id="adminCopyStudentEmailBtn" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-copy me-1"></i> نسخ البريد
+            </button>
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-semibold text-muted mb-2">قوالب سريعة:</div>
+            <div class="d-flex flex-wrap gap-1">
+              <button type="button" class="btn btn-sm btn-outline-primary admin-email-tpl-btn" data-tpl="ready">
+                <i class="bi bi-check-circle me-1"></i> جاهزية الحل
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary admin-email-tpl-btn" data-tpl="paid">
+                <i class="bi bi-credit-card me-1"></i> تأكيد الدفع
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary admin-email-tpl-btn" data-tpl="followup">
+                <i class="bi bi-chat-dots me-1"></i> متابعة واستفسار
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="adminEmailSubjectInput" class="form-label small fw-semibold">عنوان الرسالة <span class="text-danger">*</span></label>
+            <input type="text" id="adminEmailSubjectInput" class="form-control" placeholder="عنوان الرسالة..." required />
+          </div>
+
+          <div class="mb-3">
+            <label for="adminEmailBodyInput" class="form-label small fw-semibold">نص الرسالة <span class="text-danger">*</span></label>
+            <textarea id="adminEmailBodyInput" class="form-control" rows="5" placeholder="اكتب رسالتك للطالب هنا..." required></textarea>
+          </div>
+
+          <div class="bg-warning bg-opacity-10 border border-warning border-opacity-25 rounded-3 p-3">
+            <label for="adminPlatformSenderEmailInput" class="form-label small fw-bold text-dark mb-1">
+              <i class="bi bi-shield-lock-fill text-warning me-1"></i>
+              بريد المنصة الرسمي (يُحفظ مرة واحدة لضمان فتح Gmail بحساب المنصة حصراً)
+            </label>
+            <input type="email" id="adminPlatformSenderEmailInput" class="form-control form-control-sm" dir="ltr"
+              placeholder="مثال: academic.advisor.svu@gmail.com" />
+            <div class="form-text small mb-0">
+              • زر <strong>«إرسال فوري من اللوحة»</strong> يرسل تلقائياً من حساب المنصة المربوط بالسكربت على كل الأجهزة.<br>
+              • زر <strong>«فتح في Gmail»</strong> يستخدم هذا العنوان لفتح حساب المنصة مباشرةً بدل حسابك الشخصي.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-3 d-flex flex-wrap justify-content-between gap-2">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">إغلاق</button>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="adminOpenGmailBtn" class="btn btn-outline-primary fw-bold">
+              <i class="bi bi-google me-1"></i> فتح في Gmail (بحساب المنصة)
+            </button>
+            <button type="button" id="adminSendDirectEmailBtn" class="btn btn-primary fw-bold px-4">
+              <i class="bi bi-send-fill me-1"></i> إرسال فوري من اللوحة
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  document.body.appendChild(modalEl);
+  adminEmailModal = new bootstrap.Modal(modalEl);
+
+  const senderInput = document.getElementById("adminPlatformSenderEmailInput");
+  try {
+    senderInput.value =
+      localStorage.getItem(SVU_PLATFORM_SENDER_EMAIL_KEY) || "";
+  } catch {}
+  senderInput.addEventListener("input", () => {
+    try {
+      localStorage.setItem(
+        SVU_PLATFORM_SENDER_EMAIL_KEY,
+        senderInput.value.trim(),
+      );
+    } catch {}
+  });
+
+  document
+    .getElementById("adminCopyStudentEmailBtn")
+    .addEventListener("click", () => {
+      if (currentEmailContext?.email) {
+        svuCopyText(
+          currentEmailContext.email,
+          "تم نسخ البريد الإلكتروني للطالب!",
+        );
+      }
+    });
+
+  modalEl.querySelectorAll(".admin-email-tpl-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!currentEmailContext) return;
+      const tpl = btn.dataset.tpl;
+      const orderPart = currentEmailContext.orderId
+        ? `رقم ${currentEmailContext.orderId}${currentEmailContext.courseCode ? " لمادة " + currentEmailContext.courseCode : ""}`
+        : "";
+
+      if (tpl === "ready") {
+        setVal(
+          "adminEmailSubjectInput",
+          `طلبك ${currentEmailContext.orderId || ""} أصبح جاهزاً للاستلام - ${SVU_CONFIG.brandName}`.trim(),
+        );
+        setVal(
+          "adminEmailBodyInput",
+          `نود إعلامك بأن طلبك ${orderPart} قد أصبح جاهزاً للاستلام الآن.\nيمكنك الدخول إلى قسم «متابعة طلباتي» في منصة ${SVU_CONFIG.brandName} لتحميل الحل النهائي مباشرة.\nمع تمنياتنا لك بالتوفيق والنجاح!`,
+        );
+      } else if (tpl === "paid") {
+        setVal(
+          "adminEmailSubjectInput",
+          `تم تأكيد الدفع لطلبك ${currentEmailContext.orderId || ""} - ${SVU_CONFIG.brandName}`.trim(),
+        );
+        setVal(
+          "adminEmailBodyInput",
+          `تم تأكيد استلام الدفعة الخاصة بطلبك ${orderPart} بنجاح، وقد تم تحويل الطلب للمختص للمباشرة بالعمل فوراً.\nيمكنك متابعة مراحل الإنجاز لحظياً من لوحة طلباتك.`,
+        );
+      } else {
+        setVal(
+          "adminEmailSubjectInput",
+          `متابعة بخصوص ${orderPart || "حسابك"} - ${SVU_CONFIG.brandName}`,
+        );
+        setVal(
+          "adminEmailBodyInput",
+          `نتواصل معك من إدارة منصة ${SVU_CONFIG.brandName} بخصوص ${orderPart || "حسابك لدينا"}.\nيرجى الرد على هذه الرسالة أو التواصل معنا عبر واتساب المنصة لاستكمال التفاصيل.`,
+        );
+      }
+    });
+  });
+
+  // الطريقة 1: الإرسال الفوري من داخل اللوحة عبر سكربت حساب المنصة حصراً
+  document
+    .getElementById("adminSendDirectEmailBtn")
+    .addEventListener("click", async () => {
+      if (!currentEmailContext?.email) return;
+      const errBox = document.getElementById("adminEmailErrorBox");
+      errBox.classList.add("d-none");
+
+      const subject = document
+        .getElementById("adminEmailSubjectInput")
+        .value.trim();
+      const message = document
+        .getElementById("adminEmailBodyInput")
+        .value.trim();
+      if (!subject || !message) {
+        errBox.textContent = "يرجى كتابة عنوان الرسالة ونصّها قبل الإرسال.";
+        errBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return;
+      }
+
+      const btn = document.getElementById("adminSendDirectEmailBtn");
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span> جاري الإرسال...';
+
+      try {
+        const response = await fetch(SVU_ADMIN_EMAIL_SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            type: "custom",
+            email: currentEmailContext.email,
+            name: currentEmailContext.studentName,
+            subject: subject,
+            message: message,
+            orderId: currentEmailContext.orderId || "",
+          }),
+        });
+
+        if (!response.ok)
+          throw new Error("فشل الاتصال بخدمة البريد الإلكتروني.");
+        const result = await response.json();
+        if (!result || result.status !== "success") {
+          throw new Error(
+            (result && result.message) || "تعذر إرسال البريد الإلكتروني.",
+          );
+        }
+
+        if (currentEmailContext.orderId) {
+          SVU_DB.updateOrder(
+            currentEmailContext.orderId,
+            { lastEmailSentAt: new Date().toISOString() },
+            `إرسال بريد إلكتروني للطالب (${subject})`,
+          );
+        }
+
+        svuVibrate(30);
+        playNotificationSound("success");
+        showToast(
+          `تم إرسال البريد الإلكتروني إلى ${currentEmailContext.studentName} بحساب المنصة بنجاح!`,
+          "success",
+        );
+        adminEmailModal.hide();
+      } catch (err) {
+        console.error("Admin direct email failed:", err);
+        errBox.textContent =
+          "تعذر إرسال البريد من اللوحة. تأكد من تحديث كود Google Apps Script ونشر إصدار جديد، أو استخدم زر «فتح في Gmail».";
+        errBox.classList.remove("d-none");
+        playNotificationSound("error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
+    });
+
+  // الطريقة 2: فتح Gmail مباشرة بحساب المنصة حصراً (authuser)
+  document.getElementById("adminOpenGmailBtn").addEventListener("click", () => {
+    if (!currentEmailContext?.email) return;
+    const errBox = document.getElementById("adminEmailErrorBox");
+    errBox.classList.add("d-none");
+
+    const senderEmail = document
+      .getElementById("adminPlatformSenderEmailInput")
+      .value.trim();
+    const subject = document
+      .getElementById("adminEmailSubjectInput")
+      .value.trim();
+    const message = document.getElementById("adminEmailBodyInput").value.trim();
+
+    if (!senderEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(senderEmail)) {
+      errBox.textContent =
+        "لضمان فتح Gmail بحساب المنصة حصراً (وليس حسابك الشخصي)، أدخل بريد المنصة الرسمي في الحقل الأصفر بالأسفل مرة واحدة فقط.";
+      errBox.classList.remove("d-none");
+      document.getElementById("adminPlatformSenderEmailInput").focus();
+      playNotificationSound("error");
+      return;
+    }
+
+    try {
+      localStorage.setItem(SVU_PLATFORM_SENDER_EMAIL_KEY, senderEmail);
+    } catch {}
+
+    const gmailUrl =
+      "https://mail.google.com/mail/?authuser=" +
+      encodeURIComponent(senderEmail) +
+      "&view=cm&fs=1&to=" +
+      encodeURIComponent(currentEmailContext.email) +
+      "&su=" +
+      encodeURIComponent(subject) +
+      "&body=" +
+      encodeURIComponent(message);
+
+    svuVibrate(20);
+    window.open(gmailUrl, "_blank");
+
+    if (currentEmailContext.orderId) {
+      SVU_DB.updateOrder(
+        currentEmailContext.orderId,
+        { lastEmailSentAt: new Date().toISOString() },
+        `فتح مراسلة عبر Gmail للطالب (${subject || "بدون عنوان"})`,
+      );
+    }
+    showToast(
+      `تم فتح Gmail بحساب المنصة (${senderEmail}) لمراسلة الطالب.`,
+      "info",
+    );
+  });
+
+  return modalEl;
+}
+
+function openAdminEmailModal(context) {
+  if (!context || !context.email) {
+    showToast("لا يوجد بريد إلكتروني مسجّل لهذا الطالب.", "warning");
+    return;
+  }
+
+  ensureAdminEmailModal();
+  currentEmailContext = context;
+
+  document.getElementById("adminEmailErrorBox")?.classList.add("d-none");
+  setText("adminEmailStudentName", context.studentName || "طالب");
+  setText("adminEmailTargetAddress", context.email);
+  setVal(
+    "adminEmailSubjectInput",
+    context.defaultSubject || `رسالة من إدارة ${SVU_CONFIG.brandName}`,
+  );
+  setVal("adminEmailBodyInput", context.defaultBody || "");
+
+  try {
+    const savedSender =
+      localStorage.getItem(SVU_PLATFORM_SENDER_EMAIL_KEY) || "";
+    if (savedSender) setVal("adminPlatformSenderEmailInput", savedSender);
+  } catch {}
+
+  adminEmailModal?.show();
+}
+
+function openAdminEmailForStudent(studentAccountId) {
+  const student = SVU_AUTH.getStudents().find((s) => s.id === studentAccountId);
+  if (!student || !student.email) {
+    showToast("لا يوجد بريد إلكتروني مسجّل لهذا الطالب.", "warning");
+    return;
+  }
+
+  openAdminEmailModal({
+    email: student.email,
+    studentName: student.fullName,
+    orderId: "",
+    courseCode: "",
+    defaultSubject: `رسالة من إدارة ${SVU_CONFIG.brandName}`,
+    defaultBody: `مرحباً ${student.fullName}،\nنتواصل معك من إدارة منصة ${SVU_CONFIG.brandName}.\n`,
+  });
+}
+
+function openAdminEmailForOrder(orderId) {
+  const order = SVU_DB.getOrderById(orderId);
+  if (!order) return;
+  const email = getStudentEmailForOrder(order);
+  if (!email) {
+    showToast("لا يوجد بريد إلكتروني مسجّل لهذا الطالب.", "warning");
+    return;
+  }
+
+  openAdminEmailModal({
+    email: email,
+    studentName: order.studentName,
+    orderId: order.id,
+    courseCode: order.courseCode || "",
+    defaultSubject: `بخصوص طلبك رقم ${order.id} (${order.courseCode || ""}) - ${SVU_CONFIG.brandName}`,
+    defaultBody: `نود التواصل معك بخصوص طلبك رقم ${order.id}${order.courseCode ? " لمادة " + order.courseCode : ""}.\n`,
+  });
+}
+
+/* ---------------------------------------------------------
+7. إدارة الخدمات + الأفرع + الأسئلة الشائعة + إصدار التطبيق + OneSignal
    --------------------------------------------------------- */
 function ensureDynamicCatalogBlocks() {
   const catalogSection = document.getElementById("section-catalog");
-  if (!catalogSection || document.getElementById("dynamicHomeContentAdminBlock")) return;
+  if (
+    !catalogSection ||
+    document.getElementById("dynamicHomeContentAdminBlock")
+  )
+    return;
 
   const block = document.createElement("div");
   block.id = "dynamicHomeContentAdminBlock";
@@ -1264,6 +1911,43 @@ function ensureDynamicCatalogBlocks() {
       </div>
     </div>
 
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <h5 class="fw-bold mb-1">
+            <i class="bi bi-phone-flip text-success me-1"></i>
+            إدارة إصدار التطبيق وتنبيه التحديث (APK & Update Banner)
+          </h5>
+          <p class="text-muted small mb-0">
+            عند رفع رقم الإصدار هنا (مثلاً من <strong>1.0</strong> إلى <strong>1.1</strong>) يظهر تلقائياً شريط تنبيه للطلاب يوجّههم لصفحة التحميل <code>download.html</code>.
+          </p>
+        </div>
+        <a href="download.html" target="_blank" class="btn btn-sm btn-outline-success fw-semibold rounded-3">
+          <i class="bi bi-box-arrow-up-left me-1"></i> معاينة صفحة التحميل
+        </a>
+      </div>
+      <form id="appReleaseConfigForm" class="row g-3 mt-1">
+        <div class="col-md-3">
+          <label for="appVersionInput" class="form-label small fw-semibold">رقم الإصدار الحالي <span class="text-danger">*</span></label>
+          <input type="text" id="appVersionInput" class="form-control" dir="ltr" required placeholder="1.0" />
+        </div>
+        <div class="col-md-5">
+          <label for="apkDownloadUrlInput" class="form-label small fw-semibold">رابط ملف التطبيق (APK)</label>
+          <input type="text" id="apkDownloadUrlInput" class="form-control" dir="ltr" placeholder="Academic-Advisor-A+.apk" />
+        </div>
+        <div class="col-md-4">
+          <label for="appUpdateNoticeInput" class="form-label small fw-semibold">ملاحظة التحديث للطلاب (اختياري)</label>
+          <input type="text" id="appUpdateNoticeInput" class="form-control" placeholder="مثال: يتوفر تحديث جديد بميزات إضافية!" />
+        </div>
+        <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+          <button type="submit" class="btn btn-success fw-bold px-4">
+            <i class="bi bi-cloud-check-fill me-1"></i> حفظ إعدادات الإصدار والتحديث
+          </button>
+          <span class="small text-muted">تذكّر تحديث <code>SVU_CLIENT_APP_VERSION</code> في <code>app.js</code> عند بناء ملف APK جديد.</span>
+        </div>
+      </form>
+    </div>
+
     <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
       <h5 class="fw-bold mb-1"><i class="bi bi-bell-fill text-warning me-1"></i> إعدادات إشعارات الخلفية (OneSignal Push)</h5>
       <p class="text-muted small mb-3">اربط حساب OneSignal المجاني لإرسال إشعارات حقيقية للموبايل حتى لو كان تطبيق الطلاب أو لوحة التحكم مغلقاً بالكامل.</p>
@@ -1285,166 +1969,266 @@ function ensureDynamicCatalogBlocks() {
 
   catalogSection.appendChild(block);
 
-  document.getElementById("servicesSectionHeaderForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
-    SVU_CONFIG.servicesSectionTitle = document.getElementById("homeSrvSecTitleInput").value.trim();
-    SVU_CONFIG.servicesSectionSubtitle = document.getElementById("homeSrvSecSubtitleInput").value.trim();
-    try {
-      await SVU_CATALOG.saveAll();
-      playNotificationSound("success");
-      showToast("تم تحديث عنوان ووصف قسم الخدمات في الرئيسية فوراً!", "success");
-    } catch {
-      showToast("تعذر حفظ التعديل على السيرفر.", "danger");
-    }
-  });
+  document
+    .getElementById("servicesSectionHeaderForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+      SVU_CONFIG.servicesSectionTitle = document
+        .getElementById("homeSrvSecTitleInput")
+        .value.trim();
+      SVU_CONFIG.servicesSectionSubtitle = document
+        .getElementById("homeSrvSecSubtitleInput")
+        .value.trim();
+      try {
+        await SVU_CATALOG.saveAll();
+        playNotificationSound("success");
+        showToast(
+          "تم تحديث عنوان ووصف قسم الخدمات في الرئيسية فوراً!",
+          "success",
+        );
+      } catch {
+        showToast("تعذر حفظ التعديل على السيرفر.", "danger");
+      }
+    });
 
-  document.getElementById("faqCancelEditBtn")?.addEventListener("click", resetFaqForm);
+  document
+    .getElementById("faqCancelEditBtn")
+    ?.addEventListener("click", resetFaqForm);
 
-  document.getElementById("faqEditorForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  document
+    .getElementById("faqEditorForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
 
-    const qText = document.getElementById("faqQuestionInput").value.trim();
-    const aText = document.getElementById("faqAnswerInput").value.trim();
-    if (!qText || !aText) {
-      showToast("يرجى كتابة السؤال والإجابة.", "warning");
-      return;
-    }
+      const qText = document.getElementById("faqQuestionInput").value.trim();
+      const aText = document.getElementById("faqAnswerInput").value.trim();
+      if (!qText || !aText) {
+        showToast("يرجى كتابة السؤال والإجابة.", "warning");
+        return;
+      }
 
-    const editIdxRaw = document.getElementById("faqEditIndex").value.trim();
-    if (editIdxRaw !== "") {
-      const idx = parseInt(editIdxRaw, 10);
-      if (!isNaN(idx) && SVU_FAQS[idx]) {
-        SVU_FAQS[idx] = {
-          id: SVU_FAQS[idx].id || SVU_CATALOG.generateKey("faq"),
+      const editIdxRaw = document.getElementById("faqEditIndex").value.trim();
+      if (editIdxRaw !== "") {
+        const idx = parseInt(editIdxRaw, 10);
+        if (!isNaN(idx) && SVU_FAQS[idx]) {
+          SVU_FAQS[idx] = {
+            id: SVU_FAQS[idx].id || SVU_CATALOG.generateKey("faq"),
+            question: qText,
+            answer: aText,
+          };
+        }
+      } else {
+        SVU_FAQS.push({
+          id: SVU_CATALOG.generateKey("faq"),
           question: qText,
           answer: aText,
-        };
+        });
       }
-    } else {
-      SVU_FAQS.push({ id: SVU_CATALOG.generateKey("faq"), question: qText, answer: aText });
-    }
 
-    try {
-      await SVU_CATALOG.saveAll();
-      resetFaqForm();
-      playNotificationSound("success");
-      showToast("تم حفظ الأسئلة الشائعة وتحديث الصفحة الرئيسية فوراً!", "success");
-      renderCatalogSection();
-    } catch {
-      showToast("تعذر حفظ الأسئلة الشائعة على السيرفر.", "danger");
-    }
-  });
+      try {
+        await SVU_CATALOG.saveAll();
+        resetFaqForm();
+        playNotificationSound("success");
+        showToast(
+          "تم حفظ الأسئلة الشائعة وتحديث الصفحة الرئيسية فوراً!",
+          "success",
+        );
+        renderCatalogSection();
+      } catch {
+        showToast("تعذر حفظ الأسئلة الشائعة على السيرفر.", "danger");
+      }
+    });
 
-  document.getElementById("oneSignalConfigForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
-    SVU_CONFIG.oneSignalAppId = document.getElementById("osAppIdInput").value.trim();
-    SVU_CONFIG.oneSignalRestKey = document.getElementById("osRestKeyInput").value.trim();
-    try {
-      await SVU_CATALOG.saveAll();
-      SVU_PUSH.initialized = false;
-      SVU_PUSH.init();
-      playNotificationSound("success");
-      showToast("تم حفظ إعدادات OneSignal بنجاح!", "success");
-    } catch {
-      showToast("تعذر حفظ إعدادات OneSignal على السيرفر.", "danger");
-    }
-  });
+  document
+    .getElementById("appReleaseConfigForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+
+      const ver =
+        document.getElementById("appVersionInput").value.trim() || "1.0";
+      const apkUrl =
+        document.getElementById("apkDownloadUrlInput").value.trim() ||
+        "Academic-Advisor-A+.apk";
+      const notice = document
+        .getElementById("appUpdateNoticeInput")
+        .value.trim();
+
+      SVU_CONFIG.appVersion = ver;
+      SVU_CONFIG.apkDownloadUrl = apkUrl;
+      SVU_CONFIG.appUpdateNotice = notice;
+
+      try {
+        await SVU_CATALOG.saveAll();
+        renderAdminAppStatsStrip();
+        playNotificationSound("success");
+        showToast(
+          `تم حفظ إعدادات الإصدار (${ver}) وتحديث صفحة التحميل والتنبيهات فوراً!`,
+          "success",
+        );
+      } catch {
+        showToast("تعذر حفظ إعدادات الإصدار على السيرفر.", "danger");
+      }
+    });
+
+  document
+    .getElementById("oneSignalConfigForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+      SVU_CONFIG.oneSignalAppId = document
+        .getElementById("osAppIdInput")
+        .value.trim();
+      SVU_CONFIG.oneSignalRestKey = document
+        .getElementById("osRestKeyInput")
+        .value.trim();
+      try {
+        await SVU_CATALOG.saveAll();
+        SVU_PUSH.initialized = false;
+        SVU_PUSH.init();
+        playNotificationSound("success");
+        showToast("تم حفظ إعدادات OneSignal بنجاح!", "success");
+      } catch {
+        showToast("تعذر حفظ إعدادات OneSignal على السيرفر.", "danger");
+      }
+    });
 }
 
 function initCatalogHandlers() {
   ensureDynamicCatalogBlocks();
 
-  document.getElementById("srvCancelEditBtn")?.addEventListener("click", resetServiceForm);
-  document.getElementById("serviceEditorForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  document
+    .getElementById("srvCancelEditBtn")
+    ?.addEventListener("click", resetServiceForm);
+  document
+    .getElementById("serviceEditorForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
 
-    const key = document.getElementById("srvEditKey").value.trim() || SVU_CATALOG.generateKey("srv");
-    SVU_SERVICES[key] = {
-      name: document.getElementById("srvNameInput").value.trim(),
-      basePrice: Number(document.getElementById("srvPriceInput").value || 0),
-      icon: document.getElementById("srvIconSelect").value,
-      description: document.getElementById("srvDescInput").value.trim(),
-      active: document.getElementById("srvActiveCheck").checked,
-    };
+      const key =
+        document.getElementById("srvEditKey").value.trim() ||
+        SVU_CATALOG.generateKey("srv");
+      SVU_SERVICES[key] = {
+        name: document.getElementById("srvNameInput").value.trim(),
+        basePrice: Number(document.getElementById("srvPriceInput").value || 0),
+        icon: document.getElementById("srvIconSelect").value,
+        description: document.getElementById("srvDescInput").value.trim(),
+        active: document.getElementById("srvActiveCheck").checked,
+      };
 
-    try {
-      await SVU_CATALOG.saveAll();
-      resetServiceForm();
-      playNotificationSound("success");
-      showToast("تم حفظ الخدمة وتحديث الموقع للطلاب فوراً!", "success");
-      renderCatalogSection();
-    } catch {
-      showToast("تعذر حفظ الخدمة على السيرفر.", "danger");
-    }
-  });
+      try {
+        await SVU_CATALOG.saveAll();
+        resetServiceForm();
+        playNotificationSound("success");
+        showToast("تم حفظ الخدمة وتحديث الموقع للطلاب فوراً!", "success");
+        renderCatalogSection();
+      } catch {
+        showToast("تعذر حفظ الخدمة على السيرفر.", "danger");
+      }
+    });
 
-  document.getElementById("pricingRulesForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  document
+    .getElementById("pricingRulesForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
 
-    SVU_CONFIG.urgentFee = Number(document.getElementById("ruleUrgentFeeInput").value || 0);
-    SVU_CONFIG.urgentDays = Number(document.getElementById("ruleUrgentDaysInput").value || 0);
-    SVU_CONFIG.globalDiscount = Number(document.getElementById("ruleGlobalDiscountInput").value || 0);
-    SVU_CONFIG.globalDiscountNote = document.getElementById("ruleGlobalDiscountNoteInput").value.trim();
+      SVU_CONFIG.urgentFee = Number(
+        document.getElementById("ruleUrgentFeeInput").value || 0,
+      );
+      SVU_CONFIG.urgentDays = Number(
+        document.getElementById("ruleUrgentDaysInput").value || 0,
+      );
+      SVU_CONFIG.globalDiscount = Number(
+        document.getElementById("ruleGlobalDiscountInput").value || 0,
+      );
+      SVU_CONFIG.globalDiscountNote = document
+        .getElementById("ruleGlobalDiscountNoteInput")
+        .value.trim();
 
-    try {
-      await SVU_CATALOG.saveAll();
-      playNotificationSound("success");
-      showToast("تم حفظ قواعد الاستعجال والحسم العام بنجاح!", "success");
-    } catch {
-      showToast("تعذر حفظ القواعد على السيرفر.", "danger");
-    }
-  });
+      try {
+        await SVU_CATALOG.saveAll();
+        playNotificationSound("success");
+        showToast("تم حفظ قواعد الاستعجال والحسم العام بنجاح!", "success");
+      } catch {
+        showToast("تعذر حفظ القواعد على السيرفر.", "danger");
+      }
+    });
 
-  document.getElementById("progCancelEditBtn")?.addEventListener("click", resetProgramForm);
-  document.getElementById("programEditorForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  document
+    .getElementById("progCancelEditBtn")
+    ?.addEventListener("click", resetProgramForm);
+  document
+    .getElementById("programEditorForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
 
-    const key = document.getElementById("progEditKey").value.trim() || SVU_CATALOG.generateKey("prog");
-    SVU_PROGRAMS[key] = {
-      name: document.getElementById("progNameInput").value.trim(),
-      discountAmount: Number(document.getElementById("progDiscountInput").value || 0),
-      offerNote: document.getElementById("progOfferNoteInput").value.trim(),
-    };
+      const key =
+        document.getElementById("progEditKey").value.trim() ||
+        SVU_CATALOG.generateKey("prog");
+      SVU_PROGRAMS[key] = {
+        name: document.getElementById("progNameInput").value.trim(),
+        discountAmount: Number(
+          document.getElementById("progDiscountInput").value || 0,
+        ),
+        offerNote: document.getElementById("progOfferNoteInput").value.trim(),
+      };
 
-    try {
-      await SVU_CATALOG.saveAll();
-      resetProgramForm();
-      populateProgramFilters();
-      playNotificationSound("success");
-      showToast("تم حفظ الفرع الدراسي وتحديث القوائم فوراً!", "success");
-      renderCatalogSection();
-    } catch {
-      showToast("تعذر حفظ الفرع على السيرفر.", "danger");
-    }
-  });
+      try {
+        await SVU_CATALOG.saveAll();
+        resetProgramForm();
+        populateProgramFilters();
+        playNotificationSound("success");
+        showToast("تم حفظ الفرع الدراسي وتحديث القوائم فوراً!", "success");
+        renderCatalogSection();
+      } catch {
+        showToast("تعذر حفظ الفرع على السيرفر.", "danger");
+      }
+    });
 
-  document.getElementById("siteConfigForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
+  document
+    .getElementById("siteConfigForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
 
-    SVU_CONFIG.brandName = document.getElementById("siteBrandNameInput").value.trim();
-    SVU_CONFIG.currency = document.getElementById("siteCurrencyInput").value.trim();
-    SVU_CONFIG.whatsappNumber = document.getElementById("siteWhatsappInput").value.trim();
-    SVU_CONFIG.whatsappChannel = document.getElementById("siteChannelInput").value.trim();
-    SVU_CONFIG.showOfferBanner = document.getElementById("siteShowOfferBannerCheck").checked;
-    SVU_CONFIG.offerBannerBadge = document.getElementById("siteOfferBadgeInput").value.trim();
-    SVU_CONFIG.offerBannerTitle = document.getElementById("siteOfferTitleInput").value.trim();
-    SVU_CONFIG.offerBannerDesc = document.getElementById("siteOfferDescInput").value.trim();
+      SVU_CONFIG.brandName = document
+        .getElementById("siteBrandNameInput")
+        .value.trim();
+      SVU_CONFIG.currency = document
+        .getElementById("siteCurrencyInput")
+        .value.trim();
+      SVU_CONFIG.whatsappNumber = document
+        .getElementById("siteWhatsappInput")
+        .value.trim();
+      SVU_CONFIG.whatsappChannel = document
+        .getElementById("siteChannelInput")
+        .value.trim();
+      SVU_CONFIG.showOfferBanner = document.getElementById(
+        "siteShowOfferBannerCheck",
+      ).checked;
+      SVU_CONFIG.offerBannerBadge = document
+        .getElementById("siteOfferBadgeInput")
+        .value.trim();
+      SVU_CONFIG.offerBannerTitle = document
+        .getElementById("siteOfferTitleInput")
+        .value.trim();
+      SVU_CONFIG.offerBannerDesc = document
+        .getElementById("siteOfferDescInput")
+        .value.trim();
 
-    try {
-      await SVU_CATALOG.saveAll();
-      playNotificationSound("success");
-      showToast("تم حفظ بيانات الموقع وبانر العروض بنجاح!", "success");
-    } catch {
-      showToast("تعذر حفظ بيانات الموقع على السيرفر.", "danger");
-    }
-  });
+      try {
+        await SVU_CATALOG.saveAll();
+        playNotificationSound("success");
+        showToast("تم حفظ بيانات الموقع وبانر العروض بنجاح!", "success");
+      } catch {
+        showToast("تعذر حفظ بيانات الموقع على السيرفر.", "danger");
+      }
+    });
 }
 
 function renderCatalogSection() {
@@ -1521,8 +2305,17 @@ function renderCatalogSection() {
   setVal("siteOfferBadgeInput", SVU_CONFIG.offerBannerBadge || "");
   setVal("siteOfferTitleInput", SVU_CONFIG.offerBannerTitle || "");
   setVal("siteOfferDescInput", SVU_CONFIG.offerBannerDesc || "");
-  setVal("homeSrvSecTitleInput", SVU_CONFIG.servicesSectionTitle || "خدماتنا الأكاديمية المتكاملة");
+  setVal(
+    "homeSrvSecTitleInput",
+    SVU_CONFIG.servicesSectionTitle || "خدماتنا الأكاديمية المتكاملة",
+  );
   setVal("homeSrvSecSubtitleInput", SVU_CONFIG.servicesSectionSubtitle || "");
+  setVal("appVersionInput", SVU_CONFIG.appVersion || "1.0");
+  setVal(
+    "apkDownloadUrlInput",
+    SVU_CONFIG.apkDownloadUrl || "Academic-Advisor-A+.apk",
+  );
+  setVal("appUpdateNoticeInput", SVU_CONFIG.appUpdateNotice || "");
   setVal("osAppIdInput", SVU_CONFIG.oneSignalAppId || "");
   setVal("osRestKeyInput", SVU_CONFIG.oneSignalRestKey || "");
 
@@ -1563,7 +2356,8 @@ function editCatalogFaq(index) {
   setVal("faqQuestionInput", item.question || "");
   setVal("faqAnswerInput", item.answer || "");
   const titleEl = document.getElementById("faqFormTitle");
-  if (titleEl) titleEl.innerHTML = `<i class="bi bi-pencil-square me-1"></i> تعديل السؤال الشائع #${index + 1}`;
+  if (titleEl)
+    titleEl.innerHTML = `<i class="bi bi-pencil-square me-1"></i> تعديل السؤال الشائع #${index + 1}`;
   document.getElementById("faqCancelEditBtn")?.classList.remove("d-none");
   document.getElementById("faqQuestionInput")?.focus();
 }
@@ -1572,7 +2366,9 @@ function resetFaqForm() {
   document.getElementById("faqEditorForm")?.reset();
   setVal("faqEditIndex", "");
   const titleEl = document.getElementById("faqFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-plus-circle me-1"></i> إضافة سؤال شائع جديد';
+  if (titleEl)
+    titleEl.innerHTML =
+      '<i class="bi bi-plus-circle me-1"></i> إضافة سؤال شائع جديد';
   document.getElementById("faqCancelEditBtn")?.classList.add("d-none");
 }
 
@@ -1593,7 +2389,8 @@ async function moveCatalogFaq(index, direction) {
 }
 
 async function deleteCatalogFaq(index) {
-  if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog") || !SVU_FAQS[index]) return;
+  if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog") || !SVU_FAQS[index])
+    return;
   const ok = await svuConfirm({
     title: "حذف سؤال شائع",
     message: "هل أنت متأكد من حذف هذا السؤال من الصفحة الرئيسية؟",
@@ -1626,7 +2423,8 @@ function editCatalogService(key) {
   const chk = document.getElementById("srvActiveCheck");
   if (chk) chk.checked = s.active !== false;
   const titleEl = document.getElementById("srvFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-pencil-square me-1"></i> تعديل الخدمة';
+  if (titleEl)
+    titleEl.innerHTML = '<i class="bi bi-pencil-square me-1"></i> تعديل الخدمة';
   document.getElementById("srvCancelEditBtn")?.classList.remove("d-none");
 }
 
@@ -1636,7 +2434,9 @@ function resetServiceForm() {
   const chk = document.getElementById("srvActiveCheck");
   if (chk) chk.checked = true;
   const titleEl = document.getElementById("srvFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-plus-circle me-1"></i> إضافة خدمة جديدة';
+  if (titleEl)
+    titleEl.innerHTML =
+      '<i class="bi bi-plus-circle me-1"></i> إضافة خدمة جديدة';
   document.getElementById("srvCancelEditBtn")?.classList.add("d-none");
 }
 
@@ -1666,7 +2466,9 @@ function editCatalogProgram(key) {
   setVal("progDiscountInput", Number(p.discountAmount || 0));
   setVal("progOfferNoteInput", p.offerNote || "");
   const titleEl = document.getElementById("progFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-pencil-square me-1"></i> تعديل الفرع الدراسي';
+  if (titleEl)
+    titleEl.innerHTML =
+      '<i class="bi bi-pencil-square me-1"></i> تعديل الفرع الدراسي';
   document.getElementById("progCancelEditBtn")?.classList.remove("d-none");
 }
 
@@ -1675,7 +2477,9 @@ function resetProgramForm() {
   setVal("progEditKey", "");
   setVal("progDiscountInput", "0");
   const titleEl = document.getElementById("progFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-plus-circle me-1"></i> إضافة فرع دراسي جديد';
+  if (titleEl)
+    titleEl.innerHTML =
+      '<i class="bi bi-plus-circle me-1"></i> إضافة فرع دراسي جديد';
   document.getElementById("progCancelEditBtn")?.classList.add("d-none");
 }
 
@@ -1699,7 +2503,7 @@ async function deleteCatalogProgram(key) {
 }
 
 /* ---------------------------------------------------------
-   8. إعدادات الدفع وباركود شام كاش
+8. إعدادات الدفع وباركود شام كاش
    --------------------------------------------------------- */
 function initPaymentSettingsForm() {
   const form = document.getElementById("paymentSettingsForm");
@@ -1715,14 +2519,22 @@ function initPaymentSettingsForm() {
         pendingBarcodeDataUrl = dataUrl;
         updateBarcodePreviewUI(dataUrl);
       })
-      .catch(() => showToast("تعذر قراءة صورة الباركود، يرجى اختيار صورة صالحة.", "warning"));
+      .catch(() =>
+        showToast(
+          "تعذر قراءة صورة الباركود، يرجى اختيار صورة صالحة.",
+          "warning",
+        ),
+      );
   });
 
   removeBtn?.addEventListener("click", () => {
     pendingBarcodeDataUrl = "";
     if (barcodeInput) barcodeInput.value = "";
     updateBarcodePreviewUI("");
-    showToast("تمت إزالة الباركود، اضغط (حفظ الإعدادات) لتثبيت التغيير.", "info");
+    showToast(
+      "تمت إزالة الباركود، اضغط (حفظ الإعدادات) لتثبيت التغيير.",
+      "info",
+    );
   });
 
   form.addEventListener("submit", async (e) => {
@@ -1734,22 +2546,32 @@ function initPaymentSettingsForm() {
     const originalHtml = submitBtn ? submitBtn.innerHTML : "";
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> جاري الحفظ...';
+      submitBtn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span> جاري الحفظ...';
     }
 
     try {
       await SVU_PAYMENT_SETTINGS.save({
-        chamCashAccountName: document.getElementById("setChamName").value.trim(),
+        chamCashAccountName: document
+          .getElementById("setChamName")
+          .value.trim(),
         chamCashCode: document.getElementById("setChamCode").value.trim(),
         chamCashNote: document.getElementById("setChamNote").value.trim(),
-        transferRecipientInfo: document.getElementById("setTransferInfo").value.trim(),
+        transferRecipientInfo: document
+          .getElementById("setTransferInfo")
+          .value.trim(),
         chamCashBarcodeImage:
-          pendingBarcodeDataUrl !== null ? pendingBarcodeDataUrl : current.chamCashBarcodeImage,
+          pendingBarcodeDataUrl !== null
+            ? pendingBarcodeDataUrl
+            : current.chamCashBarcodeImage,
       });
       pendingBarcodeDataUrl = null;
       if (barcodeInput) barcodeInput.value = "";
       playNotificationSound("success");
-      showToast("تم حفظ إعدادات شام كاش والباركود وتحديثها للطلاب فوراً!", "success");
+      showToast(
+        "تم حفظ إعدادات شام كاش والباركود وتحديثها للطلاب فوراً!",
+        "success",
+      );
     } catch {
       playNotificationSound("error");
       showToast("تعذر حفظ الإعدادات على السيرفر.", "danger");
@@ -1792,7 +2614,7 @@ function updateBarcodePreviewUI(dataUrl) {
 }
 
 /* ---------------------------------------------------------
-   9. إدارة الفريق والصلاحيات + تنظيف الطلبات التجريبية (حصري للمالك)
+9. إدارة الفريق والصلاحيات + تنظيف الطلبات التجريبية (حصري للمالك)
    --------------------------------------------------------- */
 const PERM_CHECKBOX_KEYS = [
   "viewOverview",
@@ -1812,13 +2634,18 @@ const PERM_CHECKBOX_KEYS = [
 
 function ensureOwnerMaintenanceBlock() {
   const teamSection = document.getElementById("section-team");
-  if (!teamSection || !SVU_ADMIN_AUTH.isOwner() || document.getElementById("ownerPreLaunchCleanupCard")) {
+  if (
+    !teamSection ||
+    !SVU_ADMIN_AUTH.isOwner() ||
+    document.getElementById("ownerPreLaunchCleanupCard")
+  ) {
     return;
   }
 
   const card = document.createElement("div");
   card.id = "ownerPreLaunchCleanupCard";
-  card.className = "card border-danger border-opacity-25 shadow-sm rounded-4 bg-white p-4 mt-4";
+  card.className =
+    "card border-danger border-opacity-25 shadow-sm rounded-4 bg-white p-4 mt-4";
   card.innerHTML = `
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
       <div>
@@ -1835,91 +2662,105 @@ function ensureOwnerMaintenanceBlock() {
 
   teamSection.appendChild(card);
 
-  document.getElementById("ownerClearOrdersBtn").addEventListener("click", async () => {
-    const ok = await svuConfirm({
-      title: "تحذير: تصفير جميع الطلبات!",
-      message:
-        "سيتم حذف جميع الطلبات المسجّلة حالياً وإعادة العداد إلى #1.\nاستخدم هذا الخيار فقط لمسح الطلبات التجريبية قبل إطلاق التطبيق للطلاب.",
-      confirmText: "نعم، صفّر الطلبات الآن",
-      cancelText: "إلغاء",
-      variant: "danger",
-    });
-    if (!ok) return;
+  document
+    .getElementById("ownerClearOrdersBtn")
+    .addEventListener("click", async () => {
+      const ok = await svuConfirm({
+        title: "تحذير: تصفير جميع الطلبات!",
+        message:
+          "سيتم حذف جميع الطلبات المسجّلة حالياً وإعادة العداد إلى #1.\nاستخدم هذا الخيار فقط لمسح الطلبات التجريبية قبل إطلاق التطبيق للطلاب.",
+        confirmText: "نعم، صفّر الطلبات الآن",
+        cancelText: "إلغاء",
+        variant: "danger",
+      });
+      if (!ok) return;
 
-    const btn = document.getElementById("ownerClearOrdersBtn");
-    const oldHtml = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> جاري التنظيف...';
+      const btn = document.getElementById("ownerClearOrdersBtn");
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span> جاري التنظيف...';
 
-    try {
-      const res = await SVU_DB.clearAllOrdersAndResetCounter();
-      if (!res.ok) {
-        showToast(res.error, "danger");
-        return;
+      try {
+        const res = await SVU_DB.clearAllOrdersAndResetCounter();
+        if (!res.ok) {
+          showToast(res.error, "danger");
+          return;
+        }
+        playNotificationSound("success");
+        showToast(
+          "تم حذف الطلبات التجريبية وتصفير العداد بنجاح! أول طلب قادم سيحمل الرقم #1.",
+          "success",
+        );
+        renderAllAdminViews();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
       }
-      playNotificationSound("success");
-      showToast("تم حذف الطلبات التجريبية وتصفير العداد بنجاح! أول طلب قادم سيحمل الرقم #1.", "success");
-      renderAllAdminViews();
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = oldHtml;
-    }
-  });
+    });
 }
 
 function initTeamHandlers() {
-  document.getElementById("ownerCredentialsForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.isOwner()) return;
+  document
+    .getElementById("ownerCredentialsForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.isOwner()) return;
 
-    const res = await SVU_ADMIN_AUTH.saveOwnerCredentials({
-      name: document.getElementById("ownerNameInput").value,
-      username: document.getElementById("ownerUsernameInput").value,
-      password: document.getElementById("ownerPasswordInput").value,
-    });
-    if (!res.ok) {
-      playNotificationSound("error");
-      showToast(res.error, "danger");
-      return;
-    }
-    applyAdminIdentityAndPermissions();
-    ensureAdminGreetingAndLiveBar();
-    playNotificationSound("success");
-    showToast("تم تحديث بيانات حسابك (المالك) بنجاح!", "success");
-  });
-
-  document.getElementById("teamCancelEditBtn")?.addEventListener("click", resetTeamForm);
-
-  document.getElementById("teamMemberForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!SVU_ADMIN_AUTH.isOwner()) return;
-
-    const perms = { ordersScope: document.getElementById("perm_ordersScope").value };
-    PERM_CHECKBOX_KEYS.forEach((k) => {
-      const el = document.getElementById("perm_" + k);
-      perms[k] = el ? el.checked : false;
+      const res = await SVU_ADMIN_AUTH.saveOwnerCredentials({
+        name: document.getElementById("ownerNameInput").value,
+        username: document.getElementById("ownerUsernameInput").value,
+        password: document.getElementById("ownerPasswordInput").value,
+      });
+      if (!res.ok) {
+        playNotificationSound("error");
+        showToast(res.error, "danger");
+        return;
+      }
+      applyAdminIdentityAndPermissions();
+      ensureAdminGreetingAndLiveBar();
+      playNotificationSound("success");
+      showToast("تم تحديث بيانات حسابك (المالك) بنجاح!", "success");
     });
 
-    const res = await SVU_ADMIN_AUTH.saveTeamMember({
-      id: document.getElementById("teamEditId").value.trim(),
-      name: document.getElementById("teamNameInput").value,
-      username: document.getElementById("teamUserInput").value,
-      password: document.getElementById("teamPassInput").value,
-      active: document.getElementById("teamActiveCheck").checked,
-      permissions: perms,
+  document
+    .getElementById("teamCancelEditBtn")
+    ?.addEventListener("click", resetTeamForm);
+
+  document
+    .getElementById("teamMemberForm")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!SVU_ADMIN_AUTH.isOwner()) return;
+
+      const perms = {
+        ordersScope: document.getElementById("perm_ordersScope").value,
+      };
+      PERM_CHECKBOX_KEYS.forEach((k) => {
+        const el = document.getElementById("perm_" + k);
+        perms[k] = el ? el.checked : false;
+      });
+
+      const res = await SVU_ADMIN_AUTH.saveTeamMember({
+        id: document.getElementById("teamEditId").value.trim(),
+        name: document.getElementById("teamNameInput").value,
+        username: document.getElementById("teamUserInput").value,
+        password: document.getElementById("teamPassInput").value,
+        active: document.getElementById("teamActiveCheck").checked,
+        permissions: perms,
+      });
+
+      if (!res.ok) {
+        playNotificationSound("error");
+        showToast(res.error, "danger");
+        return;
+      }
+
+      resetTeamForm();
+      playNotificationSound("success");
+      showToast("تم حفظ حساب المشرف وصلاحياته بنجاح!", "success");
+      renderTeamSection();
     });
-
-    if (!res.ok) {
-      playNotificationSound("error");
-      showToast(res.error, "danger");
-      return;
-    }
-
-    resetTeamForm();
-    playNotificationSound("success");
-    showToast("تم حفظ حساب المشرف وصلاحياته بنجاح!", "success");
-    renderTeamSection();
-  });
 }
 
 function renderTeamSection() {
@@ -2010,7 +2851,9 @@ function editTeamMember(adminId) {
   });
 
   const titleEl = document.getElementById("teamFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-pencil-square me-1"></i> تعديل حساب وصلاحيات المشرف';
+  if (titleEl)
+    titleEl.innerHTML =
+      '<i class="bi bi-pencil-square me-1"></i> تعديل حساب وصلاحيات المشرف';
   document.getElementById("teamCancelEditBtn")?.classList.remove("d-none");
 }
 
@@ -2029,7 +2872,9 @@ function resetTeamForm() {
   });
   setVal("perm_ordersScope", "assigned");
   const titleEl = document.getElementById("teamFormTitle");
-  if (titleEl) titleEl.innerHTML = '<i class="bi bi-person-plus-fill me-1"></i> إضافة عضو فريق / مشرف جديد';
+  if (titleEl)
+    titleEl.innerHTML =
+      '<i class="bi bi-person-plus-fill me-1"></i> إضافة عضو فريق / مشرف جديد';
   document.getElementById("teamCancelEditBtn")?.classList.add("d-none");
 }
 
@@ -2037,7 +2882,10 @@ async function toggleTeamMember(adminId) {
   const res = await SVU_ADMIN_AUTH.toggleTeamMemberActive(adminId);
   if (!res.ok) return showToast(res.error, "danger");
   playNotificationSound("status");
-  showToast(res.admin.active ? "تم تفعيل حساب المشرف." : "تم إيقاف حساب المشرف.", res.admin.active ? "success" : "warning");
+  showToast(
+    res.admin.active ? "تم تفعيل حساب المشرف." : "تم إيقاف حساب المشرف.",
+    res.admin.active ? "success" : "warning",
+  );
   renderTeamSection();
 }
 
@@ -2059,8 +2907,36 @@ async function deleteTeamMember(adminId, name) {
 }
 
 /* ---------------------------------------------------------
-   10. النوافذ المنبثقة (التفاصيل + التذكير + رفع الحل + تكبير الإشعار)
+10. النوافذ المنبثقة (التفاصيل + التذكير + مراسلة الإيميل + رفع الحل + تكبير الإشعار)
    --------------------------------------------------------- */
+function ensureSolutionReadyEmailOption() {
+  const solModal = document.getElementById("uploadSolutionModal");
+  if (!solModal || document.getElementById("solSendReadyEmailWrap")) return;
+
+  const doneChk = document.getElementById("solMarkDoneCheck");
+  const anchor = doneChk
+    ? doneChk.closest(".form-check") || doneChk.parentElement
+    : null;
+  const body = solModal.querySelector(".modal-body");
+
+  const wrap = document.createElement("div");
+  wrap.id = "solSendReadyEmailWrap";
+  wrap.className = "form-check mt-2 p-2 px-3 bg-light border rounded-3";
+  wrap.innerHTML = `
+    <input class="form-check-input" type="checkbox" id="solSendReadyEmailCheck" checked />
+    <label class="form-check-label small fw-semibold" for="solSendReadyEmailCheck">
+      <i class="bi bi-envelope-check-fill text-primary me-1"></i>
+      إرسال إشعار فوري إلى بريد الطالب بجهوزية الحل
+    </label>
+    <div id="solSendReadyEmailHint" class="text-muted mt-1" style="font-size:0.74rem;"></div>`;
+
+  if (anchor && anchor.parentElement) {
+    anchor.insertAdjacentElement("afterend", wrap);
+  } else if (body) {
+    body.appendChild(wrap);
+  }
+}
+
 function initModalsAndHandlers() {
   const detEl = document.getElementById("orderDetailsModal");
   const solEl = document.getElementById("uploadSolutionModal");
@@ -2070,68 +2946,103 @@ function initModalsAndHandlers() {
   if (solEl) uploadSolutionModal = new bootstrap.Modal(solEl);
   if (zoomEl) imageZoomModal = new bootstrap.Modal(zoomEl);
 
-  // زر "تذكير بجاهزية الخدمة" داخل نافذة تفاصيل الطلب
+  ensureSolutionReadyEmailOption();
+
+  // زر "تذكير بجاهزية الخدمة" + زر "مراسلة بالإيميل" داخل نافذة تفاصيل الطلب
   const detailWaBtn = document.getElementById("detailWhatsappBtn");
-  if (detailWaBtn && !document.getElementById("detailReadyReminderBtn")) {
-    const remBtn = document.createElement("button");
-    remBtn.type = "button";
-    remBtn.id = "detailReadyReminderBtn";
-    remBtn.className = "btn btn-warning text-dark fw-bold";
-    remBtn.innerHTML = '<i class="bi bi-bell-fill me-1"></i> تذكير بجاهزية الخدمة';
-    remBtn.addEventListener("click", () => {
-      if (currentDetailOrderId) sendReadyServiceReminder(currentDetailOrderId);
-    });
-    detailWaBtn.insertAdjacentElement("beforebegin", remBtn);
+  if (detailWaBtn) {
+    if (!document.getElementById("detailReadyReminderBtn")) {
+      const remBtn = document.createElement("button");
+      remBtn.type = "button";
+      remBtn.id = "detailReadyReminderBtn";
+      remBtn.className = "btn btn-warning text-dark fw-bold";
+      remBtn.innerHTML =
+        '<i class="bi bi-bell-fill me-1"></i> تذكير بجاهزية الخدمة';
+      remBtn.addEventListener("click", () => {
+        if (currentDetailOrderId)
+          sendReadyServiceReminder(currentDetailOrderId);
+      });
+      detailWaBtn.insertAdjacentElement("beforebegin", remBtn);
+    }
+
+    if (!document.getElementById("detailEmailBtn")) {
+      const emailBtn = document.createElement("button");
+      emailBtn.type = "button";
+      emailBtn.id = "detailEmailBtn";
+      emailBtn.className = "btn btn-outline-info fw-bold d-none";
+      emailBtn.innerHTML =
+        '<i class="bi bi-envelope-fill me-1"></i> مراسلة بالإيميل';
+      emailBtn.addEventListener("click", () => {
+        if (currentDetailOrderId) openAdminEmailForOrder(currentDetailOrderId);
+      });
+      detailWaBtn.insertAdjacentElement("afterend", emailBtn);
+    }
   }
 
-  document.getElementById("saveOrderDetailBtn")?.addEventListener("click", () => {
-    if (!currentDetailOrderId) return;
-    const oldOrder = SVU_DB.getOrderById(currentDetailOrderId);
-    if (!oldOrder) return;
+  document
+    .getElementById("saveOrderDetailBtn")
+    ?.addEventListener("click", () => {
+      if (!currentDetailOrderId) return;
+      const oldOrder = SVU_DB.getOrderById(currentDetailOrderId);
+      if (!oldOrder) return;
 
-    const updates = {};
-    const actions = [];
+      const updates = {};
+      const actions = [];
 
-    if (SVU_ADMIN_AUTH.hasPermission("editOrderPrice")) {
-      const newPrice = Number(document.getElementById("detailPriceInput")?.value || 0);
-      if (newPrice !== Number(oldOrder.price || 0)) {
-        updates.price = newPrice;
-        actions.push(`تعديل السعر إلى ${formatPrice(newPrice)}`);
+      if (SVU_ADMIN_AUTH.hasPermission("editOrderPrice")) {
+        const newPrice = Number(
+          document.getElementById("detailPriceInput")?.value || 0,
+        );
+        if (newPrice !== Number(oldOrder.price || 0)) {
+          updates.price = newPrice;
+          actions.push(`تعديل السعر إلى ${formatPrice(newPrice)}`);
+        }
       }
-    }
 
-    if (SVU_ADMIN_AUTH.hasPermission("manageOrderWork")) {
-      const newStatus = document.getElementById("detailStatusSelect")?.value;
-      if (newStatus && newStatus !== oldOrder.status) {
-        updates.status = newStatus;
-        const label = SVU_STATUSES[newStatus]?.label || newStatus;
-        actions.push(`تغيير الحالة إلى "${label}"`);
+      if (SVU_ADMIN_AUTH.hasPermission("manageOrderWork")) {
+        const newStatus = document.getElementById("detailStatusSelect")?.value;
+        if (newStatus && newStatus !== oldOrder.status) {
+          updates.status = newStatus;
+          const label = SVU_STATUSES[newStatus]?.label || newStatus;
+          actions.push(`تغيير الحالة إلى "${label}"`);
+        }
       }
-    }
 
-    if (SVU_ADMIN_AUTH.hasPermission("assignOrders")) {
-      const newAdminId = document.getElementById("detailAssignedAdminSelect")?.value || "";
-      if (newAdminId !== (oldOrder.assignedAdminId || "")) {
-        const adm = SVU_ADMIN_AUTH.getAdmins().find((a) => a.id === newAdminId);
-        updates.assignedAdminId = adm ? adm.id : "";
-        updates.assignedAdminName = adm ? adm.name : "";
-        actions.push(adm ? `إسناد الطلب إلى ${adm.name}` : "إلغاء إسناد الطلب");
+      if (SVU_ADMIN_AUTH.hasPermission("assignOrders")) {
+        const newAdminId =
+          document.getElementById("detailAssignedAdminSelect")?.value || "";
+        if (newAdminId !== (oldOrder.assignedAdminId || "")) {
+          const adm = SVU_ADMIN_AUTH.getAdmins().find(
+            (a) => a.id === newAdminId,
+          );
+          updates.assignedAdminId = adm ? adm.id : "";
+          updates.assignedAdminName = adm ? adm.name : "";
+          actions.push(
+            adm ? `إسناد الطلب إلى ${adm.name}` : "إلغاء إسناد الطلب",
+          );
+        }
       }
-    }
 
-    if (actions.length > 0) {
-      SVU_DB.updateOrder(currentDetailOrderId, updates, actions.join(" • "));
-      if (updates.status) {
-        showStatusPopupNotification(updates.status, currentDetailOrderId, "تم حفظ التعديلات وتحديث حالة الطلب.");
-      } else {
-        playNotificationSound("status");
-        showToast(`تم تحديث بيانات الطلب ${currentDetailOrderId} بنجاح.`, "success");
+      if (actions.length > 0) {
+        SVU_DB.updateOrder(currentDetailOrderId, updates, actions.join(" • "));
+        if (updates.status) {
+          showStatusPopupNotification(
+            updates.status,
+            currentDetailOrderId,
+            "تم حفظ التعديلات وتحديث حالة الطلب.",
+          );
+        } else {
+          playNotificationSound("status");
+          showToast(
+            `تم تحديث بيانات الطلب ${currentDetailOrderId} بنجاح.`,
+            "success",
+          );
+        }
       }
-    }
 
-    orderDetailsModal?.hide();
-    renderAllAdminViews();
-  });
+      orderDetailsModal?.hide();
+      renderAllAdminViews();
+    });
 
   document.getElementById("solFileInput")?.addEventListener("change", (e) => {
     const file = e.target.files[0];
@@ -2140,7 +3051,10 @@ function initModalsAndHandlers() {
       return;
     }
     if (file.size > 600 * 1024) {
-      showToast("حجم الملف أكبر من 600KB. يُفضّل رفعه على Google Drive ولصق الرابط هنا.", "warning");
+      showToast(
+        "حجم الملف أكبر من 600KB. يُفضّل رفعه على Google Drive ولصق الرابط هنا.",
+        "warning",
+      );
       e.target.value = "";
       uploadedSolutionDataUrl = "";
       return;
@@ -2154,10 +3068,22 @@ function initModalsAndHandlers() {
   });
 
   document.getElementById("saveSolutionBtn")?.addEventListener("click", () => {
-    if (!currentSolutionOrderId || !SVU_ADMIN_AUTH.hasPermission("manageOrderWork")) return;
+    if (
+      !currentSolutionOrderId ||
+      !SVU_ADMIN_AUTH.hasPermission("manageOrderWork")
+    )
+      return;
+
+    const targetOrder = SVU_DB.getOrderById(currentSolutionOrderId);
+    const studentEmail = getStudentEmailForOrder(targetOrder);
+    const sendEmailChk = document.getElementById("solSendReadyEmailCheck");
+    const shouldSendReadyEmail = Boolean(
+      sendEmailChk && sendEmailChk.checked && studentEmail,
+    );
 
     const fileName =
-      document.getElementById("solFileNameInput").value.trim() || `${currentSolutionOrderId}_Solution.pdf`;
+      document.getElementById("solFileNameInput").value.trim() ||
+      `${currentSolutionOrderId}_Solution.pdf`;
     const externalLink = document.getElementById("solLinkInput").value.trim();
     const markDone = document.getElementById("solMarkDoneCheck").checked;
     const updates = {
@@ -2178,6 +3104,10 @@ function initModalsAndHandlers() {
       "تم رفع الحل النهائي بنجاح وتجهيزه للطالب!",
     );
     renderAllAdminViews();
+
+    if (shouldSendReadyEmail && targetOrder) {
+      sendOrderReadyEmailNotice(targetOrder, studentEmail, fileName);
+    }
   });
 }
 
@@ -2188,14 +3118,17 @@ function openOrderDetailsModal(orderId) {
 
   const progName = SVU_PROGRAMS[order.program]?.name || order.program;
   const srvName = SVU_SERVICES[order.service]?.name || order.service;
-  const payName = SVU_PAYMENT_METHODS[order.paymentMethod]?.name || order.paymentMethod;
+  const payName =
+    SVU_PAYMENT_METHODS[order.paymentMethod]?.name || order.paymentMethod;
+  const studentEmail = getStudentEmailForOrder(order);
 
   const detailIdEl = document.getElementById("detailOrderId");
   if (detailIdEl) {
     detailIdEl.textContent = order.id;
     detailIdEl.style.cursor = "pointer";
     detailIdEl.title = "اضغط لنسخ رقم الطلب";
-    detailIdEl.onclick = () => svuCopyText(order.id, `تم نسخ رقم الطلب ${order.id}`);
+    detailIdEl.onclick = () =>
+      svuCopyText(order.id, `تم نسخ رقم الطلب ${order.id}`);
   }
 
   setTextMulti(["detailStudentName"], order.studentName || "-");
@@ -2205,7 +3138,10 @@ function openOrderDetailsModal(orderId) {
   setTextMulti(["detailService"], srvName || "-");
   setTextMulti(["detailCourseCode"], order.courseCode || "-");
   setTextMulti(["detailDeadline"], formatArabicDate(order.deadline));
-  setTextMulti(["detailDetails", "detailNotes"], order.details || "لا توجد ملاحظات إضافية.");
+  setTextMulti(
+    ["detailDetails", "detailNotes"],
+    order.details || "لا توجد ملاحظات إضافية.",
+  );
   setTextMulti(["detailTaskFile"], order.taskFileName || "-");
   setTextMulti(["detailPaymentMethod", "detailPayMethod"], payName || "-");
   setTextMulti(["detailPaymentRef", "detailPayRef"], order.paymentRef || "-");
@@ -2242,14 +3178,19 @@ function openOrderDetailsModal(orderId) {
     assignSel.innerHTML =
       '<option value="">— غير مسنَد لأي مشرف —</option>' +
       SVU_ADMIN_AUTH.getActiveAdmins()
-        .map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`)
+        .map(
+          (a) =>
+            `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`,
+        )
         .join("");
     assignSel.value = order.assignedAdminId || "";
     assignSel.disabled = !SVU_ADMIN_AUTH.hasPermission("assignOrders");
   }
 
   // عرض سجل الحركات + التقييم إن وُجد
-  const historyEl = document.getElementById("detailHistoryList") || document.getElementById("detailOrderHistory");
+  const historyEl =
+    document.getElementById("detailHistoryList") ||
+    document.getElementById("detailOrderHistory");
   if (historyEl) {
     const ratingBlock = order.rating
       ? `<div class="alert alert-warning py-2 px-3 small mb-2">
@@ -2283,6 +3224,11 @@ function openOrderDetailsModal(orderId) {
     waBtn.href = `https://wa.me/${waPhone}?text=${waMsg}`;
   }
 
+  const emailBtn = document.getElementById("detailEmailBtn");
+  if (emailBtn) {
+    emailBtn.classList.toggle("d-none", !studentEmail);
+  }
+
   const remBtn = document.getElementById("detailReadyReminderBtn");
   if (remBtn) remBtn.classList.toggle("d-none", order.status === "cancelled");
 
@@ -2293,15 +3239,37 @@ function openUploadSolutionModal(orderId) {
   const order = SVU_DB.getOrderById(orderId);
   if (!order || !SVU_ADMIN_AUTH.hasPermission("manageOrderWork")) return;
 
+  ensureSolutionReadyEmailOption();
+
   currentSolutionOrderId = order.id;
   uploadedSolutionDataUrl = "";
   setText("solModalOrderId", order.id);
   setVal("solFileNameInput", order.solutionFileName || "");
-  setVal("solLinkInput", order.solutionLink && !order.solutionLink.startsWith("data:") ? order.solutionLink : "");
+  setVal(
+    "solLinkInput",
+    order.solutionLink && !order.solutionLink.startsWith("data:")
+      ? order.solutionLink
+      : "",
+  );
   const fileIn = document.getElementById("solFileInput");
   if (fileIn) fileIn.value = "";
   const doneChk = document.getElementById("solMarkDoneCheck");
   if (doneChk) doneChk.checked = true;
+
+  const studentEmail = getStudentEmailForOrder(order);
+  const emailChk = document.getElementById("solSendReadyEmailCheck");
+  const emailHint = document.getElementById("solSendReadyEmailHint");
+  if (emailChk && emailHint) {
+    if (studentEmail) {
+      emailChk.disabled = false;
+      emailChk.checked = true;
+      emailHint.innerHTML = `سيُرسل الإشعار تلقائياً من بريد المنصة إلى: <strong dir="ltr" class="text-primary">${escapeHtml(studentEmail)}</strong>`;
+    } else {
+      emailChk.disabled = true;
+      emailChk.checked = false;
+      emailHint.textContent = "لا يوجد بريد إلكتروني مسجّل لهذا الطالب.";
+    }
+  }
 
   uploadSolutionModal?.show();
 }
@@ -2314,7 +3282,7 @@ function openZoomImage(src) {
 }
 
 /* ---------------------------------------------------------
-   11. المزامنة اللحظية وإشعارات الأدمن (الداخلية + شريط الموبايل)
+11. المزامنة اللحظية وإشعارات الأدمن (الداخلية + شريط الموبايل)
    --------------------------------------------------------- */
 function initLiveSyncListener() {
   window.addEventListener("svu:orders-updated", (e) => {
@@ -2325,7 +3293,9 @@ function initLiveSyncListener() {
     if (detail.isLocal) return;
 
     const added = Array.isArray(detail.addedOrders) ? detail.addedOrders : [];
-    const changes = Array.isArray(detail.statusChanges) ? detail.statusChanges : [];
+    const changes = Array.isArray(detail.statusChanges)
+      ? detail.statusChanges
+      : [];
 
     if (added.length > 0) {
       added.forEach((order) => {
@@ -2377,10 +3347,15 @@ function initLiveSyncListener() {
     if (!SVU_ADMIN_AUTH.getCurrentAdmin()) return;
     renderAllAdminViews();
   });
+
+  window.addEventListener("svu:app-stats-updated", () => {
+    if (!SVU_ADMIN_AUTH.getCurrentAdmin()) return;
+    renderAdminAppStatsStrip();
+  });
 }
 
 /* ---------------------------------------------------------
-   12. تصدير الجداول إلى ملف Excel (CSV مع UTF-8 BOM)
+12. تصدير الجداول إلى ملف Excel (CSV مع UTF-8 BOM)
    --------------------------------------------------------- */
 function bindExcelExportButtons() {
   const bindIfNeeded = (id, fn) => {
@@ -2395,7 +3370,10 @@ function bindExcelExportButtons() {
 
 function downloadCsvFile(filename, headers, rows) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\r\n");
+  const csv = [
+    headers.map(esc).join(","),
+    ...rows.map((r) => r.map(esc).join(",")),
+  ].join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -2418,6 +3396,7 @@ function exportOrdersToExcel() {
     "اسم الطالب",
     "الرقم الجامعي",
     "الهاتف",
+    "البريد الإلكتروني",
     "الفرع",
     "الخدمة",
     "المادة",
@@ -2435,6 +3414,7 @@ function exportOrdersToExcel() {
     o.studentName,
     o.studentId,
     o.phone,
+    getStudentEmailForOrder(o),
     SVU_PROGRAMS[o.program]?.name || o.program,
     SVU_SERVICES[o.service]?.name || o.service,
     o.courseCode,
@@ -2448,7 +3428,11 @@ function exportOrdersToExcel() {
     formatArabicDateTime(o.createdAt),
   ]);
 
-  downloadCsvFile(`SVU_Orders_${getLocalDateIso(new Date())}.csv`, headers, rows);
+  downloadCsvFile(
+    `SVU_Orders_${getLocalDateIso(new Date())}.csv`,
+    headers,
+    rows,
+  );
   playNotificationSound("success");
   showToast("تم تصدير جدول الطلبات إلى ملف Excel بنجاح.", "success");
 }
@@ -2459,26 +3443,41 @@ function exportStudentsToExcel() {
     return;
   }
   const students = SVU_AUTH.getStudents();
-  const headers = ["الاسم الكامل", "الرقم الجامعي", "الفرع", "رقم الواتساب", "الحالة", "تاريخ التسجيل"];
+  const headers = [
+    "الاسم الكامل",
+    "الرقم الجامعي",
+    "الفرع",
+    "رقم الواتساب",
+    "البريد الإلكتروني",
+    "الحالة",
+    "تاريخ التسجيل",
+  ];
   const rows = students.map((s) => [
     s.fullName,
     s.studentId,
     SVU_PROGRAMS[s.program]?.name || s.program,
     s.phone,
+    s.email || "",
     s.status === "suspended" ? "مجمّد" : "نشط",
     formatArabicDate(s.createdAt),
   ]);
 
-  downloadCsvFile(`SVU_Students_${getLocalDateIso(new Date())}.csv`, headers, rows);
+  downloadCsvFile(
+    `SVU_Students_${getLocalDateIso(new Date())}.csv`,
+    headers,
+    rows,
+  );
   playNotificationSound("success");
   showToast("تم تصدير قائمة الطلاب إلى ملف Excel بنجاح.", "success");
 }
 
 /* ---------------------------------------------------------
-   13. أدوات البحث الدقيق والتنسيق العامة
+13. أدوات البحث الدقيق والتنسيق العامة
    --------------------------------------------------------- */
 function normalizeArabicDigits(str) {
-  return String(str || "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  return String(str || "").replace(/[٠-٩]/g, (d) =>
+    String("٠١٢٣٤٥٦٧٨٩".indexOf(d)),
+  );
 }
 
 function matchesAdminOrderSearch(order, rawQuery, searchBy) {
@@ -2504,7 +3503,9 @@ function matchesAdminOrderSearch(order, rawQuery, searchBy) {
     case "course":
       return course.includes(q);
     case "phone":
-      return qPhone ? phone.includes(qPhone) : normalizeArabicDigits(order.phone).toLowerCase().includes(q);
+      return qPhone
+        ? phone.includes(qPhone)
+        : normalizeArabicDigits(order.phone).toLowerCase().includes(q);
     case "paymentRef":
       return payRef.includes(q);
     default:
@@ -2524,15 +3525,26 @@ function matchesAdminStudentSearch(student, rawQuery, searchBy) {
   if (!q) return true;
   const sName = normalizeArabicDigits(student.fullName).toLowerCase();
   const sId = normalizeArabicDigits(student.studentId).toLowerCase();
+  const email = String(student.email || "")
+    .trim()
+    .toLowerCase();
   const phone = normalizeArabicDigits(student.phone).replace(/[^\d]/g, "");
   const qPhone = q.replace(/[^\d]/g, "");
 
   if (searchBy === "name") return sName.includes(q);
   if (searchBy === "studentId") return sId.includes(q);
+  if (searchBy === "email") return email.includes(q);
   if (searchBy === "phone") {
-    return qPhone ? phone.includes(qPhone) : normalizeArabicDigits(student.phone).toLowerCase().includes(q);
+    return qPhone
+      ? phone.includes(qPhone)
+      : normalizeArabicDigits(student.phone).toLowerCase().includes(q);
   }
-  return sName.includes(q) || sId.includes(q) || (qPhone && phone.includes(qPhone));
+  return (
+    sName.includes(q) ||
+    sId.includes(q) ||
+    email.includes(q) ||
+    (qPhone && phone.includes(qPhone))
+  );
 }
 
 function buildDeadlineHtml(deadlineStr, status) {
@@ -2552,7 +3564,8 @@ function buildDeadlineHtml(deadlineStr, status) {
 
 function formatWhatsAppPhone(phone) {
   const digits = String(phone || "").replace(/[^\d]/g, "");
-  if (digits.startsWith("09") && digits.length === 10) return "963" + digits.slice(1);
+  if (digits.startsWith("09") && digits.length === 10)
+    return "963" + digits.slice(1);
   if (digits.startsWith("00")) return digits.slice(2);
   return digits;
 }
@@ -2567,7 +3580,9 @@ function escapeHtml(str) {
 }
 
 function escapeJs(str) {
-  return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  return String(str || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'");
 }
 
 function setText(id, val) {

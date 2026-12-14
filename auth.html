@@ -105,11 +105,72 @@
         font-size: 1.45rem;
         box-shadow: var(--shadow-sm);
       }
+
+      /* تنسيقات نوافذ التحقق واستعادة كلمة المرور (OTP / Reset Modals) */
+      .otp-modal-content {
+        background-color: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 22px;
+        box-shadow: var(--shadow-md);
+        color: inherit;
+      }
+
+      body.dark-mode .otp-modal-content .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+      }
+
+      .otp-icon-circle {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background-color: rgba(15, 41, 66, 0.08);
+        color: var(--primary-color);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.85rem;
+      }
+
+      body.dark-mode .otp-icon-circle {
+        background-color: rgba(245, 158, 11, 0.14);
+        color: var(--accent-color);
+      }
+
+      .otp-code-input {
+        text-align: center;
+        font-size: 1.85rem;
+        font-weight: 800;
+        letter-spacing: 0.55rem;
+        padding: 0.75rem 1rem;
+        border-radius: 14px;
+        border: 2px solid var(--border-color);
+        background-color: var(--surface-alt);
+        color: var(--primary-color);
+      }
+
+      .otp-code-input:focus {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 0.22rem rgba(245, 158, 11, 0.2);
+      }
+
+      body.dark-mode .otp-code-input {
+        color: #ffffff;
+        background-color: rgba(255, 255, 255, 0.05);
+      }
+
+      .otp-spam-hint {
+        background-color: var(--surface-alt);
+        border: 1px dashed var(--border-color);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
     </style>
   </head>
   <body class="has-bottom-nav">
     <!-- =========================================================
-       1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
+1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
        ========================================================= -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
@@ -146,7 +207,7 @@
     </header>
 
     <!-- =========================================================
-       2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
+2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
        ========================================================= -->
     <nav
       class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
@@ -202,7 +263,7 @@
     </nav>
 
     <!-- =========================================================
-       3. ترويسة الديسكتوب (مخفية على الموبايل لفتح بطاقة الدخول فوراً)
+3. ترويسة الديسكتوب (مخفية على الموبايل لفتح بطاقة الدخول فوراً)
        ========================================================= -->
     <section class="hero-section py-4 d-none d-lg-block">
       <div class="container text-center">
@@ -221,7 +282,7 @@
     </section>
 
     <!-- =========================================================
-       4. بطاقة الدخول والتسجيل
+4. بطاقة الدخول والتسجيل
        ========================================================= -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
@@ -297,7 +358,7 @@
                       <label
                         for="loginIdentifier"
                         class="form-label fw-semibold small"
-                        >الرقم الجامعي أو رقم الواتساب
+                        >الرقم الجامعي أو الواتساب أو البريد الإلكتروني
                         <span class="text-danger">*</span></label
                       >
                       <div class="input-group">
@@ -308,7 +369,7 @@
                           type="text"
                           id="loginIdentifier"
                           class="form-control"
-                          placeholder="مثال: 184520 أو 0944112233"
+                          placeholder="مثال: 184520 أو 0944112233 أو بريدك الإلكتروني"
                           required
                         />
                       </div>
@@ -345,6 +406,7 @@
                     <div class="d-grid mb-3">
                       <button
                         type="submit"
+                        id="loginSubmitBtn"
                         class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm"
                       >
                         <i class="bi bi-box-arrow-in-left me-1"></i> دخول إلى
@@ -352,17 +414,16 @@
                       </button>
                     </div>
 
-                    <!-- رابط استعادة كلمة المرور عبر واتساب -->
+                    <!-- زر استعادة كلمة المرور عبر البريد الإلكتروني -->
                     <div class="text-center mt-3">
-                      <a
-                        href="https://wa.me/963936460067"
-                        target="_blank"
-                        class="svu-wa-link text-decoration-none small fw-semibold text-muted"
-                        data-wa-text="مرحباً، نسيت كلمة مرور حسابي في منصة المرشد الأكاديمي A+، رقمي الجامعي هو: "
+                      <button
+                        type="button"
+                        id="openForgotPassModalBtn"
+                        class="btn btn-link text-decoration-none small fw-semibold text-muted p-0"
                       >
-                        <i class="bi bi-key me-1"></i> هل نسيت كلمة المرور؟
-                        تواصل معنا لاستعادتها
-                      </a>
+                        <i class="bi bi-key-fill text-warning me-1"></i>
+                        هل نسيت كلمة المرور؟ استعدها عبر بريدك الإلكتروني
+                      </button>
                     </div>
                   </form>
                 </div>
@@ -423,6 +484,37 @@
                           placeholder="09XXXXXXXX"
                           required
                         />
+                      </div>
+
+                      <!-- حقل البريد الإلكتروني للتحقق بكود OTP -->
+                      <div class="col-12">
+                        <label
+                          for="regEmail"
+                          class="form-label fw-semibold small"
+                          >البريد الإلكتروني (لتفعيل الحساب)
+                          <span class="text-danger">*</span></label
+                        >
+                        <div class="input-group">
+                          <span class="input-group-text bg-light"
+                            ><i
+                              class="bi bi-envelope-check-fill text-primary"
+                            ></i
+                          ></span>
+                          <input
+                            type="email"
+                            id="regEmail"
+                            class="form-control"
+                            dir="ltr"
+                            placeholder="example@gmail.com"
+                            autocomplete="email"
+                            required
+                          />
+                        </div>
+                        <div class="form-text small">
+                          <i class="bi bi-shield-check text-success me-1"></i>
+                          سيتم إرسال رمز تفعيل مكوّن من 6 أرقام إلى هذا البريد
+                          لإتمام إنشاء حسابك.
+                        </div>
                       </div>
 
                       <div class="col-12">
@@ -496,10 +588,11 @@
                     <div class="d-grid mt-4">
                       <button
                         type="submit"
+                        id="regSubmitBtn"
                         class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm"
                       >
                         <i class="bi bi-person-check-fill me-1"></i> إنشاء
-                        الحساب والمتابعة
+                        الحساب وإرسال رمز التفعيل
                       </button>
                     </div>
                   </form>
@@ -512,7 +605,336 @@
     </main>
 
     <!-- =========================================================
-       5. الفوتر (للشاشات الكبيرة فقط)
+    نافذة التحقق من البريد الإلكتروني عبر الكود (OTP Modal)
+       ========================================================= -->
+    <div
+      class="modal fade"
+      id="otpVerifyModal"
+      tabindex="-1"
+      aria-labelledby="otpVerifyModalLabel"
+      aria-hidden="true"
+      data-bs-backdrop="static"
+      data-bs-keyboard="false"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content otp-modal-content p-2 p-sm-3">
+          <div class="modal-header border-0 pb-0 justify-content-end">
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="إغلاق"
+            ></button>
+          </div>
+
+          <div class="modal-body pt-0 text-center">
+            <div class="otp-icon-circle mb-3">
+              <i class="bi bi-envelope-paper-heart-fill"></i>
+            </div>
+
+            <h5 class="fw-bold mb-2" id="otpVerifyModalLabel">
+              تأكيد البريد الإلكتروني
+            </h5>
+            <p class="text-muted small mb-1">
+              أرسلنا رمز تفعيل مكوّن من 6 أرقام إلى بريدك الإلكتروني:
+            </p>
+            <p
+              id="otpTargetEmail"
+              class="fw-bold small mb-3 text-primary"
+              dir="ltr"
+            ></p>
+
+            <div
+              id="otpErrorBox"
+              class="alert alert-danger py-2 px-3 small d-none rounded-3 text-end"
+            ></div>
+            <div
+              id="otpSuccessBox"
+              class="alert alert-success py-2 px-3 small d-none rounded-3 text-end"
+            ></div>
+
+            <form id="otpVerifyForm" novalidate>
+              <div class="mb-3">
+                <input
+                  type="text"
+                  id="otpCodeInput"
+                  class="form-control otp-code-input"
+                  dir="ltr"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  placeholder="------"
+                  required
+                />
+              </div>
+
+              <div class="d-grid mb-3">
+                <button
+                  type="submit"
+                  id="otpConfirmBtn"
+                  class="btn btn-accent btn-lg py-2 rounded-3 fw-bold shadow-sm"
+                >
+                  <i class="bi bi-check-circle-fill me-1"></i> تأكيد الرمز
+                  وإنشاء الحساب
+                </button>
+              </div>
+            </form>
+
+            <div class="otp-spam-hint mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              لم تصلك الرسالة خلال ثوانٍ؟ تفقّد مجلد
+              <strong>الرسائل غير المرغوب فيها (Spam)</strong>.
+            </div>
+
+            <div
+              class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1"
+            >
+              <button
+                type="button"
+                id="otpResendBtn"
+                class="btn btn-link btn-sm text-decoration-none fw-semibold p-0"
+                disabled
+              >
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                <span id="otpResendText">إعادة الإرسال بعد 60 ثانية</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-link btn-sm text-muted text-decoration-none p-0"
+                data-bs-dismiss="modal"
+              >
+                <i class="bi bi-pencil-square me-1"></i> تعديل البريد
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+    نافذة استعادة كلمة المرور عبر البريد الإلكتروني (Forgot Password Modal)
+       ========================================================= -->
+    <div
+      class="modal fade"
+      id="forgotPassModal"
+      tabindex="-1"
+      aria-labelledby="forgotPassModalLabel"
+      aria-hidden="true"
+      data-bs-backdrop="static"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content otp-modal-content p-2 p-sm-3">
+          <div class="modal-header border-0 pb-0 justify-content-end">
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="إغلاق"
+            ></button>
+          </div>
+
+          <div class="modal-body pt-0">
+            <div class="text-center mb-3">
+              <div class="otp-icon-circle mb-3">
+                <i class="bi bi-shield-lock-fill"></i>
+              </div>
+              <h5 class="fw-bold mb-1" id="forgotPassModalLabel">
+                استعادة كلمة المرور
+              </h5>
+              <p id="forgotModalSubtitle" class="text-muted small mb-0">
+                أدخل بريدك الإلكتروني أو رقمك الجامعي وسنرسل لك رمزاً لإعادة
+                تعيين كلمة المرور فوراً.
+              </p>
+            </div>
+
+            <div
+              id="forgotErrorBox"
+              class="alert alert-danger py-2 px-3 small d-none rounded-3"
+            ></div>
+            <div
+              id="forgotSuccessBox"
+              class="alert alert-success py-2 px-3 small d-none rounded-3"
+            ></div>
+
+            <!-- بديل واتساب يظهر فقط للحسابات القديمة التي لا تحتوي بريداً إلكترونياً -->
+            <div id="forgotNoEmailWaWrap" class="d-none text-center mb-3">
+              <a
+                id="forgotNoEmailWaBtn"
+                href="#"
+                target="_blank"
+                class="btn btn-success btn-sm fw-bold px-4 py-2 rounded-3"
+              >
+                <i class="bi bi-whatsapp me-1"></i> تواصل مع الدعم عبر واتساب
+                لاستعادة الحساب
+              </a>
+            </div>
+
+            <!-- الخطوة 1: البحث عن الحساب وإرسال الرمز -->
+            <form id="forgotStep1Form">
+              <div class="mb-3">
+                <label
+                  for="forgotIdentifierInput"
+                  class="form-label fw-semibold small"
+                  >البريد الإلكتروني أو الرقم الجامعي أو الواتساب
+                  <span class="text-danger">*</span></label
+                >
+                <div class="input-group">
+                  <span class="input-group-text bg-light"
+                    ><i class="bi bi-envelope-at-fill text-primary"></i
+                  ></span>
+                  <input
+                    type="text"
+                    id="forgotIdentifierInput"
+                    class="form-control"
+                    placeholder="example@gmail.com أو 194520"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="d-grid mb-2">
+                <button
+                  type="submit"
+                  id="forgotSendCodeBtn"
+                  class="btn btn-accent btn-lg py-2 rounded-3 fw-bold shadow-sm"
+                >
+                  <i class="bi bi-send-fill me-1"></i> إرسال رمز الاستعادة
+                </button>
+              </div>
+            </form>
+
+            <!-- الخطوة 2: إدخال الرمز وتعيين كلمة المرور الجديدة -->
+            <form id="forgotStep2Form" class="d-none" novalidate>
+              <div class="text-center mb-3">
+                <span class="small text-muted"
+                  >تم إرسال رمز من 6 أرقام إلى:</span
+                >
+                <div
+                  id="forgotMaskedEmailText"
+                  class="fw-bold small text-primary mt-1"
+                  dir="ltr"
+                ></div>
+              </div>
+
+              <div class="mb-3">
+                <label
+                  for="forgotOtpInput"
+                  class="form-label fw-semibold small d-block text-center"
+                  >رمز الاستعادة (6 أرقام)</label
+                >
+                <input
+                  type="text"
+                  id="forgotOtpInput"
+                  class="form-control otp-code-input"
+                  dir="ltr"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  placeholder="------"
+                  required
+                />
+              </div>
+
+              <div class="mb-3">
+                <label
+                  for="forgotNewPassword"
+                  class="form-label fw-semibold small"
+                  >كلمة المرور الجديدة <span class="text-danger">*</span></label
+                >
+                <div class="input-group">
+                  <input
+                    type="password"
+                    id="forgotNewPassword"
+                    class="form-control"
+                    placeholder="6 أحرف أو أرقام على الأقل"
+                    minlength="6"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary toggle-pass-btn"
+                    data-target="forgotNewPassword"
+                    title="إظهار/إخفاء"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label
+                  for="forgotConfirmNewPassword"
+                  class="form-label fw-semibold small"
+                  >تأكيد كلمة المرور الجديدة
+                  <span class="text-danger">*</span></label
+                >
+                <div class="input-group">
+                  <input
+                    type="password"
+                    id="forgotConfirmNewPassword"
+                    class="form-control"
+                    placeholder="أعد كتابة كلمة المرور الجديدة"
+                    minlength="6"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary toggle-pass-btn"
+                    data-target="forgotConfirmNewPassword"
+                    title="إظهار/إخفاء"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="d-grid mb-3">
+                <button
+                  type="submit"
+                  id="forgotConfirmResetBtn"
+                  class="btn btn-accent btn-lg py-2 rounded-3 fw-bold shadow-sm"
+                >
+                  <i class="bi bi-check-circle-fill me-1"></i> حفظ كلمة المرور
+                  الجديدة
+                </button>
+              </div>
+
+              <div class="otp-spam-hint mb-3 text-center">
+                <i class="bi bi-info-circle me-1"></i>
+                تفقّد مجلد <strong>الرسائل غير المرغوب فيها (Spam)</strong> إن
+                لم تصلك الرسالة خلال ثوانٍ.
+              </div>
+
+              <div
+                class="d-flex justify-content-between align-items-center flex-wrap gap-2"
+              >
+                <button
+                  type="button"
+                  id="forgotResendBtn"
+                  class="btn btn-link btn-sm text-decoration-none fw-semibold p-0"
+                  disabled
+                >
+                  <i class="bi bi-arrow-clockwise me-1"></i>
+                  <span id="forgotResendText">إعادة الإرسال بعد 60 ثانية</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="forgotBackToStep1Btn"
+                  class="btn btn-link btn-sm text-muted text-decoration-none p-0"
+                >
+                  <i class="bi bi-arrow-right me-1"></i> تغيير الحساب
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+5. الفوتر (للشاشات الكبيرة فقط)
        ========================================================= -->
     <footer class="footer-custom pt-5 pb-4 mt-4 d-none d-lg-block">
       <div class="container">
@@ -584,7 +1006,7 @@
     </a>
 
     <!-- =========================================================
-       6. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+6. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
        ========================================================= -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">

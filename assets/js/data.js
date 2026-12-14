@@ -22,6 +22,9 @@ const DEFAULT_SVU_CONFIG = {
   servicesSectionTitle: "خدماتنا الأكاديمية المتكاملة",
   servicesSectionSubtitle:
     "اختر الخدمة التي تحتاجها ودع فريقنا المختص يتولى المهمة باحترافية",
+  appVersion: "1.0", // رقم الإصدار الحالي للتطبيق (يتحكم بصفحة التحميل وشريط التحديث)
+  appUpdateNotice: "", // ملاحظة اختيارية تظهر للطلاب عند توفر تحديث جديد
+  apkDownloadUrl: "Academic-Advisor-A+.apk", // رابط ملف الـ APK
   oneSignalAppId: "", // يُعبأ عند ربط OneSignal لإشعارات الخلفية
   oneSignalRestKey: "", // مفتاح REST API من OneSignal (اختياري)
 };
@@ -383,6 +386,20 @@ function _applyCatalogSnapshot(data, skipLocalSave) {
       typeof data.config.servicesSectionSubtitle === "string"
         ? data.config.servicesSectionSubtitle
         : DEFAULT_SVU_CONFIG.servicesSectionSubtitle;
+    SVU_CONFIG.appVersion =
+      typeof data.config.appVersion === "string" &&
+      data.config.appVersion.trim()
+        ? data.config.appVersion.trim()
+        : DEFAULT_SVU_CONFIG.appVersion;
+    SVU_CONFIG.appUpdateNotice =
+      typeof data.config.appUpdateNotice === "string"
+        ? data.config.appUpdateNotice.trim()
+        : DEFAULT_SVU_CONFIG.appUpdateNotice;
+    SVU_CONFIG.apkDownloadUrl =
+      typeof data.config.apkDownloadUrl === "string" &&
+      data.config.apkDownloadUrl.trim()
+        ? data.config.apkDownloadUrl.trim()
+        : DEFAULT_SVU_CONFIG.apkDownloadUrl;
     SVU_CONFIG.oneSignalAppId =
       typeof data.config.oneSignalAppId === "string"
         ? data.config.oneSignalAppId.trim()
@@ -906,10 +923,22 @@ let svuFirestore = null;
 let _studentsCache = [];
 let _ordersCache = [];
 let _paymentSettingsCache = null;
+let _appStatsCache = {
+  visits: 0,
+  downloads: 0,
+  lastVisitAt: "",
+  lastDownloadAt: "",
+};
 let _prevOrdersStatusMap = {};
 
 let _lastLocalOrdersWrite = 0;
 let _lastLocalStudentsWrite = 0;
+
+const SVU_APP_STATS = {
+  get() {
+    return Object.assign({}, _appStatsCache);
+  },
+};
 
 function _showCloudSplash() {
   const isAdminPage = Boolean(document.getElementById("adminLockScreen"));
@@ -1164,6 +1193,30 @@ const SVU_CLOUD = {
             checkAllLoaded();
           },
         );
+
+      // 5. الاستماع اللحظي لإحصائيات صفحة التحميل (لا يعيق التحميل الأولي)
+      svuFirestore
+        .collection("payment_settings")
+        .doc("app_stats")
+        .onSnapshot(
+          function (doc) {
+            const d = doc.exists ? doc.data() : {};
+            _appStatsCache = {
+              visits: Number(d.visits || 0),
+              downloads: Number(d.downloads || 0),
+              lastVisitAt: d.lastVisitAt || "",
+              lastDownloadAt: d.lastDownloadAt || "",
+            };
+            window.dispatchEvent(
+              new CustomEvent("svu:app-stats-updated", {
+                detail: _appStatsCache,
+              }),
+            );
+          },
+          function (err) {
+            console.log("Firestore app_stats skipped:", err);
+          },
+        );
     });
   },
 };
@@ -1207,6 +1260,44 @@ const SVU_PAYMENT_SETTINGS = {
 };
 
 /* =========================================================
+   أدوات تطبيع وحماية البريد الإلكتروني (منع تكرار حيلة Gmail)
+   ========================================================= */
+function normalizeEmailForDuplicateCheck(email) {
+  const clean = String(email || "")
+    .trim()
+    .toLowerCase();
+  const atIdx = clean.indexOf("@");
+  if (atIdx === -1) return clean;
+
+  let local = clean.slice(0, atIdx);
+  let domain = clean.slice(atIdx + 1);
+
+  if (domain === "googlemail.com") {
+    domain = "gmail.com";
+  }
+
+  if (domain === "gmail.com") {
+    const plusIdx = local.indexOf("+");
+    if (plusIdx !== -1) {
+      local = local.slice(0, plusIdx);
+    }
+    local = local.replace(/\./g, "");
+  }
+
+  return local + "@" + domain;
+}
+
+function maskEmailAddress(email) {
+  const clean = String(email || "").trim();
+  const atIdx = clean.indexOf("@");
+  if (atIdx <= 1) return clean;
+  const local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx);
+  const visible = local.slice(0, Math.min(2, local.length));
+  return visible + "***" + domain;
+}
+
+/* =========================================================
    نظام حسابات الطلاب (SVU_AUTH) - مربوط بـ Firestore
    ========================================================= */
 const SVU_AUTH = {
@@ -1216,19 +1307,34 @@ const SVU_AUTH = {
     return _studentsCache;
   },
 
-  async register(data) {
-    const fullName = data.fullName;
-    const studentId = data.studentId;
-    const phone = data.phone;
+  validateBeforeRegister(data) {
+    const fullName = String(data.fullName || "").trim();
+    const cleanStudentId = String(data.studentId || "").trim();
+    const cleanPhone = String(data.phone || "").trim();
+    const cleanEmail = String(data.email || "")
+      .trim()
+      .toLowerCase();
+    const canonicalEmail = normalizeEmailForDuplicateCheck(cleanEmail);
     const program = data.program;
-    const password = data.password;
+    const password = String(data.password || "");
 
-    const students = this.getStudents();
-    const cleanStudentId = String(studentId || "").trim();
-    const cleanPhone = String(phone || "").trim();
-
-    if (!fullName || !cleanStudentId || !cleanPhone || !program || !password) {
+    if (
+      !fullName ||
+      !cleanStudentId ||
+      !cleanPhone ||
+      !cleanEmail ||
+      !program ||
+      !password
+    ) {
       return { ok: false, error: "يرجى تعبئة جميع الحقول المطلوبة." };
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return {
+        ok: false,
+        error: "يرجى إدخال عنوان بريد إلكتروني صحيح.",
+      };
     }
 
     if (password.length < 6) {
@@ -1237,6 +1343,8 @@ const SVU_AUTH = {
         error: "يجب أن تتكون كلمة المرور من 6 أحرف أو أرقام على الأقل.",
       };
     }
+
+    const students = this.getStudents();
 
     const existsStudentId = students.some(function (s) {
       return (
@@ -1251,19 +1359,49 @@ const SVU_AUTH = {
     }
 
     const existsPhone = students.some(function (s) {
-      return s.phone === cleanPhone;
+      return String(s.phone || "").trim() === cleanPhone;
     });
     if (existsPhone) {
       return { ok: false, error: "رقم الواتساب هذا مرتبط بحساب آخر مسبقاً." };
     }
 
+    const existsEmail = students.some(function (s) {
+      if (!s.email) return false;
+      return normalizeEmailForDuplicateCheck(s.email) === canonicalEmail;
+    });
+    if (existsEmail) {
+      return {
+        ok: false,
+        error:
+          "هذا البريد الإلكتروني مسجّل بحساب آخر مسبقاً، يرجى تسجيل الدخول.",
+      };
+    }
+
+    return { ok: true };
+  },
+
+  async register(data) {
+    const check = this.validateBeforeRegister(data);
+    if (!check.ok) {
+      return check;
+    }
+
+    const cleanStudentId = String(data.studentId || "").trim();
+    const cleanPhone = String(data.phone || "").trim();
+    const cleanEmail = String(data.email || "")
+      .trim()
+      .toLowerCase();
+
     const newStudent = {
       id: "STU-" + Date.now().toString().slice(-6),
-      fullName: fullName.trim(),
+      fullName: String(data.fullName || "").trim(),
       studentId: cleanStudentId,
       phone: cleanPhone,
-      program: program,
-      password: password,
+      email: cleanEmail,
+      emailCanonical: normalizeEmailForDuplicateCheck(cleanEmail),
+      emailVerified: Boolean(data.emailVerified),
+      program: data.program,
+      password: data.password,
       status: "active",
       createdAt: new Date().toISOString(),
     };
@@ -1298,18 +1436,26 @@ const SVU_AUTH = {
     const cleanId = String(identifier || "")
       .trim()
       .toLowerCase();
+    const isEmailInput = cleanId.includes("@");
+    const canonicalInput = isEmailInput
+      ? normalizeEmailForDuplicateCheck(cleanId)
+      : "";
 
     const found = students.find(function (s) {
-      return (
-        String(s.studentId || "").toLowerCase() === cleanId ||
-        String(s.phone || "").toLowerCase() === cleanId
-      );
+      const matchId = String(s.studentId || "").toLowerCase() === cleanId;
+      const matchPhone = String(s.phone || "").toLowerCase() === cleanId;
+      const matchEmail =
+        isEmailInput &&
+        s.email &&
+        normalizeEmailForDuplicateCheck(s.email) === canonicalInput;
+      return matchId || matchPhone || matchEmail;
     });
 
     if (!found || found.password !== password) {
       return {
         ok: false,
-        error: "الرقم الجامعي / رقم الواتساب أو كلمة المرور غير صحيحة.",
+        error:
+          "الرقم الجامعي / الواتساب / البريد الإلكتروني أو كلمة المرور غير صحيحة.",
       };
     }
 
@@ -1323,6 +1469,63 @@ const SVU_AUTH = {
 
     localStorage.setItem(this.SESSION_KEY, found.id);
     SVU_PUSH.syncCurrentIdentity();
+    return { ok: true, student: found };
+  },
+
+  findAccountForReset(identifier) {
+    const students = this.getStudents();
+    const cleanId = String(identifier || "")
+      .trim()
+      .toLowerCase();
+
+    if (!cleanId) {
+      return {
+        ok: false,
+        error: "يرجى إدخال البريد الإلكتروني أو الرقم الجامعي أو رقم الواتساب.",
+      };
+    }
+
+    const isEmailInput = cleanId.includes("@");
+    const canonicalInput = isEmailInput
+      ? normalizeEmailForDuplicateCheck(cleanId)
+      : "";
+
+    const found = students.find(function (s) {
+      const matchId = String(s.studentId || "").toLowerCase() === cleanId;
+      const matchPhone = String(s.phone || "").toLowerCase() === cleanId;
+      const matchEmail =
+        isEmailInput &&
+        s.email &&
+        normalizeEmailForDuplicateCheck(s.email) === canonicalInput;
+      return matchId || matchPhone || matchEmail;
+    });
+
+    if (!found) {
+      return {
+        ok: false,
+        error:
+          "لم يتم العثور على حساب مسجّل بهذه البيانات. تأكد من الإدخال الصحيح.",
+      };
+    }
+
+    if (found.status === "suspended") {
+      return {
+        ok: false,
+        error:
+          "هذا الحساب مجمّد حالياً من قبل الإدارة. يرجى التواصل معنا عبر واتساب.",
+      };
+    }
+
+    if (!found.email || !String(found.email).trim()) {
+      return {
+        ok: false,
+        noEmail: true,
+        student: found,
+        error:
+          "هذا الحساب غير مرتبط ببريد إلكتروني. يمكنك استعادة كلمة المرور عبر التواصل المباشر مع الدعم على واتساب.",
+      };
+    }
+
     return { ok: true, student: found };
   },
 

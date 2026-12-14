@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f2942" />
+    <meta
+      name="description"
+      content="تحميل تطبيق المرشد الأكاديمي A+ لخدمات طلاب الجامعة الافتراضية السورية (SVU) لأجهزة أندرويد."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f2942'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='900' font-size='34' fill='%23f59e0b'>A+</text></svg>"
+    />
+    <title>تحميل التطبيق | المرشد الأكاديمي A+ (SVU)</title>
+
+    <!-- Bootstrap 5.3.3 RTL CSS -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+    />
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+
+    <style>
+      :root {
+        --dl-navy: #0b192c;
+        --dl-primary: #0f2942;
+        --dl-secondary: #163a5f;
+        --dl-accent: #f59e0b;
+        --dl-green: #16a34a;
+        --dl-green-hover: #15803d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        background: radial-gradient(
+          circle at top,
+          #123254 0%,
+          #0a192f 55%,
+          #06101f 100%
+        );
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 14px;
+      }
+
+      .dl-card {
+        width: 100%;
+        max-width: 460px;
+        background: linear-gradient(
+          165deg,
+          rgba(23, 52, 89, 0.94) 0%,
+          rgba(15, 36, 66, 0.96) 55%,
+          rgba(27, 25, 74, 0.96) 100%
+        );
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 28px;
+        padding: 32px 24px 26px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .dl-card::before {
+        content: "";
+        position: absolute;
+        top: -90px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 280px;
+        height: 180px;
+        background: radial-gradient(
+          circle,
+          rgba(245, 158, 11, 0.22) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+
+      .dl-icon-wrap {
+        width: 92px;
+        height: 92px;
+        margin: 0 auto 18px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, #0f2942, #1e40af);
+        border: 2px solid rgba(245, 158, 11, 0.45);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .dl-icon-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .dl-icon-fallback {
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: var(--dl-accent);
+        letter-spacing: -1px;
+      }
+
+      .dl-version-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #e2e8f0;
+        padding: 7px 16px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        margin-bottom: 16px;
+      }
+
+      .dl-title {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 10px;
+      }
+
+      .dl-desc {
+        font-size: 0.92rem;
+        line-height: 1.75;
+        color: rgba(226, 232, 240, 0.88);
+        margin-bottom: 24px;
+      }
+
+      .dl-main-btn {
+        width: 100%;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #ffffff;
+        border: none;
+        border-radius: 16px;
+        padding: 15px 20px;
+        font-size: 1.08rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease,
+          filter 0.18s ease;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      .dl-main-btn:hover {
+        color: #ffffff;
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px rgba(22, 163, 74, 0.45);
+        filter: brightness(1.05);
+      }
+
+      .dl-main-btn:active {
+        transform: scale(0.98);
+      }
+
+      .dl-sub-meta {
+        font-size: 0.78rem;
+        color: rgba(203, 213, 225, 0.82);
+        margin-top: 12px;
+        margin-bottom: 20px;
+      }
+
+      .dl-stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .dl-stat-pill {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 11px 12px;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+
+      .dl-stat-num {
+        color: #fde68a;
+        font-weight: 800;
+        font-size: 0.96rem;
+      }
+
+      .dl-actions-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .dl-social-btn {
+        width: 100%;
+        border-radius: 14px;
+        padding: 12px 16px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition:
+          transform 0.16s ease,
+          filter 0.16s ease;
+      }
+
+      .dl-social-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.06);
+      }
+
+      .dl-btn-wa-channel {
+        background: linear-gradient(135deg, #0ea5e9, #0284c7);
+        color: #ffffff;
+      }
+      .dl-btn-wa-channel:hover {
+        color: #ffffff;
+      }
+
+      .dl-btn-wa-support {
+        background: linear-gradient(135deg, #25d366, #16a34a);
+        color: #ffffff;
+      }
+      .dl-btn-wa-support:hover {
+        color: #ffffff;
+      }
+
+      .dl-btn-web {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #f8fafc;
+      }
+      .dl-btn-web:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .dl-install-box {
+        background: rgba(15, 23, 42, 0.45);
+        border: 1px dashed rgba(245, 158, 11, 0.35);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 0.78rem;
+        line-height: 1.65;
+        color: rgba(226, 232, 240, 0.85);
+        text-align: right;
+      }
+
+      .dl-toast-note {
+        font-size: 0.82rem;
+        color: #86efac;
+        font-weight: 700;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dl-card">
+      <!-- شعار التطبيق -->
+      <div class="dl-icon-wrap">
+        <img
+          src="assets/icon/icon-192.png"
+          alt="شعار المرشد الأكاديمي A+"
+          onerror="
+            this.style.display = 'none';
+            document
+              .getElementById('dlIconFallback')
+              .classList.remove('d-none');
+          "
+        />
+        <span id="dlIconFallback" class="dl-icon-fallback d-none">A+</span>
+      </div>
+
+      <!-- شارة الإصدار -->
+      <div class="dl-version-pill">
+        <i class="bi bi-phone-fill text-warning"></i>
+        <span>
+          الإصدار الرسمي <strong id="dlAppVersionText">v1.0</strong> • متوافق مع
+          هواتف أندرويد
+        </span>
+      </div>
+
+      <!-- العنوان والوصف -->
+      <h1 class="dl-title svu-brand-name">المرشد الأكاديمي A+</h1>
+      <p class="dl-desc">
+        منصتك المتكاملة لخدمات طلاب الجامعة الافتراضية السورية (SVU) — تقديم
+        الوظائف وحلقات البحث ومشاريع التخرج، تتبّع مباشر لمراحل الإنجاز مع عدّاد
+        تنازلي، وتحميل الحلول النهائية بخصوصية وأمان تام.
+      </p>
+
+      <!-- زر التحميل الرئيسي -->
+      <button type="button" id="apkDownloadBtn" class="dl-main-btn">
+        <i class="bi bi-cloud-arrow-down-fill fs-5"></i>
+        <span id="apkDownloadBtnText">تحميل التطبيق الآن (APK)</span>
+      </button>
+
+      <div id="dlStartedHint" class="dl-toast-note d-none">
+        <i class="bi bi-check-circle-fill me-1"></i>
+        بدأ تحميل الملف! تفقّد شريط الإشعارات أو مجلد التنزيلات في هاتفك.
+      </div>
+
+      <div class="dl-sub-meta">
+        <i class="bi bi-shield-fill-check text-warning me-1"></i>
+        نسخة رسمية آمنة • تحميل سريع ومباشر • أندرويد 7.0 فأحدث
+      </div>
+
+      <!-- عدّادات الزيارات والتحميلات الحية -->
+      <div class="dl-stats-grid">
+        <div class="dl-stat-pill">
+          <i class="bi bi-eye-fill text-info"></i>
+          <span>زيارات الصفحة:</span>
+          <span id="dlVisitsCount" class="dl-stat-num">...</span>
+        </div>
+        <div class="dl-stat-pill">
+          <i class="bi bi-download text-warning"></i>
+          <span>مرات التحميل:</span>
+          <span id="dlDownloadsCount" class="dl-stat-num">...</span>
+        </div>
+      </div>
+
+      <!-- أزرار التواصل والمتصفح -->
+      <div class="dl-actions-stack">
+        <a
+          id="dlChannelBtn"
+          href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
+          target="_blank"
+          class="dl-social-btn dl-btn-wa-channel svu-channel-link"
+        >
+          <i class="bi bi-megaphone-fill"></i>
+          <span>تابعنا على قناة الواتساب الرسمية</span>
+        </a>
+
+        <a
+          id="dlSupportBtn"
+          href="https://wa.me/963936933252"
+          target="_blank"
+          class="dl-social-btn dl-btn-wa-support"
+        >
+          <i class="bi bi-whatsapp"></i>
+          <span>تواصل مع الدعم الفني عبر واتساب</span>
+        </a>
+
+        <a href="index.html" class="dl-social-btn dl-btn-web">
+          <i class="bi bi-globe2 text-warning"></i>
+          <span>فتح المنصة عبر المتصفح (للآيفون والكمبيوتر)</span>
+        </a>
+      </div>
+
+      <!-- تعليمات التثبيت السريعة -->
+      <div class="dl-install-box">
+        <div class="fw-bold text-warning mb-1">
+          <i class="bi bi-gear-fill me-1"></i> طريقة التثبيت السريعة:
+        </div>
+        بعد اكتمال التحميل اضغط على ملف التطبيق، وعند ظهور تنبيه أمان النظام
+        اختر <strong>«السماح بالتثبيت من هذا المصدر»</strong> أو
+        <strong>«التثبيت على أي حال»</strong>.
+      </div>
+    </main>
+
+    <!-- مكتبات Firebase Firestore -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <!-- ملف بيانات المنصة (يحمّل إعدادات Firebase والهوية تلقائياً) -->
+    <script src="assets/js/data.js"></script>
+
+    <script>
+      (function () {
+        const VISIT_SESSION_KEY = "svu_download_page_visited_v1";
+        const DL_SUPPORT_WHATSAPP = "963936933252";
+        let lastDownloadClickAt = 0;
+
+        function getApkUrl() {
+          if (
+            typeof SVU_CONFIG !== "undefined" &&
+            SVU_CONFIG.apkDownloadUrl &&
+            String(SVU_CONFIG.apkDownloadUrl).trim()
+          ) {
+            return String(SVU_CONFIG.apkDownloadUrl).trim();
+          }
+          return "Academic-Advisor-A+.apk";
+        }
+
+        function syncBrandingAndVersion() {
+          const brandName =
+            typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.brandName
+              ? SVU_CONFIG.brandName
+              : "المرشد الأكاديمي A+";
+
+          document.querySelectorAll(".svu-brand-name").forEach(function (el) {
+            el.textContent = brandName;
+          });
+
+          const verEl = document.getElementById("dlAppVersionText");
+          if (verEl) {
+            const rawVer =
+              typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.appVersion
+                ? String(SVU_CONFIG.appVersion).trim()
+                : "1.0";
+            verEl.textContent = rawVer.toLowerCase().startsWith("v")
+              ? rawVer
+              : "v" + rawVer;
+          }
+
+          const supportBtn = document.getElementById("dlSupportBtn");
+          if (supportBtn) {
+            const msg =
+              "مرحباً، أحتاج مساعدة في تحميل أو تثبيت تطبيق " + brandName;
+            supportBtn.href =
+              "https://wa.me/" +
+              DL_SUPPORT_WHATSAPP +
+              "?text=" +
+              encodeURIComponent(msg);
+          }
+
+          const channelBtn = document.getElementById("dlChannelBtn");
+          if (
+            channelBtn &&
+            typeof SVU_CONFIG !== "undefined" &&
+            SVU_CONFIG.whatsappChannel
+          ) {
+            channelBtn.href = SVU_CONFIG.whatsappChannel;
+          }
+        }
+
+        function formatCounter(num) {
+          return Number(num || 0).toLocaleString("en-US");
+        }
+
+        function startFileDownload(url) {
+          const a = document.createElement("a");
+          a.href = url;
+          a.setAttribute("download", "Academic-Advisor-A+.apk");
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+
+        document.addEventListener("DOMContentLoaded", async function () {
+          syncBrandingAndVersion();
+
+          if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
+            await SVU_CLOUD.ready;
+          }
+          syncBrandingAndVersion();
+
+          const visitsEl = document.getElementById("dlVisitsCount");
+          const downloadsEl = document.getElementById("dlDownloadsCount");
+          const dlBtn = document.getElementById("apkDownloadBtn");
+          const dlBtnText = document.getElementById("apkDownloadBtnText");
+          const dlHint = document.getElementById("dlStartedHint");
+
+          let statsRef = null;
+          if (typeof svuFirestore !== "undefined" && svuFirestore) {
+            statsRef = svuFirestore
+              .collection("payment_settings")
+              .doc("app_stats");
+
+            // الاستماع اللحظي للعدّادات (تتحدث فوراً أمام الطالب)
+            statsRef.onSnapshot(
+              function (doc) {
+                const data = doc.exists ? doc.data() : {};
+                if (visitsEl) visitsEl.textContent = formatCounter(data.visits);
+                if (downloadsEl)
+                  downloadsEl.textContent = formatCounter(data.downloads);
+              },
+              function () {
+                if (visitsEl && visitsEl.textContent === "...")
+                  visitsEl.textContent = "0";
+                if (downloadsEl && downloadsEl.textContent === "...")
+                  downloadsEl.textContent = "0";
+              },
+            );
+
+            // تسجيل زيارة واحدة فقط لكل جلسة تصفح (لمنع التكرار عند التحديث)
+            try {
+              if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
+                sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+                statsRef
+                  .set(
+                    {
+                      visits: firebase.firestore.FieldValue.increment(1),
+                      lastVisitAt: new Date().toISOString(),
+                    },
+                    { merge: true },
+                  )
+                  .catch(function () {});
+              }
+            } catch (e) {}
+          } else {
+            if (visitsEl) visitsEl.textContent = "0";
+            if (downloadsEl) downloadsEl.textContent = "0";
+          }
+
+          // عند الضغط على زر التحميل: زيادة عدّاد التحميلات + بدء تنزيل الـ APK
+          if (dlBtn) {
+            dlBtn.addEventListener("click", function () {
+              const now = Date.now();
+              const shouldIncrement = now - lastDownloadClickAt > 5000;
+              lastDownloadClickAt = now;
+
+              if (typeof svuVibrate === "function") svuVibrate(35);
+
+              if (shouldIncrement && statsRef) {
+                statsRef
+                  .set(
+                    {
+                      downloads: firebase.firestore.FieldValue.increment(1),
+                      lastDownloadAt: new Date().toISOString(),
+                    },
+                    { merge: true },
+                  )
+                  .catch(function () {});
+              }
+
+              if (dlBtnText) dlBtnText.textContent = "جاري بدء التحميل...";
+              if (dlHint) dlHint.classList.remove("d-none");
+
+              startFileDownload(getApkUrl());
+
+              setTimeout(function () {
+                if (dlBtnText)
+                  dlBtnText.textContent = "تحميل التطبيق الآن (APK)";
+              }, 2600);
+            });
+          }
+
+          window.addEventListener(
+            "svu:catalog-updated",
+            syncBrandingAndVersion,
+          );
+        });
+      })();
+    </script>
+  </body>
+</html>

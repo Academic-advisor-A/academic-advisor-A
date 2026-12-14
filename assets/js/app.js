@@ -5,6 +5,11 @@
 
 let _svuCountdownInterval = null;
 const SVU_ORDER_DRAFT_KEY = "svu_order_draft_v1";
+const SVU_CLIENT_APP_VERSION = "1.0"; // رقم الإصدار الحالي المدمج في هذه النسخة
+const SVU_DISMISSED_UPDATE_KEY = "svu_dismissed_update_ver_v1";
+const SVU_LOGIN_GUARD_KEY = "svu_login_guard_v1";
+const SVU_OTP_SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbwNNDd_ewnc9P-pokM9Swi0EUbOHrH5qFpBMHoJrIX-PL8EpsZAWPbKI8UmwTaflmIP/exec";
 
 document.addEventListener("DOMContentLoaded", async function () {
   // 1. تفعيل الوضع الليلي فوراً + عرض هياكل التحميل الأولية أو الكاش الفوري
@@ -21,11 +26,12 @@ document.addEventListener("DOMContentLoaded", async function () {
     await SVU_CLOUD.ready;
   }
 
-  // 2. تحديث الهوية، الترحيب حسب الوقت، الخدمات، والأسئلة الشائعة
+  // 2. تحديث الهوية، الترحيب حسب الوقت، الخدمات، الأسئلة الشائعة، وتنبيه التحديث
   renderDynamicSiteBranding();
   renderHomeTimeGreeting();
   renderHomeServicesAndOffer();
   renderHomeFaqs();
+  checkAndRenderAppUpdateBanner();
 
   // 3. تحديث الهيدر، نقطة تنبيه الطلبات النشطة، الوضع الليلي، وزر المشاركة
   renderNavbarAuth();
@@ -50,6 +56,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     renderDynamicSiteBranding();
     renderHomeServicesAndOffer();
     renderHomeFaqs();
+    checkAndRenderAppUpdateBanner();
   });
 
   window.addEventListener("svu:orders-updated", function (e) {
@@ -65,6 +72,100 @@ document.addEventListener("DOMContentLoaded", async function () {
     initShareButton();
   });
 });
+
+/* ---------------------------------------------------------
+   شريط تنبيه توفر تحديث جديد للتطبيق (مربوط برقم الإصدار في لوحة التحكم)
+   --------------------------------------------------------- */
+function compareAppVersions(v1, v2) {
+  const parse = function (v) {
+    return String(v || "0")
+      .trim()
+      .replace(/^v/i, "")
+      .split(".")
+      .map(function (n) {
+        const num = parseInt(n, 10);
+        return isNaN(num) ? 0 : num;
+      });
+  };
+  const a = parse(v1);
+  const b = parse(v2);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
+
+function checkAndRenderAppUpdateBanner() {
+  if (typeof SVU_CONFIG === "undefined") return;
+
+  const remoteVer = String(SVU_CONFIG.appVersion || "1.0").trim();
+  const existingBanner = document.getElementById("svuAppUpdateBanner");
+
+  if (compareAppVersions(remoteVer, SVU_CLIENT_APP_VERSION) <= 0) {
+    if (existingBanner) existingBanner.remove();
+    return;
+  }
+
+  try {
+    if (localStorage.getItem(SVU_DISMISSED_UPDATE_KEY) === remoteVer) {
+      if (existingBanner) existingBanner.remove();
+      return;
+    }
+  } catch (e) {}
+
+  const displayVer = remoteVer.toLowerCase().startsWith("v")
+    ? remoteVer
+    : "v" + remoteVer;
+  const noticeText = SVU_CONFIG.appUpdateNotice
+    ? escapeHtml(SVU_CONFIG.appUpdateNotice)
+    : "يتوفر إصدار أحدث من التطبيق بميزات وتحسينات جديدة.";
+
+  let banner = existingBanner;
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "svuAppUpdateBanner";
+    banner.style.cssText =
+      "background:linear-gradient(135deg,#0f2942 0%,#163a5f 100%);color:#ffffff;border-bottom:2px solid #f59e0b;padding:10px 14px;position:relative;z-index:1020;";
+
+    const mainEl = document.querySelector("main");
+    if (mainEl && mainEl.parentElement) {
+      mainEl.parentElement.insertBefore(banner, mainEl);
+    } else {
+      document.body.prepend(banner);
+    }
+  }
+
+  banner.innerHTML =
+    '<div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">' +
+    '<div class="d-flex align-items-center gap-2" style="min-width:0;">' +
+    '<span class="badge bg-warning text-dark fw-bold rounded-pill flex-shrink-0">' +
+    '<i class="bi bi-stars me-1"></i>تحديث ' +
+    escapeHtml(displayVer) +
+    "</span>" +
+    '<span class="small fw-semibold text-light">' +
+    noticeText +
+    "</span></div>" +
+    '<div class="d-flex align-items-center gap-2 flex-shrink-0">' +
+    '<a href="download.html" class="btn btn-warning btn-sm fw-bold text-dark rounded-3 px-3">' +
+    '<i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل التحديث</a>' +
+    '<button type="button" id="svuDismissUpdateBtn" class="btn btn-sm btn-outline-light border-0 px-2" title="إخفاء">' +
+    '<i class="bi bi-x-lg"></i></button>' +
+    "</div></div>";
+
+  const dismissBtn = document.getElementById("svuDismissUpdateBtn");
+  if (dismissBtn) {
+    dismissBtn.addEventListener("click", function () {
+      try {
+        localStorage.setItem(SVU_DISMISSED_UPDATE_KEY, remoteVer);
+      } catch (e) {}
+      banner.remove();
+    });
+  }
+}
 
 /* ---------------------------------------------------------
 0. التحميل الهيكلي (Skeleton) + الترحيب بالوقت + الهوية + الخدمات + الأسئلة
@@ -565,7 +666,52 @@ function renderNavbarAuth() {
 }
 
 /* ---------------------------------------------------------
-2. منطق صفحة تسجيل الدخول وحساب جديد (auth.html) + نسيت كلمة المرور
+   إرسال رسائل التحقق واستعادة كلمة المرور عبر Google Apps Script
+   --------------------------------------------------------- */
+async function sendPlatformOtpRequest(payload) {
+  const response = await fetch(SVU_OTP_SCRIPT_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error("فشل الاتصال بخدمة إرسال البريد الإلكتروني.");
+  }
+
+  const result = await response.json();
+  if (!result || result.status !== "success") {
+    throw new Error(
+      (result && result.message) ||
+        "تعذر إرسال رمز التحقق إلى البريد الإلكتروني.",
+    );
+  }
+  return true;
+}
+
+async function sendVerificationEmailOtp(email, code, fullName) {
+  return sendPlatformOtpRequest({
+    type: "otp",
+    email: email,
+    code: code,
+    name: fullName,
+  });
+}
+
+async function sendResetPasswordEmailOtp(email, code, fullName) {
+  return sendPlatformOtpRequest({
+    type: "reset",
+    email: email,
+    code: code,
+    name: fullName,
+  });
+}
+
+/* ---------------------------------------------------------
+2. منطق صفحة تسجيل الدخول + الحماية المؤقتة + التسجيل والاستعادة (auth.html)
    --------------------------------------------------------- */
 function initAuthPage() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -622,81 +768,142 @@ function initAuthPage() {
     });
   });
 
-  const loginForm = document.getElementById("studentLoginForm");
-  const loginErrorBox = document.getElementById("loginErrorBox");
-
-  const handleForgotPasswordClick = async function (e) {
-    if (e) e.preventDefault();
-    const prefill = document.getElementById("loginIdentifier")
-      ? document.getElementById("loginIdentifier").value.trim()
-      : "";
-    const stuInfo = await svuPrompt({
-      title: "استعادة كلمة المرور",
-      message:
-        "أدخل رقمك الجامعي أو رقم الواتساب المسجّل لنجهّز لك رسالة استعادة فورية للإدارة:",
-      placeholder: "الرقم الجامعي أو رقم الواتساب",
-      defaultValue: prefill,
-      confirmText: "تواصل عبر واتساب",
-      cancelText: "إلغاء",
-      minLength: 4,
-    });
-    if (!stuInfo) return;
-    const cleanWa = String(SVU_CONFIG.whatsappNumber || "").replace(
-      /[^\d]/g,
-      "",
-    );
-    const msg =
-      "مرحباً إدارة " +
-      SVU_CONFIG.brandName +
-      "، نسيت كلمة المرور لحسابي وأرجو إعادة تعيينها.\n• الرقم الجامعي / الواتساب: " +
-      stuInfo;
-    window.open(
-      "https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(msg),
-      "_blank",
-    );
+  const generateSixDigitOtp = function () {
+    return String(Math.floor(100000 + Math.random() * 900000));
   };
 
-  // ربط رابط «نسيت كلمة المرور؟» الموجود مسبقاً أو إنشاء زر جديد إن لم يوجد
-  if (loginForm) {
-    const existingForgotLink = loginForm.querySelector(
-      'a[data-wa-text*="نسيت"]',
-    );
-    if (existingForgotLink) {
-      existingForgotLink.addEventListener("click", handleForgotPasswordClick);
-    } else if (!document.getElementById("svuForgotPassBtn")) {
-      const submitBtn = loginForm.querySelector('button[type="submit"]');
-      const forgotWrap = document.createElement("div");
-      forgotWrap.className = "text-end mb-3";
-      forgotWrap.innerHTML =
-        '<button type="button" id="svuForgotPassBtn" class="btn btn-link btn-sm text-decoration-none p-0 fw-semibold">' +
-        '<i class="bi bi-key me-1"></i> نسيت كلمة المرور؟</button>';
-      if (submitBtn && submitBtn.parentElement) {
-        submitBtn.parentElement.insertBefore(forgotWrap, submitBtn);
-      } else {
-        loginForm.appendChild(forgotWrap);
+  /* ---------------------------------------------------------
+     تسجيل الدخول + الحماية المؤقتة من تخمين كلمة المرور (5 محاولات = 30 ثانية)
+     --------------------------------------------------------- */
+  const loginForm = document.getElementById("studentLoginForm");
+  const loginErrorBox = document.getElementById("loginErrorBox");
+  const loginSubmitBtn =
+    document.getElementById("loginSubmitBtn") ||
+    (loginForm ? loginForm.querySelector('button[type="submit"]') : null);
+  const loginSubmitOrigHtml = loginSubmitBtn ? loginSubmitBtn.innerHTML : "";
+  let loginLockTimer = null;
+
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOGIN_LOCK_MS = 30 * 1000;
+
+  const getLoginGuardState = function () {
+    try {
+      const raw = localStorage.getItem(SVU_LOGIN_GUARD_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          attempts: Number(parsed.attempts || 0),
+          lockedUntil: Number(parsed.lockedUntil || 0),
+        };
       }
-      document
-        .getElementById("svuForgotPassBtn")
-        .addEventListener("click", handleForgotPasswordClick);
+    } catch (e) {}
+    return { attempts: 0, lockedUntil: 0 };
+  };
+
+  const saveLoginGuardState = function (state) {
+    try {
+      localStorage.setItem(SVU_LOGIN_GUARD_KEY, JSON.stringify(state));
+    } catch (e) {}
+  };
+
+  const clearLoginGuardState = function () {
+    if (loginLockTimer) {
+      clearInterval(loginLockTimer);
+      loginLockTimer = null;
     }
+    try {
+      localStorage.removeItem(SVU_LOGIN_GUARD_KEY);
+    } catch (e) {}
+    if (loginSubmitBtn) {
+      loginSubmitBtn.disabled = false;
+      loginSubmitBtn.innerHTML = loginSubmitOrigHtml;
+    }
+  };
+
+  const runLoginLockCountdown = function () {
+    if (loginLockTimer) {
+      clearInterval(loginLockTimer);
+      loginLockTimer = null;
+    }
+
+    const tick = function () {
+      const state = getLoginGuardState();
+      const remainingMs = state.lockedUntil - Date.now();
+
+      if (remainingMs <= 0) {
+        clearLoginGuardState();
+        if (loginErrorBox) loginErrorBox.classList.add("d-none");
+        return false;
+      }
+
+      const secs = Math.ceil(remainingMs / 1000);
+      if (loginSubmitBtn) {
+        loginSubmitBtn.disabled = true;
+        loginSubmitBtn.innerHTML =
+          '<i class="bi bi-hourglass-split me-1"></i> يرجى الانتظار ' +
+          secs +
+          " ثانية...";
+      }
+      if (loginErrorBox) {
+        loginErrorBox.textContent =
+          "تم إيقاف تسجيل الدخول مؤقتاً لحماية حسابك بعد عدة محاولات خاطئة. حاول مجدداً بعد " +
+          secs +
+          " ثانية.";
+        loginErrorBox.classList.remove("d-none");
+      }
+      return true;
+    };
+
+    if (tick()) {
+      loginLockTimer = setInterval(tick, 1000);
+    }
+  };
+
+  // التحقق عند فتح الصفحة إن كان هناك قفل مؤقت جارٍ
+  if (getLoginGuardState().lockedUntil > Date.now()) {
+    runLoginLockCountdown();
   }
 
   loginForm.addEventListener("submit", function (e) {
     e.preventDefault();
     loginErrorBox.classList.add("d-none");
 
-    const identifier = document.getElementById("loginIdentifier").value;
-    const password = document.getElementById("loginPassword").value;
-
-    const res = SVU_AUTH.login(identifier, password);
-    if (!res.ok) {
-      loginErrorBox.textContent = res.error;
-      loginErrorBox.classList.remove("d-none");
+    const guard = getLoginGuardState();
+    if (guard.lockedUntil > Date.now()) {
+      runLoginLockCountdown();
       svuVibrate([40, 30, 40]);
       playNotificationSound("error");
       return;
     }
 
+    const identifier = document.getElementById("loginIdentifier").value;
+    const password = document.getElementById("loginPassword").value;
+
+    const res = SVU_AUTH.login(identifier, password);
+    if (!res.ok) {
+      const nextAttempts = guard.attempts + 1;
+      if (nextAttempts >= MAX_LOGIN_ATTEMPTS) {
+        saveLoginGuardState({
+          attempts: 0,
+          lockedUntil: Date.now() + LOGIN_LOCK_MS,
+        });
+        runLoginLockCountdown();
+      } else {
+        saveLoginGuardState({ attempts: nextAttempts, lockedUntil: 0 });
+        const left = MAX_LOGIN_ATTEMPTS - nextAttempts;
+        const extraHint =
+          left <= 2
+            ? " (تبقّى " + left + " محاولات قبل الإيقاف المؤقت لـ 30 ثانية)"
+            : "";
+        loginErrorBox.textContent = res.error + extraHint;
+        loginErrorBox.classList.remove("d-none");
+      }
+      svuVibrate([40, 30, 40]);
+      playNotificationSound("error");
+      return;
+    }
+
+    clearLoginGuardState();
     svuVibrate(35);
     playNotificationSound("success");
     SVU_PUSH.requestPermission();
@@ -706,15 +913,489 @@ function initAuthPage() {
     }, 600);
   });
 
+  /* ---------------------------------------------------------
+     استعادة كلمة المرور عبر البريد الإلكتروني (OTP Modal)
+     --------------------------------------------------------- */
+  const openForgotBtn = document.getElementById("openForgotPassModalBtn");
+  const forgotModalEl = document.getElementById("forgotPassModal");
+  const forgotModal = forgotModalEl
+    ? bootstrap.Modal.getOrCreateInstance(forgotModalEl)
+    : null;
+  const forgotSubtitle = document.getElementById("forgotModalSubtitle");
+  const forgotErrorBox = document.getElementById("forgotErrorBox");
+  const forgotSuccessBox = document.getElementById("forgotSuccessBox");
+  const forgotNoEmailWaWrap = document.getElementById("forgotNoEmailWaWrap");
+  const forgotNoEmailWaBtn = document.getElementById("forgotNoEmailWaBtn");
+  const forgotStep1Form = document.getElementById("forgotStep1Form");
+  const forgotIdentifierInput = document.getElementById(
+    "forgotIdentifierInput",
+  );
+  const forgotSendCodeBtn = document.getElementById("forgotSendCodeBtn");
+  const forgotStep2Form = document.getElementById("forgotStep2Form");
+  const forgotMaskedEmailText = document.getElementById(
+    "forgotMaskedEmailText",
+  );
+  const forgotOtpInput = document.getElementById("forgotOtpInput");
+  const forgotNewPassword = document.getElementById("forgotNewPassword");
+  const forgotConfirmNewPassword = document.getElementById(
+    "forgotConfirmNewPassword",
+  );
+  const forgotConfirmResetBtn = document.getElementById(
+    "forgotConfirmResetBtn",
+  );
+  const forgotResendBtn = document.getElementById("forgotResendBtn");
+  const forgotResendText = document.getElementById("forgotResendText");
+  const forgotBackToStep1Btn = document.getElementById("forgotBackToStep1Btn");
+
+  let pendingResetState = null;
+  let forgotResendTimer = null;
+
+  const stopForgotResendTimer = function () {
+    if (forgotResendTimer) {
+      clearInterval(forgotResendTimer);
+      forgotResendTimer = null;
+    }
+  };
+
+  const startForgotResendCooldown = function (seconds) {
+    stopForgotResendTimer();
+    if (!forgotResendBtn || !forgotResendText) return;
+
+    let remaining = seconds || 60;
+    forgotResendBtn.disabled = true;
+    forgotResendText.textContent = "إعادة الإرسال بعد " + remaining + " ثانية";
+
+    forgotResendTimer = setInterval(function () {
+      remaining -= 1;
+      if (remaining <= 0) {
+        stopForgotResendTimer();
+        forgotResendBtn.disabled = false;
+        forgotResendText.textContent = "إعادة إرسال الرمز";
+      } else {
+        forgotResendText.textContent =
+          "إعادة الإرسال بعد " + remaining + " ثانية";
+      }
+    }, 1000);
+  };
+
+  const resetForgotModalToStep1 = function () {
+    stopForgotResendTimer();
+    pendingResetState = null;
+    if (forgotErrorBox) forgotErrorBox.classList.add("d-none");
+    if (forgotSuccessBox) forgotSuccessBox.classList.add("d-none");
+    if (forgotNoEmailWaWrap) forgotNoEmailWaWrap.classList.add("d-none");
+    if (forgotStep1Form) forgotStep1Form.classList.remove("d-none");
+    if (forgotStep2Form) {
+      forgotStep2Form.classList.add("d-none");
+      forgotStep2Form.reset();
+    }
+    if (forgotSubtitle) {
+      forgotSubtitle.textContent =
+        "أدخل بريدك الإلكتروني أو رقمك الجامعي وسنرسل لك رمزاً لإعادة تعيين كلمة المرور فوراً.";
+    }
+  };
+
+  if (forgotOtpInput) {
+    forgotOtpInput.addEventListener("input", function () {
+      const clean = normalizeArabicDigits(forgotOtpInput.value).replace(
+        /[^\d]/g,
+        "",
+      );
+      forgotOtpInput.value = clean.slice(0, 6);
+    });
+  }
+
+  if (openForgotBtn && forgotModal) {
+    openForgotBtn.addEventListener("click", function () {
+      resetForgotModalToStep1();
+      const loginIdVal = document.getElementById("loginIdentifier")
+        ? document.getElementById("loginIdentifier").value.trim()
+        : "";
+      if (forgotIdentifierInput) forgotIdentifierInput.value = loginIdVal;
+      forgotModal.show();
+      setTimeout(function () {
+        if (forgotIdentifierInput) forgotIdentifierInput.focus();
+      }, 250);
+    });
+  }
+
+  if (forgotBackToStep1Btn) {
+    forgotBackToStep1Btn.addEventListener("click", function () {
+      resetForgotModalToStep1();
+      if (forgotIdentifierInput) forgotIdentifierInput.focus();
+    });
+  }
+
+  if (forgotModalEl) {
+    forgotModalEl.addEventListener("hidden.bs.modal", function () {
+      stopForgotResendTimer();
+    });
+  }
+
+  // الخطوة 1: البحث عن الحساب وإرسال رمز الاستعادة للبريد
+  if (forgotStep1Form) {
+    forgotStep1Form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (forgotErrorBox) forgotErrorBox.classList.add("d-none");
+      if (forgotSuccessBox) forgotSuccessBox.classList.add("d-none");
+      if (forgotNoEmailWaWrap) forgotNoEmailWaWrap.classList.add("d-none");
+
+      const identifier = forgotIdentifierInput
+        ? forgotIdentifierInput.value.trim()
+        : "";
+      const foundRes = SVU_AUTH.findAccountForReset(identifier);
+
+      if (!foundRes.ok) {
+        if (forgotErrorBox) {
+          forgotErrorBox.textContent = foundRes.error;
+          forgotErrorBox.classList.remove("d-none");
+        }
+        if (foundRes.noEmail && forgotNoEmailWaWrap && forgotNoEmailWaBtn) {
+          const cleanWa = String(SVU_CONFIG.whatsappNumber || "").replace(
+            /[^\d]/g,
+            "",
+          );
+          const stu = foundRes.student;
+          const waMsg =
+            "مرحباً إدارة " +
+            SVU_CONFIG.brandName +
+            "، نسيت كلمة مرور حسابي القديم (بدون بريد إلكتروني) وأرجو إعادة تعيينها.\n• الاسم: " +
+            (stu ? stu.fullName : "") +
+            "\n• الرقم الجامعي: " +
+            (stu ? stu.studentId : identifier);
+          forgotNoEmailWaBtn.href =
+            "https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(waMsg);
+          forgotNoEmailWaWrap.classList.remove("d-none");
+        }
+        svuVibrate([40, 30, 40]);
+        playNotificationSound("error");
+        return;
+      }
+
+      const student = foundRes.student;
+      const origHtml = forgotSendCodeBtn ? forgotSendCodeBtn.innerHTML : "";
+      if (forgotSendCodeBtn) {
+        forgotSendCodeBtn.disabled = true;
+        forgotSendCodeBtn.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-2"></span> جاري إرسال الرمز...';
+      }
+
+      try {
+        const resetCode = generateSixDigitOtp();
+        await sendResetPasswordEmailOtp(
+          student.email,
+          resetCode,
+          student.fullName,
+        );
+
+        pendingResetState = {
+          code: resetCode,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+          attempts: 0,
+          student: student,
+        };
+
+        if (forgotMaskedEmailText) {
+          forgotMaskedEmailText.textContent =
+            typeof maskEmailAddress === "function"
+              ? maskEmailAddress(student.email)
+              : student.email;
+        }
+        if (forgotSubtitle) {
+          forgotSubtitle.textContent =
+            "أدخل الرمز المرسل إلى بريدك الإلكتروني ثم اختر كلمة مرور جديدة.";
+        }
+        if (forgotStep1Form) forgotStep1Form.classList.add("d-none");
+        if (forgotStep2Form) {
+          forgotStep2Form.classList.remove("d-none");
+          if (forgotOtpInput) forgotOtpInput.value = "";
+          if (forgotNewPassword) forgotNewPassword.value = "";
+          if (forgotConfirmNewPassword) forgotConfirmNewPassword.value = "";
+        }
+
+        startForgotResendCooldown(60);
+        svuVibrate(30);
+        playNotificationSound("success");
+        showToast("تم إرسال رمز استعادة كلمة المرور إلى بريدك.", "info");
+        if (forgotOtpInput) forgotOtpInput.focus();
+      } catch (err) {
+        console.error("Reset OTP send failed:", err);
+        if (forgotErrorBox) {
+          forgotErrorBox.textContent =
+            "تعذر إرسال رمز الاستعادة حالياً. تحقق من اتصال الإنترنت والمحاولة مجدداً.";
+          forgotErrorBox.classList.remove("d-none");
+        }
+        svuVibrate([40, 30, 40]);
+        playNotificationSound("error");
+      } finally {
+        if (forgotSendCodeBtn) {
+          forgotSendCodeBtn.disabled = false;
+          forgotSendCodeBtn.innerHTML = origHtml;
+        }
+      }
+    });
+  }
+
+  // الخطوة 2: التحقق من رمز الاستعادة وحفظ كلمة المرور الجديدة
+  if (forgotStep2Form) {
+    forgotStep2Form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (forgotErrorBox) forgotErrorBox.classList.add("d-none");
+      if (forgotSuccessBox) forgotSuccessBox.classList.add("d-none");
+
+      if (!pendingResetState) {
+        if (forgotErrorBox) {
+          forgotErrorBox.textContent =
+            "انتهت جلسة الاستعادة، يرجى المحاولة من جديد.";
+          forgotErrorBox.classList.remove("d-none");
+        }
+        return;
+      }
+
+      const enteredCode = normalizeArabicDigits(
+        forgotOtpInput ? forgotOtpInput.value : "",
+      ).replace(/[^\d]/g, "");
+      const newPass = forgotNewPassword ? forgotNewPassword.value : "";
+      const confirmPass = forgotConfirmNewPassword
+        ? forgotConfirmNewPassword.value
+        : "";
+
+      if (enteredCode.length !== 6) {
+        forgotErrorBox.textContent =
+          "يرجى إدخال رمز الاستعادة المكوّن من 6 أرقام.";
+        forgotErrorBox.classList.remove("d-none");
+        svuVibrate([35, 25, 35]);
+        playNotificationSound("error");
+        return;
+      }
+
+      if (Date.now() > pendingResetState.expiresAt) {
+        forgotErrorBox.textContent =
+          "انتهت صلاحية هذا الرمز (5 دقائق). اضغط على «إعادة إرسال الرمز» لطلب رمز جديد.";
+        forgotErrorBox.classList.remove("d-none");
+        svuVibrate([40, 30, 40]);
+        playNotificationSound("error");
+        return;
+      }
+
+      if (enteredCode !== pendingResetState.code) {
+        pendingResetState.attempts += 1;
+        if (pendingResetState.attempts >= 5) {
+          pendingResetState.expiresAt = 0;
+          forgotErrorBox.textContent =
+            "تجاوزت الحد المسموح للمحاولات الخاطئة. يرجى طلب رمز استعادة جديد.";
+        } else {
+          forgotErrorBox.textContent =
+            "رمز الاستعادة غير صحيح، يرجى التأكد من الرسالة والمحاولة مجدداً.";
+        }
+        forgotErrorBox.classList.remove("d-none");
+        svuVibrate([40, 30, 40]);
+        playNotificationSound("error");
+        return;
+      }
+
+      if (newPass.length < 6) {
+        forgotErrorBox.textContent =
+          "يجب أن تتكون كلمة المرور الجديدة من 6 أحرف أو أرقام على الأقل.";
+        forgotErrorBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return;
+      }
+
+      if (newPass !== confirmPass) {
+        forgotErrorBox.textContent =
+          "كلمتا المرور الجديدتان غير متطابقتين، يرجى التأكد.";
+        forgotErrorBox.classList.remove("d-none");
+        playNotificationSound("error");
+        return;
+      }
+
+      const origBtnHtml = forgotConfirmResetBtn
+        ? forgotConfirmResetBtn.innerHTML
+        : "";
+      if (forgotConfirmResetBtn) {
+        forgotConfirmResetBtn.disabled = true;
+        forgotConfirmResetBtn.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-2"></span> جاري الحفظ...';
+      }
+
+      try {
+        const res = await SVU_AUTH.resetStudentPassword(
+          pendingResetState.student.id,
+          newPass,
+        );
+        if (!res.ok) {
+          forgotErrorBox.textContent = res.error;
+          forgotErrorBox.classList.remove("d-none");
+          playNotificationSound("error");
+          return;
+        }
+
+        const recoveredEmail = pendingResetState.student.email;
+        stopForgotResendTimer();
+        pendingResetState = null;
+        clearLoginGuardState();
+
+        if (forgotModal) forgotModal.hide();
+
+        const loginIdEl = document.getElementById("loginIdentifier");
+        const loginPassEl = document.getElementById("loginPassword");
+        if (loginIdEl && recoveredEmail) loginIdEl.value = recoveredEmail;
+        if (loginPassEl) {
+          loginPassEl.value = "";
+          loginPassEl.focus();
+        }
+        if (loginErrorBox) loginErrorBox.classList.add("d-none");
+
+        svuVibrate([35, 25, 50]);
+        playNotificationSound("success");
+        showToast(
+          "تم تعيين كلمة المرور الجديدة بنجاح! يمكنك تسجيل الدخول الآن.",
+          "success",
+        );
+      } finally {
+        if (forgotConfirmResetBtn) {
+          forgotConfirmResetBtn.disabled = false;
+          forgotConfirmResetBtn.innerHTML = origBtnHtml;
+        }
+      }
+    });
+  }
+
+  // إعادة إرسال رمز استعادة كلمة المرور
+  if (forgotResendBtn) {
+    forgotResendBtn.addEventListener("click", async function () {
+      if (!pendingResetState || forgotResendBtn.disabled) return;
+      if (forgotErrorBox) forgotErrorBox.classList.add("d-none");
+      if (forgotSuccessBox) forgotSuccessBox.classList.add("d-none");
+
+      forgotResendBtn.disabled = true;
+      if (forgotResendText) forgotResendText.textContent = "جاري الإرسال...";
+
+      try {
+        const newCode = generateSixDigitOtp();
+        await sendResetPasswordEmailOtp(
+          pendingResetState.student.email,
+          newCode,
+          pendingResetState.student.fullName,
+        );
+
+        pendingResetState.code = newCode;
+        pendingResetState.expiresAt = Date.now() + 5 * 60 * 1000;
+        pendingResetState.attempts = 0;
+
+        if (forgotOtpInput) {
+          forgotOtpInput.value = "";
+          forgotOtpInput.focus();
+        }
+        if (forgotSuccessBox) {
+          forgotSuccessBox.textContent =
+            "تم إرسال رمز استعادة جديد إلى بريدك الإلكتروني.";
+          forgotSuccessBox.classList.remove("d-none");
+        }
+        svuVibrate(25);
+        playNotificationSound("success");
+        startForgotResendCooldown(60);
+      } catch (err) {
+        console.error("Reset OTP resend failed:", err);
+        if (forgotErrorBox) {
+          forgotErrorBox.textContent =
+            "تعذر إعادة إرسال الرمز حالياً، يرجى المحاولة بعد قليل.";
+          forgotErrorBox.classList.remove("d-none");
+        }
+        forgotResendBtn.disabled = false;
+        if (forgotResendText)
+          forgotResendText.textContent = "إعادة إرسال الرمز";
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------
+     التسجيل مع التحقق عبر رمز البريد الإلكتروني (6 أرقام - 5 دقائق)
+     --------------------------------------------------------- */
   const registerForm = document.getElementById("studentRegisterForm");
   const registerErrorBox = document.getElementById("registerErrorBox");
 
+  const otpModalEl = document.getElementById("otpVerifyModal");
+  const otpModal = otpModalEl
+    ? bootstrap.Modal.getOrCreateInstance(otpModalEl)
+    : null;
+  const otpTargetEmailEl = document.getElementById("otpTargetEmail");
+  const otpErrorBox = document.getElementById("otpErrorBox");
+  const otpSuccessBox = document.getElementById("otpSuccessBox");
+  const otpVerifyForm = document.getElementById("otpVerifyForm");
+  const otpCodeInput = document.getElementById("otpCodeInput");
+  const otpConfirmBtn = document.getElementById("otpConfirmBtn");
+  const otpResendBtn = document.getElementById("otpResendBtn");
+  const otpResendText = document.getElementById("otpResendText");
+
+  let pendingOtpState = null;
+  let otpResendTimer = null;
+
+  const startOtpResendCooldown = function (seconds) {
+    if (otpResendTimer) {
+      clearInterval(otpResendTimer);
+      otpResendTimer = null;
+    }
+    if (!otpResendBtn || !otpResendText) return;
+
+    let remaining = seconds || 60;
+    otpResendBtn.disabled = true;
+    otpResendText.textContent = "إعادة الإرسال بعد " + remaining + " ثانية";
+
+    otpResendTimer = setInterval(function () {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(otpResendTimer);
+        otpResendTimer = null;
+        otpResendBtn.disabled = false;
+        otpResendText.textContent = "إعادة إرسال الرمز";
+      } else {
+        otpResendText.textContent = "إعادة الإرسال بعد " + remaining + " ثانية";
+      }
+    }, 1000);
+  };
+
+  // قبول الأرقام فقط وتحويل الأرقام العربية تلقائياً
+  if (otpCodeInput) {
+    otpCodeInput.addEventListener("input", function () {
+      const clean = normalizeArabicDigits(otpCodeInput.value).replace(
+        /[^\d]/g,
+        "",
+      );
+      otpCodeInput.value = clean.slice(0, 6);
+    });
+  }
+
+  if (otpModalEl && otpCodeInput) {
+    otpModalEl.addEventListener("shown.bs.modal", function () {
+      otpCodeInput.focus();
+    });
+  }
+
+  // 1. عند الضغط على «إنشاء الحساب وإرسال رمز التفعيل»
   registerForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     registerErrorBox.classList.add("d-none");
 
+    const fullName = document.getElementById("regFullName").value.trim();
+    const studentId = document.getElementById("regStudentId").value.trim();
+    const phone = document.getElementById("regPhone").value.trim();
+    const emailEl = document.getElementById("regEmail");
+    const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
+    const program = document.getElementById("regProgram").value;
     const password = document.getElementById("regPassword").value;
     const confirmPassword = document.getElementById("regConfirmPassword").value;
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(email)) {
+      registerErrorBox.textContent =
+        "يرجى إدخال عنوان بريد إلكتروني صحيح لاستلام رمز التفعيل.";
+      registerErrorBox.classList.remove("d-none");
+      svuVibrate([40, 30, 40]);
+      playNotificationSound("error");
+      return;
+    }
 
     if (password !== confirmPassword) {
       registerErrorBox.textContent = "كلمتا المرور غير متطابقتين، يرجى التأكد.";
@@ -724,41 +1405,67 @@ function initAuthPage() {
       return;
     }
 
-    const submitBtn = registerForm.querySelector('button[type="submit"]');
-    const originalHtml = submitBtn ? submitBtn.innerHTML : "";
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML =
-        '<span class="spinner-border spinner-border-sm me-2"></span> جاري إنشاء الحساب...';
-    }
+    const candidateData = {
+      fullName: fullName,
+      studentId: studentId,
+      phone: phone,
+      email: email,
+      emailVerified: true,
+      program: program,
+      password: password,
+    };
 
-    try {
-      const res = await SVU_AUTH.register({
-        fullName: document.getElementById("regFullName").value,
-        studentId: document.getElementById("regStudentId").value,
-        phone: document.getElementById("regPhone").value,
-        program: document.getElementById("regProgram").value,
-        password: password,
-      });
-
-      if (!res.ok) {
-        registerErrorBox.textContent = res.error;
+    // فحص مسبق لتكرار الرقم الجامعي أو الواتساب أو البريد (بما فيها حيلة Gmail) قبل إرسال أي إيميل
+    if (typeof SVU_AUTH.validateBeforeRegister === "function") {
+      const preCheck = SVU_AUTH.validateBeforeRegister(candidateData);
+      if (!preCheck.ok) {
+        registerErrorBox.textContent = preCheck.error;
         registerErrorBox.classList.remove("d-none");
         svuVibrate([40, 30, 40]);
         playNotificationSound("error");
         return;
       }
+    }
 
-      svuVibrate([35, 25, 50]);
+    const submitBtn =
+      document.getElementById("regSubmitBtn") ||
+      registerForm.querySelector('button[type="submit"]');
+    const originalHtml = submitBtn ? submitBtn.innerHTML : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span> جاري إرسال رمز التفعيل...';
+    }
+
+    try {
+      const otpCode = generateSixDigitOtp();
+      await sendVerificationEmailOtp(email, otpCode, fullName);
+
+      pendingOtpState = {
+        code: otpCode,
+        expiresAt: Date.now() + 5 * 60 * 1000,
+        attempts: 0,
+        data: candidateData,
+      };
+
+      if (otpTargetEmailEl) otpTargetEmailEl.textContent = email;
+      if (otpCodeInput) otpCodeInput.value = "";
+      if (otpErrorBox) otpErrorBox.classList.add("d-none");
+      if (otpSuccessBox) otpSuccessBox.classList.add("d-none");
+
+      startOtpResendCooldown(60);
+      svuVibrate(30);
       playNotificationSound("success");
-      SVU_PUSH.requestPermission();
-      showToast(
-        "تم إنشاء حسابك بنجاح، أهلاً بك " + res.student.fullName + "!",
-        "success",
-      );
-      setTimeout(function () {
-        window.location.href = redirectTarget;
-      }, 700);
+      showToast("تم إرسال رمز التفعيل إلى بريدك الإلكتروني.", "info");
+
+      if (otpModal) otpModal.show();
+    } catch (err) {
+      console.error("OTP send failed:", err);
+      registerErrorBox.textContent =
+        "تعذر إرسال رمز التفعيل إلى بريدك الإلكتروني. يرجى التأكد من اتصال الإنترنت والمحاولة مجدداً.";
+      registerErrorBox.classList.remove("d-none");
+      svuVibrate([40, 30, 40]);
+      playNotificationSound("error");
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -766,6 +1473,153 @@ function initAuthPage() {
       }
     }
   });
+
+  // 2. عند الضغط على «تأكيد الرمز وإنشاء الحساب» داخل نافذة الكود
+  if (otpVerifyForm) {
+    otpVerifyForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (otpErrorBox) otpErrorBox.classList.add("d-none");
+      if (otpSuccessBox) otpSuccessBox.classList.add("d-none");
+
+      if (!pendingOtpState) {
+        if (otpErrorBox) {
+          otpErrorBox.textContent =
+            "انتهت جلسة التحقق، يرجى إغلاق النافذة وإعادة المحاولة.";
+          otpErrorBox.classList.remove("d-none");
+        }
+        return;
+      }
+
+      const enteredCode = normalizeArabicDigits(
+        otpCodeInput ? otpCodeInput.value : "",
+      ).replace(/[^\d]/g, "");
+
+      if (enteredCode.length !== 6) {
+        otpErrorBox.textContent = "يرجى إدخال رمز التفعيل المكوّن من 6 أرقام.";
+        otpErrorBox.classList.remove("d-none");
+        svuVibrate([35, 25, 35]);
+        playNotificationSound("error");
+        return;
+      }
+
+      if (Date.now() > pendingOtpState.expiresAt) {
+        otpErrorBox.textContent =
+          "انتهت صلاحية هذا الرمز (5 دقائق). اضغط على «إعادة إرسال الرمز» للحصول على رمز جديد.";
+        otpErrorBox.classList.remove("d-none");
+        svuVibrate([40, 30, 40]);
+        playNotificationSound("error");
+        return;
+      }
+
+      if (enteredCode !== pendingOtpState.code) {
+        pendingOtpState.attempts += 1;
+        if (pendingOtpState.attempts >= 5) {
+          pendingOtpState.expiresAt = 0;
+          otpErrorBox.textContent =
+            "تجاوزت الحد المسموح للمحاولات الخاطئة. يرجى الضغط على «إعادة إرسال الرمز» لطلب رمز جديد.";
+        } else {
+          otpErrorBox.textContent =
+            "رمز التفعيل غير صحيح، يرجى التأكد من الرسالة والمحاولة مجدداً.";
+        }
+        otpErrorBox.classList.remove("d-none");
+        svuVibrate([40, 30, 40]);
+        playNotificationSound("error");
+        return;
+      }
+
+      const origConfirmHtml = otpConfirmBtn ? otpConfirmBtn.innerHTML : "";
+      if (otpConfirmBtn) {
+        otpConfirmBtn.disabled = true;
+        otpConfirmBtn.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-2"></span> جاري إنشاء الحساب...';
+      }
+
+      try {
+        const res = await SVU_AUTH.register(pendingOtpState.data);
+
+        if (!res.ok) {
+          otpErrorBox.textContent = res.error;
+          otpErrorBox.classList.remove("d-none");
+          svuVibrate([40, 30, 40]);
+          playNotificationSound("error");
+          return;
+        }
+
+        if (otpResendTimer) {
+          clearInterval(otpResendTimer);
+          otpResendTimer = null;
+        }
+        pendingOtpState = null;
+        if (otpModal) otpModal.hide();
+
+        svuVibrate([35, 25, 50]);
+        playNotificationSound("success");
+        SVU_PUSH.requestPermission();
+        showToast(
+          "تم تفعيل بريدك وإنشاء حسابك بنجاح، أهلاً بك " +
+            res.student.fullName +
+            "!",
+          "success",
+        );
+        setTimeout(function () {
+          window.location.href = redirectTarget;
+        }, 700);
+      } finally {
+        if (otpConfirmBtn) {
+          otpConfirmBtn.disabled = false;
+          otpConfirmBtn.innerHTML = origConfirmHtml;
+        }
+      }
+    });
+  }
+
+  // 3. زر إعادة إرسال الرمز بعد انتهاء العدّاد
+  if (otpResendBtn) {
+    otpResendBtn.addEventListener("click", async function () {
+      if (!pendingOtpState || otpResendBtn.disabled) return;
+
+      if (otpErrorBox) otpErrorBox.classList.add("d-none");
+      if (otpSuccessBox) otpSuccessBox.classList.add("d-none");
+
+      otpResendBtn.disabled = true;
+      if (otpResendText) otpResendText.textContent = "جاري الإرسال...";
+
+      try {
+        const newCode = generateSixDigitOtp();
+        await sendVerificationEmailOtp(
+          pendingOtpState.data.email,
+          newCode,
+          pendingOtpState.data.fullName,
+        );
+
+        pendingOtpState.code = newCode;
+        pendingOtpState.expiresAt = Date.now() + 5 * 60 * 1000;
+        pendingOtpState.attempts = 0;
+
+        if (otpCodeInput) {
+          otpCodeInput.value = "";
+          otpCodeInput.focus();
+        }
+        if (otpSuccessBox) {
+          otpSuccessBox.textContent =
+            "تم إرسال رمز تفعيل جديد إلى بريدك الإلكتروني.";
+          otpSuccessBox.classList.remove("d-none");
+        }
+        svuVibrate(25);
+        playNotificationSound("success");
+        startOtpResendCooldown(60);
+      } catch (err) {
+        console.error("OTP resend failed:", err);
+        if (otpErrorBox) {
+          otpErrorBox.textContent =
+            "تعذر إعادة إرسال الرمز حالياً، يرجى المحاولة بعد قليل.";
+          otpErrorBox.classList.remove("d-none");
+        }
+        otpResendBtn.disabled = false;
+        if (otpResendText) otpResendText.textContent = "إعادة إرسال الرمز";
+      }
+    });
+  }
 }
 
 /* ---------------------------------------------------------
@@ -1258,6 +2112,7 @@ function initOrderRequestPage() {
         studentName: activeStudent.fullName,
         studentId: activeStudent.studentId,
         phone: document.getElementById("studentPhone").value.trim(),
+        email: activeStudent.email || "",
         program: programSelect.value,
         service: serviceSelect.value,
         courseCode: document.getElementById("courseCode").value.trim(),

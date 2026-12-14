@@ -266,6 +266,28 @@
               </div>
               <div class="col-12">
                 <div class="profile-info-chip">
+                  <div
+                    class="profile-info-label d-flex align-items-center justify-content-between gap-2"
+                  >
+                    <span>
+                      <i class="bi bi-envelope-fill text-primary me-1"></i>
+                      البريد الإلكتروني
+                    </span>
+                    <span
+                      id="profileEmailVerifiedBadge"
+                      class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill d-none"
+                      style="font-size: 0.68rem"
+                    >
+                      <i class="bi bi-patch-check-fill me-1"></i> موثّق
+                    </span>
+                  </div>
+                  <div id="profileEmail" class="profile-info-val" dir="ltr">
+                    ---
+                  </div>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="profile-info-chip">
                   <div class="profile-info-label">
                     <i class="bi bi-mortarboard-fill text-primary me-1"></i>
                     الفرع الدراسي (SVU)
@@ -527,6 +549,21 @@
         document.getElementById("profilePhone").textContent =
           student.phone || "---";
         document.getElementById("profileProgram").textContent = progName;
+
+        const emailEl = document.getElementById("profileEmail");
+        const emailBadge = document.getElementById("profileEmailVerifiedBadge");
+        const hasEmail = Boolean(student.email && String(student.email).trim());
+        if (emailEl) {
+          emailEl.textContent = hasEmail ? student.email : "غير مضاف";
+          emailEl.dir = hasEmail ? "ltr" : "rtl";
+          emailEl.classList.toggle("text-muted", !hasEmail);
+        }
+        if (emailBadge) {
+          emailBadge.classList.toggle(
+            "d-none",
+            !(hasEmail && student.emailVerified),
+          );
+        }
 
         if (typeof SVU_DB !== "undefined") {
           const myOrders = SVU_DB.getOrdersByStudent(student);
