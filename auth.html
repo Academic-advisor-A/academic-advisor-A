@@ -282,7 +282,7 @@
     </section>
 
     <!-- =========================================================
-4. بطاقة الدخول والتسجيل
+4. بطاقة الدخول والتسجيل (مع شعاع الإطار الذهبي الدوّار)
        ========================================================= -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
@@ -296,260 +296,108 @@
               >
             </div>
 
-            <div class="auth-surface-card p-3 p-md-4 p-lg-5">
-              <!-- تعريف مختصر يظهر على الموبايل داخل البطاقة -->
-              <div class="text-center mb-3 d-lg-none">
-                <div class="auth-mobile-logo mb-2">A+</div>
-                <h5 class="fw-bold mb-1">مرحباً بك في المرشد الأكاديمي</h5>
-                <p class="text-muted small mb-0">
-                  سجّل دخولك أو أنشئ حساباً جديداً لمتابعة طلباتك
-                </p>
-              </div>
-
-              <!-- التبويبات -->
-              <div class="auth-tabs-wrap mb-4">
-                <ul
-                  class="nav nav-pills nav-fill gap-1"
-                  id="authTabs"
-                  role="tablist"
-                >
-                  <li class="nav-item" role="presentation">
-                    <button
-                      class="nav-link active"
-                      id="login-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#loginPane"
-                      type="button"
-                      role="tab"
-                    >
-                      <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل الدخول
-                    </button>
-                  </li>
-                  <li class="nav-item" role="presentation">
-                    <button
-                      class="nav-link"
-                      id="register-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#registerPane"
-                      type="button"
-                      role="tab"
-                    >
-                      <i class="bi bi-person-plus-fill me-1"></i> إنشاء حساب
-                      جديد
-                    </button>
-                  </li>
-                </ul>
-              </div>
-
-              <div class="tab-content">
-                <!-- أولاً: تبويب تسجيل الدخول -->
-                <div
-                  class="tab-pane fade show active"
-                  id="loginPane"
-                  role="tabpanel"
-                >
-                  <form id="studentLoginForm">
-                    <div
-                      id="loginErrorBox"
-                      class="alert alert-danger py-2 px-3 small d-none rounded-3"
-                    ></div>
-
-                    <div class="mb-3">
-                      <label
-                        for="loginIdentifier"
-                        class="form-label fw-semibold small"
-                        >الرقم الجامعي أو الواتساب أو البريد الإلكتروني
-                        <span class="text-danger">*</span></label
-                      >
-                      <div class="input-group">
-                        <span class="input-group-text bg-light"
-                          ><i class="bi bi-person-vcard text-primary"></i
-                        ></span>
-                        <input
-                          type="text"
-                          id="loginIdentifier"
-                          class="form-control"
-                          placeholder="مثال: 184520 أو 0944112233 أو بريدك الإلكتروني"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div class="mb-4">
-                      <label
-                        for="loginPassword"
-                        class="form-label fw-semibold small"
-                        >كلمة المرور <span class="text-danger">*</span></label
-                      >
-                      <div class="input-group">
-                        <span class="input-group-text bg-light"
-                          ><i class="bi bi-lock-fill text-primary"></i
-                        ></span>
-                        <input
-                          type="password"
-                          id="loginPassword"
-                          class="form-control"
-                          placeholder="أدخل كلمة المرور"
-                          required
-                        />
-                        <button
-                          type="button"
-                          class="btn btn-outline-secondary toggle-pass-btn"
-                          data-target="loginPassword"
-                          title="إظهار/إخفاء"
-                        >
-                          <i class="bi bi-eye"></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="d-grid mb-3">
-                      <button
-                        type="submit"
-                        id="loginSubmitBtn"
-                        class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm"
-                      >
-                        <i class="bi bi-box-arrow-in-left me-1"></i> دخول إلى
-                        حسابي
-                      </button>
-                    </div>
-
-                    <!-- زر استعادة كلمة المرور عبر البريد الإلكتروني -->
-                    <div class="text-center mt-3">
-                      <button
-                        type="button"
-                        id="openForgotPassModalBtn"
-                        class="btn btn-link text-decoration-none small fw-semibold text-muted p-0"
-                      >
-                        <i class="bi bi-key-fill text-warning me-1"></i>
-                        هل نسيت كلمة المرور؟ استعدها عبر بريدك الإلكتروني
-                      </button>
-                    </div>
-                  </form>
+            <div class="svu-beam-shell" id="authBeamCardShell">
+              <div class="auth-surface-card p-3 p-md-4 p-lg-5">
+                <!-- تعريف مختصر يظهر على الموبايل داخل البطاقة -->
+                <div class="text-center mb-3 d-lg-none">
+                  <div class="auth-mobile-logo mb-2">A+</div>
+                  <h5 class="fw-bold mb-1">مرحباً بك في المرشد الأكاديمي</h5>
+                  <p class="text-muted small mb-0">
+                    سجّل دخولك أو أنشئ حساباً جديداً لمتابعة طلباتك
+                  </p>
                 </div>
 
-                <!-- ثانياً: تبويب إنشاء حساب جديد -->
-                <div class="tab-pane fade" id="registerPane" role="tabpanel">
-                  <form id="studentRegisterForm">
-                    <div
-                      id="registerErrorBox"
-                      class="alert alert-danger py-2 px-3 small d-none rounded-3"
-                    ></div>
+                <!-- التبويبات -->
+                <div class="auth-tabs-wrap mb-4">
+                  <ul
+                    class="nav nav-pills nav-fill gap-1"
+                    id="authTabs"
+                    role="tablist"
+                  >
+                    <li class="nav-item" role="presentation">
+                      <button
+                        class="nav-link active"
+                        id="login-tab"
+                        data-bs-toggle="pill"
+                        data-bs-target="#loginPane"
+                        type="button"
+                        role="tab"
+                      >
+                        <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل
+                        الدخول
+                      </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button
+                        class="nav-link"
+                        id="register-tab"
+                        data-bs-toggle="pill"
+                        data-bs-target="#registerPane"
+                        type="button"
+                        role="tab"
+                      >
+                        <i class="bi bi-person-plus-fill me-1"></i> إنشاء حساب
+                        جديد
+                      </button>
+                    </li>
+                  </ul>
+                </div>
 
-                    <div class="row g-3">
-                      <div class="col-12">
+                <div class="tab-content">
+                  <!-- أولاً: تبويب تسجيل الدخول -->
+                  <div
+                    class="tab-pane fade show active"
+                    id="loginPane"
+                    role="tabpanel"
+                  >
+                    <form id="studentLoginForm">
+                      <div
+                        id="loginErrorBox"
+                        class="alert alert-danger py-2 px-3 small d-none rounded-3"
+                      ></div>
+
+                      <div class="mb-3">
                         <label
-                          for="regFullName"
+                          for="loginIdentifier"
                           class="form-label fw-semibold small"
-                          >الاسم الكامل
+                          >الرقم الجامعي أو الواتساب أو البريد الإلكتروني
                           <span class="text-danger">*</span></label
                         >
-                        <input
-                          type="text"
-                          id="regFullName"
-                          class="form-control"
-                          placeholder="الاسم الكامل"
-                          required
-                        />
-                      </div>
-
-                      <div class="col-md-6">
-                        <label
-                          for="regStudentId"
-                          class="form-label fw-semibold small"
-                          >الرقم الجامعي (Student ID)
-                          <span class="text-danger">*</span></label
-                        >
-                        <input
-                          type="text"
-                          id="regStudentId"
-                          class="form-control"
-                          placeholder="مثال: 194520"
-                          required
-                        />
-                      </div>
-
-                      <div class="col-md-6">
-                        <label
-                          for="regPhone"
-                          class="form-label fw-semibold small"
-                          >رقم الواتساب
-                          <span class="text-danger">*</span></label
-                        >
-                        <input
-                          type="tel"
-                          id="regPhone"
-                          class="form-control"
-                          dir="ltr"
-                          placeholder="09XXXXXXXX"
-                          required
-                        />
-                      </div>
-
-                      <!-- حقل البريد الإلكتروني للتحقق بكود OTP -->
-                      <div class="col-12">
-                        <label
-                          for="regEmail"
-                          class="form-label fw-semibold small"
-                          >البريد الإلكتروني (لتفعيل الحساب)
-                          <span class="text-danger">*</span></label
-                        >
-                        <div class="input-group">
+                        <div class="input-group svu-glow-group">
                           <span class="input-group-text bg-light"
-                            ><i
-                              class="bi bi-envelope-check-fill text-primary"
-                            ></i
+                            ><i class="bi bi-person-vcard text-primary"></i
                           ></span>
                           <input
-                            type="email"
-                            id="regEmail"
+                            type="text"
+                            id="loginIdentifier"
                             class="form-control"
-                            dir="ltr"
-                            placeholder="example@gmail.com"
-                            autocomplete="email"
+                            placeholder="مثال: 184520 أو 0944112233 أو بريدك الإلكتروني"
                             required
                           />
                         </div>
-                        <div class="form-text small">
-                          <i class="bi bi-shield-check text-success me-1"></i>
-                          سيتم إرسال رمز تفعيل مكوّن من 6 أرقام إلى هذا البريد
-                          لإتمام إنشاء حسابك.
-                        </div>
                       </div>
 
-                      <div class="col-12">
+                      <div class="mb-4">
                         <label
-                          for="regProgram"
-                          class="form-label fw-semibold small"
-                          >الفرع الدراسي في SVU
-                          <span class="text-danger">*</span></label
-                        >
-                        <select id="regProgram" class="form-select" required>
-                          <option value="" selected disabled>
-                            -- اختر فرعك الدراسي --
-                          </option>
-                        </select>
-                      </div>
-
-                      <div class="col-md-6">
-                        <label
-                          for="regPassword"
+                          for="loginPassword"
                           class="form-label fw-semibold small"
                           >كلمة المرور <span class="text-danger">*</span></label
                         >
-                        <div class="input-group">
+                        <div class="input-group svu-glow-group">
+                          <span class="input-group-text bg-light"
+                            ><i class="bi bi-lock-fill text-primary"></i
+                          ></span>
                           <input
                             type="password"
-                            id="regPassword"
+                            id="loginPassword"
                             class="form-control"
-                            placeholder="6 أحرف أو أرقام على الأقل"
-                            minlength="6"
+                            placeholder="أدخل كلمة المرور"
                             required
                           />
                           <button
                             type="button"
                             class="btn btn-outline-secondary toggle-pass-btn"
-                            data-target="regPassword"
+                            data-target="loginPassword"
                             title="إظهار/إخفاء"
                           >
                             <i class="bi bi-eye"></i>
@@ -557,45 +405,223 @@
                         </div>
                       </div>
 
-                      <div class="col-md-6">
-                        <label
-                          for="regConfirmPassword"
-                          class="form-label fw-semibold small"
-                          >تأكيد كلمة المرور
-                          <span class="text-danger">*</span></label
+                      <div class="svu-morph-wrap mb-3">
+                        <button
+                          type="submit"
+                          id="loginSubmitBtn"
+                          class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm svu-morph-btn"
                         >
-                        <div class="input-group">
+                          <span class="svu-morph-content">
+                            <i class="bi bi-box-arrow-in-left"></i>
+                            <span>دخول إلى حسابي</span>
+                          </span>
+                          <span
+                            class="svu-morph-spinner"
+                            aria-hidden="true"
+                          ></span>
+                          <span class="svu-morph-done" aria-hidden="true">
+                            <i class="bi bi-check-lg"></i>
+                          </span>
+                        </button>
+                      </div>
+
+                      <!-- زر استعادة كلمة المرور عبر البريد الإلكتروني -->
+                      <div class="text-center mt-3">
+                        <button
+                          type="button"
+                          id="openForgotPassModalBtn"
+                          class="btn btn-link text-decoration-none small fw-semibold text-muted p-0"
+                        >
+                          <i class="bi bi-key-fill text-warning me-1"></i>
+                          هل نسيت كلمة المرور؟ استعدها عبر بريدك الإلكتروني
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <!-- ثانياً: تبويب إنشاء حساب جديد -->
+                  <div class="tab-pane fade" id="registerPane" role="tabpanel">
+                    <form id="studentRegisterForm">
+                      <div
+                        id="registerErrorBox"
+                        class="alert alert-danger py-2 px-3 small d-none rounded-3"
+                      ></div>
+
+                      <div class="row g-3">
+                        <div class="col-12">
+                          <label
+                            for="regFullName"
+                            class="form-label fw-semibold small"
+                            >الاسم الكامل
+                            <span class="text-danger">*</span></label
+                          >
                           <input
-                            type="password"
-                            id="regConfirmPassword"
-                            class="form-control"
-                            placeholder="أعد كتابة كلمة المرور"
-                            minlength="6"
+                            type="text"
+                            id="regFullName"
+                            class="form-control svu-glow-input"
+                            placeholder="الاسم الكامل"
                             required
                           />
-                          <button
-                            type="button"
-                            class="btn btn-outline-secondary toggle-pass-btn"
-                            data-target="regConfirmPassword"
-                            title="إظهار/إخفاء"
+                        </div>
+
+                        <div class="col-md-6">
+                          <label
+                            for="regStudentId"
+                            class="form-label fw-semibold small"
+                            >الرقم الجامعي (Student ID)
+                            <span class="text-danger">*</span></label
                           >
-                            <i class="bi bi-eye"></i>
-                          </button>
+                          <input
+                            type="text"
+                            id="regStudentId"
+                            class="form-control svu-glow-input"
+                            placeholder="مثال: 194520"
+                            required
+                          />
+                        </div>
+
+                        <div class="col-md-6">
+                          <label
+                            for="regPhone"
+                            class="form-label fw-semibold small"
+                            >رقم الواتساب
+                            <span class="text-danger">*</span></label
+                          >
+                          <input
+                            type="tel"
+                            id="regPhone"
+                            class="form-control svu-glow-input"
+                            dir="ltr"
+                            placeholder="09XXXXXXXX"
+                            required
+                          />
+                        </div>
+
+                        <!-- حقل البريد الإلكتروني للتحقق بكود OTP -->
+                        <div class="col-12">
+                          <label
+                            for="regEmail"
+                            class="form-label fw-semibold small"
+                            >البريد الإلكتروني (لتفعيل الحساب)
+                            <span class="text-danger">*</span></label
+                          >
+                          <div class="input-group svu-glow-group">
+                            <span class="input-group-text bg-light"
+                              ><i
+                                class="bi bi-envelope-check-fill text-primary"
+                              ></i
+                            ></span>
+                            <input
+                              type="email"
+                              id="regEmail"
+                              class="form-control"
+                              dir="ltr"
+                              placeholder="example@gmail.com"
+                              autocomplete="email"
+                              required
+                            />
+                          </div>
+                          <div class="form-text small">
+                            <i class="bi bi-shield-check text-success me-1"></i>
+                            سيتم إرسال رمز تفعيل مكوّن من 6 أرقام إلى هذا البريد
+                            لإتمام إنشاء حسابك.
+                          </div>
+                        </div>
+
+                        <div class="col-12">
+                          <label
+                            for="regProgram"
+                            class="form-label fw-semibold small"
+                            >الفرع الدراسي في SVU
+                            <span class="text-danger">*</span></label
+                          >
+                          <select
+                            id="regProgram"
+                            class="form-select svu-glow-input"
+                            required
+                          >
+                            <option value="" selected disabled>
+                              -- اختر فرعك الدراسي --
+                            </option>
+                          </select>
+                        </div>
+
+                        <div class="col-md-6">
+                          <label
+                            for="regPassword"
+                            class="form-label fw-semibold small"
+                            >كلمة المرور
+                            <span class="text-danger">*</span></label
+                          >
+                          <div class="input-group svu-glow-group">
+                            <input
+                              type="password"
+                              id="regPassword"
+                              class="form-control"
+                              placeholder="6 أحرف أو أرقام على الأقل"
+                              minlength="6"
+                              required
+                            />
+                            <button
+                              type="button"
+                              class="btn btn-outline-secondary toggle-pass-btn"
+                              data-target="regPassword"
+                              title="إظهار/إخفاء"
+                            >
+                              <i class="bi bi-eye"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div class="col-md-6">
+                          <label
+                            for="regConfirmPassword"
+                            class="form-label fw-semibold small"
+                            >تأكيد كلمة المرور
+                            <span class="text-danger">*</span></label
+                          >
+                          <div class="input-group svu-glow-group">
+                            <input
+                              type="password"
+                              id="regConfirmPassword"
+                              class="form-control"
+                              placeholder="أعد كتابة كلمة المرور"
+                              minlength="6"
+                              required
+                            />
+                            <button
+                              type="button"
+                              class="btn btn-outline-secondary toggle-pass-btn"
+                              data-target="regConfirmPassword"
+                              title="إظهار/إخفاء"
+                            >
+                              <i class="bi bi-eye"></i>
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div class="d-grid mt-4">
-                      <button
-                        type="submit"
-                        id="regSubmitBtn"
-                        class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm"
-                      >
-                        <i class="bi bi-person-check-fill me-1"></i> إنشاء
-                        الحساب وإرسال رمز التفعيل
-                      </button>
-                    </div>
-                  </form>
+                      <div class="svu-morph-wrap mt-4">
+                        <button
+                          type="submit"
+                          id="regSubmitBtn"
+                          class="btn btn-accent btn-lg py-2 py-md-3 rounded-3 shadow-sm svu-morph-btn"
+                        >
+                          <span class="svu-morph-content">
+                            <i class="bi bi-person-check-fill"></i>
+                            <span>إنشاء الحساب وإرسال رمز التفعيل</span>
+                          </span>
+                          <span
+                            class="svu-morph-spinner"
+                            aria-hidden="true"
+                          ></span>
+                          <span class="svu-morph-done" aria-hidden="true">
+                            <i class="bi bi-check-lg"></i>
+                          </span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               </div>
             </div>
@@ -779,7 +805,7 @@
                   >البريد الإلكتروني أو الرقم الجامعي أو الواتساب
                   <span class="text-danger">*</span></label
                 >
-                <div class="input-group">
+                <div class="input-group svu-glow-group">
                   <span class="input-group-text bg-light"
                     ><i class="bi bi-envelope-at-fill text-primary"></i
                   ></span>
@@ -842,7 +868,7 @@
                   class="form-label fw-semibold small"
                   >كلمة المرور الجديدة <span class="text-danger">*</span></label
                 >
-                <div class="input-group">
+                <div class="input-group svu-glow-group">
                   <input
                     type="password"
                     id="forgotNewPassword"
@@ -869,7 +895,7 @@
                   >تأكيد كلمة المرور الجديدة
                   <span class="text-danger">*</span></label
                 >
-                <div class="input-group">
+                <div class="input-group svu-glow-group">
                   <input
                     type="password"
                     id="forgotConfirmNewPassword"

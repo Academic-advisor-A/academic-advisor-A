@@ -216,7 +216,58 @@ function initAdminLockScreen() {
   const loginForm = document.getElementById("adminLoginForm");
   const errorBox = document.getElementById("adminLoginError");
   const toggleBtn = document.getElementById("toggleAdminPassBtn");
+  const userInput = document.getElementById("adminUsername");
   const passInput = document.getElementById("adminPassword");
+  const submitBtn =
+    document.getElementById("adminLoginSubmitBtn") ||
+    loginForm?.querySelector('button[type="submit"]');
+  const glassCard = document.getElementById("adminGlassLockCard");
+
+  const setAdminFieldGlow = (inputEl, state) => {
+    if (!inputEl) return;
+    const host = inputEl.closest(".svu-glow-group") || inputEl;
+    host.classList.remove("is-valid-glow", "is-error-glow");
+    if (state === "valid") host.classList.add("is-valid-glow");
+    else if (state === "error") host.classList.add("is-error-glow");
+  };
+
+  const triggerAdminLockShake = () => {
+    if (glassCard) {
+      glassCard.classList.remove("is-shake");
+      void glassCard.offsetWidth;
+      glassCard.classList.add("is-shake");
+      setTimeout(() => glassCard.classList.remove("is-shake"), 450);
+    }
+    if (submitBtn) {
+      submitBtn.classList.remove("is-error");
+      void submitBtn.offsetWidth;
+      submitBtn.classList.add("is-error");
+      setTimeout(() => submitBtn.classList.remove("is-error"), 450);
+    }
+  };
+
+  const resetAdminLockUI = () => {
+    errorBox?.classList.add("d-none");
+    setAdminFieldGlow(userInput, "none");
+    setAdminFieldGlow(passInput, "none");
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("is-loading", "is-success", "is-error");
+    }
+  };
+
+  const bindAdminGlow = (inputEl, minLen) => {
+    if (!inputEl) return;
+    inputEl.addEventListener("input", () => {
+      errorBox?.classList.add("d-none");
+      const val = String(inputEl.value || "").trim();
+      if (!val) return setAdminFieldGlow(inputEl, "none");
+      setAdminFieldGlow(inputEl, val.length >= minLen ? "valid" : "none");
+    });
+  };
+
+  bindAdminGlow(userInput, 2);
+  bindAdminGlow(passInput, 4);
 
   toggleBtn?.addEventListener("click", () => {
     if (!passInput) return;
@@ -229,19 +280,47 @@ function initAdminLockScreen() {
 
   loginForm?.addEventListener("submit", (e) => {
     e.preventDefault();
-    errorBox.classList.add("d-none");
-    const user = document.getElementById("adminUsername").value.trim();
-    const res = SVU_ADMIN_AUTH.login(user, passInput.value);
+    if (submitBtn?.disabled) return;
+    errorBox?.classList.add("d-none");
+
+    const user = (userInput?.value || "").trim();
+    const pass = passInput?.value || "";
+    const res = SVU_ADMIN_AUTH.login(user, pass);
+
     if (!res.ok) {
-      errorBox.textContent = res.error;
-      errorBox.classList.remove("d-none");
+      if (errorBox) {
+        errorBox.textContent = res.error;
+        errorBox.classList.remove("d-none");
+      }
+      setAdminFieldGlow(userInput, "error");
+      setAdminFieldGlow(passInput, "error");
+      triggerAdminLockShake();
       svuVibrate([40, 30, 40]);
       playNotificationSound("error");
       return;
     }
+
+    setAdminFieldGlow(userInput, "valid");
+    setAdminFieldGlow(passInput, "valid");
     svuVibrate(35);
-    playNotificationSound("success");
-    unlockAdminDashboard(true);
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.classList.remove("is-error", "is-success");
+      submitBtn.classList.add("is-loading");
+    }
+
+    setTimeout(() => {
+      if (submitBtn) {
+        submitBtn.classList.remove("is-loading");
+        submitBtn.classList.add("is-success");
+      }
+      playNotificationSound("success");
+      setTimeout(() => {
+        unlockAdminDashboard(true);
+        resetAdminLockUI();
+      }, 480);
+    }, 300);
   });
 
   document.querySelectorAll(".admin-logout-btn").forEach((btn) => {
@@ -259,11 +338,11 @@ function initAdminLockScreen() {
       document.getElementById("adminDashboardApp").classList.add("d-none");
       document.getElementById("adminLockScreen").classList.remove("d-none");
       if (passInput) passInput.value = "";
+      resetAdminLockUI();
       showToast("تم قفل لوحة التحكم بنجاح.", "info");
     });
   });
 }
-
 function unlockAdminDashboard(showWelcomeToast) {
   const admin = SVU_ADMIN_AUTH.getCurrentAdmin();
   if (!admin) return;

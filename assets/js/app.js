@@ -410,9 +410,6 @@ function renderStudentNotificationsList() {
 /* ---------------------------------------------------------
    تحديث الأفاتار والامتيازات في صفحة profile.html
    --------------------------------------------------------- */
-/* ---------------------------------------------------------
-   تحديث الأفاتار والامتيازات في صفحة profile.html
-   --------------------------------------------------------- */
 function findProfilePageAvatarBox() {
   const direct =
     document.getElementById("profileAvatarCircle") ||
@@ -503,6 +500,7 @@ function syncProfilePageAvatarAndExtras(isRetry) {
     badgeWrap.innerHTML = badges.join("");
   }
 }
+
 /* ---------------------------------------------------------
    شريط تنبيه توفر تحديث جديد للتطبيق
    --------------------------------------------------------- */
@@ -636,6 +634,7 @@ function renderInitialSkeletonsIfNeeded() {
     dashOrders.innerHTML = cards;
   }
 }
+
 function syncHomeScreenAccountAvatars(student) {
   if (!student || typeof getStudentAvatarHtml !== "function") {
     document.querySelectorAll(".svu-home-avatar-slot").forEach(function (el) {
@@ -1185,7 +1184,7 @@ async function sendResetPasswordEmailOtp(email, code, fullName) {
 }
 
 /* ---------------------------------------------------------
-   4. صفحة الدخول + الحماية المؤقتة + التسجيل + استعادة كلمة المرور (auth.html)
+   4. صفحة الدخول + التوهج والزر المتحوّل + الحماية + التسجيل + استعادة المرور (auth.html)
    --------------------------------------------------------- */
 function initAuthPage() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -1246,6 +1245,90 @@ function initAuthPage() {
     return String(Math.floor(100000 + Math.random() * 900000));
   };
 
+  // توهّج التحقق المباشر للحقول + اهتزاز البطاقة عند الخطأ
+  const setFieldGlowState = function (inputEl, state) {
+    if (!inputEl) return;
+    const host = inputEl.closest(".svu-glow-group") || inputEl;
+    host.classList.remove("is-valid-glow", "is-error-glow");
+    if (state === "valid") host.classList.add("is-valid-glow");
+    else if (state === "error") host.classList.add("is-error-glow");
+  };
+
+  const triggerAuthShake = function (focusEl) {
+    const shell = document.getElementById("authBeamCardShell");
+    if (shell) {
+      shell.classList.remove("is-shake");
+      void shell.offsetWidth;
+      shell.classList.add("is-shake");
+      setTimeout(function () {
+        shell.classList.remove("is-shake");
+      }, 450);
+    }
+    if (focusEl) {
+      setFieldGlowState(focusEl, "error");
+    }
+  };
+
+  const bindLiveGlow = function (id, validatorFn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const handler = function () {
+      const val = String(el.value || "").trim();
+      if (!val) {
+        setFieldGlowState(el, "none");
+        return;
+      }
+      setFieldGlowState(el, validatorFn(val) ? "valid" : "none");
+    };
+    el.addEventListener("input", handler);
+    el.addEventListener("change", handler);
+  };
+
+  bindLiveGlow("loginIdentifier", function (v) {
+    return v.length >= 4;
+  });
+  bindLiveGlow("loginPassword", function (v) {
+    return v.length >= 4;
+  });
+  bindLiveGlow("regFullName", function (v) {
+    return v.length >= 3;
+  });
+  bindLiveGlow("regStudentId", function (v) {
+    return v.length >= 4;
+  });
+  bindLiveGlow("regPhone", function (v) {
+    return v.replace(/[^\d]/g, "").length >= 9;
+  });
+  bindLiveGlow("regEmail", function (v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  });
+  bindLiveGlow("regProgram", function (v) {
+    return v.length > 0;
+  });
+
+  const regPassEl = document.getElementById("regPassword");
+  const regConfEl = document.getElementById("regConfirmPassword");
+  const syncRegPassGlow = function () {
+    if (regPassEl) {
+      setFieldGlowState(
+        regPassEl,
+        regPassEl.value.length >= 6 ? "valid" : "none",
+      );
+    }
+    if (regConfEl) {
+      const c = regConfEl.value;
+      if (!c) {
+        setFieldGlowState(regConfEl, "none");
+      } else if (c.length >= 6 && regPassEl && c === regPassEl.value) {
+        setFieldGlowState(regConfEl, "valid");
+      } else {
+        setFieldGlowState(regConfEl, "error");
+      }
+    }
+  };
+  regPassEl?.addEventListener("input", syncRegPassGlow);
+  regConfEl?.addEventListener("input", syncRegPassGlow);
+
   // تسجيل الدخول + الحماية المؤقتة (5 محاولات = قفل 30 ثانية)
   const loginForm = document.getElementById("studentLoginForm");
   const loginErrorBox = document.getElementById("loginErrorBox");
@@ -1281,6 +1364,7 @@ function initAuthPage() {
     } catch (e) {}
     if (loginSubmitBtn) {
       loginSubmitBtn.disabled = false;
+      loginSubmitBtn.classList.remove("is-loading", "is-success", "is-error");
       loginSubmitBtn.innerHTML = loginSubmitOrigHtml;
     }
   };
@@ -1296,6 +1380,7 @@ function initAuthPage() {
       const secs = Math.ceil(rem / 1000);
       if (loginSubmitBtn) {
         loginSubmitBtn.disabled = true;
+        loginSubmitBtn.classList.remove("is-loading", "is-success", "is-error");
         loginSubmitBtn.innerHTML =
           '<i class="bi bi-hourglass-split me-1"></i> يرجى الانتظار ' +
           secs +
@@ -1320,6 +1405,7 @@ function initAuthPage() {
     const guard = getGuard();
     if (guard.lockedUntil > Date.now()) {
       runLockCountdown();
+      triggerAuthShake();
       svuVibrate([40, 30, 40]);
       playNotificationSound("error");
       return;
@@ -1341,6 +1427,7 @@ function initAuthPage() {
           res.error + (left <= 2 ? " (تبقّى " + left + " محاولات)" : "");
         loginErrorBox.classList.remove("d-none");
       }
+      triggerAuthShake(document.getElementById("loginPassword"));
       svuVibrate([40, 30, 40]);
       playNotificationSound("error");
       return;
@@ -1348,12 +1435,23 @@ function initAuthPage() {
 
     clearGuard();
     svuVibrate(35);
-    playNotificationSound("success");
-    SVU_PUSH.requestPermission();
-    showToast("أهلاً بعودتك، " + res.student.fullName + "!", "success");
+    if (loginSubmitBtn) {
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.classList.add("is-loading");
+    }
+
     setTimeout(function () {
-      window.location.href = redirectTarget;
-    }, 600);
+      if (loginSubmitBtn) {
+        loginSubmitBtn.classList.remove("is-loading");
+        loginSubmitBtn.classList.add("is-success");
+      }
+      playNotificationSound("success");
+      SVU_PUSH.requestPermission();
+      showToast("أهلاً بعودتك، " + res.student.fullName + "!", "success");
+      setTimeout(function () {
+        window.location.href = redirectTarget;
+      }, 550);
+    }, 320);
   });
 
   // استعادة كلمة المرور عبر البريد الإلكتروني
@@ -1623,7 +1721,7 @@ function initAuthPage() {
     }
   });
 
-  // التسجيل بكود البريد الإلكتروني (OTP)
+  // التسجيل بكود البريد الإلكتروني (OTP) + حركة الزر المتحوّل
   const registerForm = document.getElementById("studentRegisterForm");
   const registerErrorBox = document.getElementById("registerErrorBox");
   const otpModalEl = document.getElementById("otpVerifyModal");
@@ -1687,6 +1785,7 @@ function initAuthPage() {
     if (password !== confirmPassword) {
       registerErrorBox.textContent = "كلمتا المرور غير متطابقتين.";
       registerErrorBox.classList.remove("d-none");
+      triggerAuthShake(document.getElementById("regConfirmPassword"));
       return playNotificationSound("error");
     }
 
@@ -1703,17 +1802,17 @@ function initAuthPage() {
     if (!preCheck.ok) {
       registerErrorBox.textContent = preCheck.error;
       registerErrorBox.classList.remove("d-none");
+      triggerAuthShake();
       return playNotificationSound("error");
     }
 
     const submitBtn =
       document.getElementById("regSubmitBtn") ||
       registerForm.querySelector('button[type="submit"]');
-    const origHtml = submitBtn ? submitBtn.innerHTML : "";
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.innerHTML =
-        '<span class="spinner-border spinner-border-sm me-2"></span> جاري إرسال رمز التفعيل...';
+      submitBtn.classList.remove("is-success", "is-error");
+      submitBtn.classList.add("is-loading");
     }
     try {
       const code = generateSixDigitOtp();
@@ -1729,21 +1828,32 @@ function initAuthPage() {
       otpErrorBox?.classList.add("d-none");
       otpSuccessBox?.classList.add("d-none");
       startOtpCooldown(60);
+
+      if (submitBtn) {
+        submitBtn.classList.remove("is-loading");
+        submitBtn.classList.add("is-success");
+      }
       playNotificationSound("success");
       showToast(
         "تم إرسال رمز التفعيل إلى بريدك الإلكتروني (تفقّد الوارد أو Spam).",
         "info",
       );
-      otpModal?.show();
+      setTimeout(function () {
+        otpModal?.show();
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("is-success");
+        }
+      }, 420);
     } catch (err) {
       registerErrorBox.textContent =
         (err && err.message) || "تعذر إرسال رمز التفعيل إلى بريدك الإلكتروني.";
       registerErrorBox.classList.remove("d-none");
+      triggerAuthShake();
       playNotificationSound("error");
-    } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = origHtml;
+        submitBtn.classList.remove("is-loading", "is-success");
       }
     }
   });
@@ -2052,15 +2162,18 @@ function initOrderRequestPage() {
     const calcUsdPrice = document.getElementById("calcUsdPrice");
     const calcOfferBadge = document.getElementById("calcOfferBadge");
 
-    if (calcBasePrice)
+    if (calcBasePrice) {
       calcBasePrice.textContent = formatPrice(result.basePrice);
-    if (calcFinalPrice)
+    }
+    if (calcFinalPrice) {
       calcFinalPrice.textContent = formatPrice(result.finalPrice);
+    }
 
     if (result.isUrgent && result.urgentFee > 0) {
       calcUrgentRow?.classList.remove("d-none");
-      if (calcUrgentFee)
+      if (calcUrgentFee) {
         calcUrgentFee.textContent = "+ " + formatPrice(result.urgentFee);
+      }
       deadlineAlert.innerHTML =
         '<span class="text-danger fw-semibold"><i class="bi bi-alarm-fill"></i> موعد تسليم مستعجل - تم إضافة أولوية تنفيذ.</span>';
     } else {
@@ -2120,8 +2233,9 @@ function initOrderRequestPage() {
         SVU_CONFIG.exchangeRateEnabled && result.usdEquivalent > 0,
       );
       calcUsdWrap.classList.toggle("d-none", !showUsd);
-      if (showUsd)
+      if (showUsd) {
         calcUsdPrice.textContent = "≈ " + formatUsdPrice(result.usdEquivalent);
+      }
     }
 
     const planInfo = getSelectedPaymentPlan();
@@ -2187,8 +2301,9 @@ function initOrderRequestPage() {
         formatPrice(depNow) +
         (usdDue > 0 ? " (" + formatUsdPrice(usdDue) + ")" : "");
       const meta = [];
-      if (courseCodeInput?.value.trim())
+      if (courseCodeInput?.value.trim()) {
         meta.push("المادة: " + courseCodeInput.value.trim());
+      }
       if (isDeposit) meta.push("عربون " + planInfo.percent + "%");
       if (result.couponCode) meta.push("كود: " + result.couponCode);
       if (deadlineInput.value) {
@@ -2435,21 +2550,24 @@ function initOrderRequestPage() {
       ) {
         serviceSelect.value = draft.service;
       }
-      if (draft.courseCode && courseCodeInput)
+      if (draft.courseCode && courseCodeInput) {
         courseCodeInput.value = draft.courseCode;
+      }
       if (
         draft.deadline &&
         draft.deadline >= deadlineInput.getAttribute("min")
       ) {
         deadlineInput.value = draft.deadline;
       }
-      if (draft.details && orderDetailsInput)
+      if (draft.details && orderDetailsInput) {
         orderDetailsInput.value = draft.details;
+      }
       if (draft.paymentMethod && SVU_PAYMENT_METHODS[draft.paymentMethod]) {
         paymentMethodSelect.value = draft.paymentMethod;
       }
-      if (draft.paymentRef && paymentRefInput)
+      if (draft.paymentRef && paymentRefInput) {
         paymentRefInput.value = draft.paymentRef;
+      }
     }
   } catch (e) {}
 
@@ -3181,8 +3299,9 @@ function startLiveCountdowns() {
 }
 
 function downloadOrderCalendarEvent(order) {
-  if (!order?.deadline)
+  if (!order?.deadline) {
     return showToast("لا يوجد تاريخ تسليم محدد.", "warning");
+  }
   svuVibrate(30);
   const dateClean = String(order.deadline).replace(/-/g, "");
   const nowStamp =
@@ -3807,7 +3926,6 @@ function openStudentProfileModal() {
     modalEl.id = "studentProfileModal";
     modalEl.className = "modal fade";
     modalEl.tabIndex = -1;
-    // وسم <form> يحمل class="modal-content" مباشرة لضمان التمرير السلس وبقاء زر الحفظ ظاهراً بالأسفل
     modalEl.innerHTML =
       '<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">' +
       '<form id="studentProfileForm" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">' +

@@ -1442,4 +1442,349 @@ body.dark-mode .svu-revenue-filter-box {
     padding: 5px 11px;
   }
 }
+/* =========================================================
+   الستايل الاحترافي الموحّد لشاشات الدخول (الشعاع الذهبي + التوهج + الزر المتحوّل + الزجاج الضبابي)
+   ========================================================= */
+
+/* 1. شعاع الإطار الذهبي الدوّار لبطاقة دخول الطلاب */
+.svu-beam-shell {
+  position: relative;
+  border-radius: 22px;
+  padding: 2.5px;
+  overflow: hidden;
+  background: rgba(15, 41, 66, 0.12);
+  box-shadow: 0 14px 36px rgba(15, 41, 66, 0.1);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+body.dark-mode .svu-beam-shell {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.45),
+    0 0 28px rgba(245, 158, 11, 0.12);
+}
+
+.svu-beam-shell::before {
+  content: "";
+  position: absolute;
+  top: -55%;
+  left: -55%;
+  width: 210%;
+  height: 210%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 255deg,
+    rgba(245, 158, 11, 0.28) 295deg,
+    #f59e0b 330deg,
+    #fde68a 348deg,
+    transparent 360deg
+  );
+  animation: svuBeamSpin 5.5s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.svu-beam-shell > .auth-surface-card {
+  position: relative;
+  z-index: 1;
+  border: none !important;
+  border-radius: 19.5px !important;
+  box-shadow: none !important;
+}
+
+.svu-beam-shell.is-shake {
+  animation: svuShakeX 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes svuBeamSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes svuShakeX {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+/* 2. توهّج التحقق المباشر للحقول (Live Validation Glow) */
+.svu-glow-group {
+  border-radius: 12px;
+  transition:
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.svu-glow-group:focus-within {
+  box-shadow: 0 0 0 3.5px rgba(245, 158, 11, 0.22);
+}
+
+.svu-glow-group.is-valid-glow {
+  box-shadow: 0 0 0 3.5px rgba(16, 185, 129, 0.22);
+}
+
+.svu-glow-group.is-valid-glow .form-control,
+.svu-glow-group.is-valid-glow .input-group-text,
+.svu-glow-group.is-valid-glow .btn-outline-secondary {
+  border-color: #10b981 !important;
+}
+
+.svu-glow-group.is-valid-glow .input-group-text i {
+  color: #10b981 !important;
+}
+
+.svu-glow-group.is-error-glow {
+  box-shadow: 0 0 0 3.5px rgba(239, 68, 68, 0.22);
+}
+
+.svu-glow-group.is-error-glow .form-control,
+.svu-glow-group.is-error-glow .input-group-text,
+.svu-glow-group.is-error-glow .btn-outline-secondary {
+  border-color: #ef4444 !important;
+}
+
+.svu-glow-input {
+  transition:
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.svu-glow-input:focus {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 3.5px rgba(245, 158, 11, 0.22) !important;
+}
+
+.svu-glow-input.is-valid-glow {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3.5px rgba(16, 185, 129, 0.22) !important;
+}
+
+.svu-glow-input.is-error-glow {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3.5px rgba(239, 68, 68, 0.22) !important;
+}
+
+/* 3. الزر المتحوّل فيزيائياً (Morphing Submit Button) */
+.svu-morph-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.svu-morph-btn {
+  position: relative;
+  width: 100%;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition:
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    padding 0.3s ease !important;
+}
+
+.svu-morph-btn .svu-morph-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition:
+    opacity 0.18s ease,
+    transform 0.2s ease;
+}
+
+.svu-morph-btn .svu-morph-spinner,
+.svu-morph-btn .svu-morph-done {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.svu-morph-btn .svu-morph-spinner::after {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid rgba(15, 41, 66, 0.25);
+  border-top-color: #0f2942;
+  animation: svuBeamSpin 0.72s linear infinite;
+}
+
+.svu-morph-btn.is-loading,
+.svu-morph-btn.is-success {
+  width: 54px !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+
+.svu-morph-btn.is-loading .svu-morph-content,
+.svu-morph-btn.is-success .svu-morph-content {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.svu-morph-btn.is-loading .svu-morph-spinner {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.svu-morph-btn.is-success {
+  background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+  border-color: #16a34a !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 26px rgba(22, 163, 74, 0.42) !important;
+}
+
+.svu-morph-btn.is-success .svu-morph-done {
+  opacity: 1;
+  transform: scale(1);
+  font-size: 1.55rem;
+  color: #ffffff;
+}
+
+.svu-morph-btn.is-error {
+  animation: svuShakeX 0.4s ease;
+}
+
+/* 4. الزجاج الضبابي المتدرج لشاشة قفل لوحة التحكم (Frosted Aurora Glass) */
+.svu-aurora-lock {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 18% 20%,
+      rgba(245, 158, 11, 0.22) 0%,
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 82% 80%,
+      rgba(14, 165, 233, 0.22) 0%,
+      transparent 46%
+    ),
+    linear-gradient(145deg, #071324 0%, #0f2942 52%, #0a1f36 100%) !important;
+}
+
+.svu-aurora-lock::before,
+.svu-aurora-lock::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(65px);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.svu-aurora-lock::before {
+  width: 320px;
+  height: 320px;
+  top: -90px;
+  right: -70px;
+  background: rgba(245, 158, 11, 0.35);
+  animation: svuAuroraFloat 9s ease-in-out infinite alternate;
+}
+
+.svu-aurora-lock::after {
+  width: 340px;
+  height: 340px;
+  bottom: -100px;
+  left: -80px;
+  background: rgba(56, 189, 248, 0.28);
+  animation: svuAuroraFloat 11s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes svuAuroraFloat {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-24px, 20px) scale(1.12);
+  }
+}
+
+.svu-glass-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(15, 36, 62, 0.68) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 24px !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+}
+
+.svu-glass-card.is-shake {
+  animation: svuShakeX 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.svu-glass-card .text-muted {
+  color: rgba(203, 213, 225, 0.82) !important;
+}
+
+.svu-glass-card .form-label {
+  color: #e2e8f0 !important;
+}
+
+.svu-glass-card .input-group-text {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f59e0b !important;
+}
+
+.svu-glass-card .form-control {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+
+.svu-glass-card .form-control::placeholder {
+  color: rgba(203, 213, 225, 0.55) !important;
+}
+
+.svu-glass-card .btn-outline-secondary {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #e2e8f0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svu-beam-shell::before,
+  .svu-aurora-lock::before,
+  .svu-aurora-lock::after {
+    animation: none !important;
+  }
+}
 /* === نهاية ملف style.css === */

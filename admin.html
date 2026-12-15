@@ -293,19 +293,28 @@
   </head>
   <body class="has-bottom-nav">
     <!-- =========================================================
-       أولاً: شاشة قفل لوحة الأدمن (Admin Lock Screen)
+       أولاً: شاشة قفل لوحة الأدمن (الزجاج الضبابي المتدرج - Frosted Aurora)
        ========================================================= -->
-    <div id="adminLockScreen" class="admin-lock-screen">
+    <div id="adminLockScreen" class="admin-lock-screen svu-aurora-lock">
       <button
         type="button"
         class="svu-icon-btn admin-theme-toggle-btn position-absolute top-0 start-0 m-3"
+        style="
+          z-index: 3;
+          background: rgba(255, 255, 255, 0.12);
+          border-color: rgba(255, 255, 255, 0.22);
+          color: #f8fafc;
+        "
         onclick="toggleAdminTheme()"
         title="تبديل الوضع الليلي"
       >
         <i class="bi bi-moon-stars-fill"></i>
       </button>
 
-      <div class="admin-lock-card p-4 p-md-5">
+      <div
+        id="adminGlassLockCard"
+        class="admin-lock-card svu-glass-card p-4 p-md-5"
+      >
         <div class="text-center mb-4">
           <div
             class="d-inline-flex align-items-center justify-content-center mb-3"
@@ -313,12 +322,17 @@
             <img
               src="assets/icon/admin-icon-192.png"
               alt="أيقونة الإدارة"
-              class="rounded-4 shadow-sm"
-              style="width: 68px; height: 68px; object-fit: cover"
+              class="rounded-4 shadow"
+              style="
+                width: 68px;
+                height: 68px;
+                object-fit: cover;
+                border: 2px solid rgba(245, 158, 11, 0.45);
+              "
               onerror="this.style.display = 'none'"
             />
           </div>
-          <h4 class="fw-bold mb-1">لوحة تحكم الإدارة</h4>
+          <h4 class="fw-bold mb-1 text-white">لوحة تحكم الإدارة</h4>
           <p class="text-muted small mb-0">
             منصة A+ المرشد الأكاديمي — دخول الإدارة والمشرفين
           </p>
@@ -327,16 +341,16 @@
         <form id="adminLoginForm">
           <div
             id="adminLoginError"
-            class="alert alert-danger py-2 px-3 small d-none"
+            class="alert alert-danger py-2 px-3 small d-none rounded-3 border-0"
           ></div>
 
           <div class="mb-3">
             <label for="adminUsername" class="form-label fw-semibold small"
               >اسم المستخدم</label
             >
-            <div class="input-group">
-              <span class="input-group-text bg-light"
-                ><i class="bi bi-person-fill text-primary"></i
+            <div class="input-group svu-glow-group">
+              <span class="input-group-text"
+                ><i class="bi bi-person-fill text-warning"></i
               ></span>
               <input
                 type="text"
@@ -353,9 +367,9 @@
             <label for="adminPassword" class="form-label fw-semibold small"
               >كلمة المرور</label
             >
-            <div class="input-group">
-              <span class="input-group-text bg-light"
-                ><i class="bi bi-key-fill text-primary"></i
+            <div class="input-group svu-glow-group">
+              <span class="input-group-text"
+                ><i class="bi bi-key-fill text-warning"></i
               ></span>
               <input
                 type="password"
@@ -376,12 +390,20 @@
             </div>
           </div>
 
-          <div class="d-grid mb-3">
+          <div class="svu-morph-wrap mb-3">
             <button
               type="submit"
-              class="btn btn-accent btn-lg fw-bold rounded-3"
+              id="adminLoginSubmitBtn"
+              class="btn btn-accent btn-lg fw-bold rounded-3 svu-morph-btn"
             >
-              <i class="bi bi-unlock-fill me-1"></i> فتح لوحة التحكم
+              <span class="svu-morph-content">
+                <i class="bi bi-unlock-fill"></i>
+                <span>فتح لوحة التحكم</span>
+              </span>
+              <span class="svu-morph-spinner" aria-hidden="true"></span>
+              <span class="svu-morph-done" aria-hidden="true">
+                <i class="bi bi-check-lg"></i>
+              </span>
             </button>
           </div>
 
@@ -3564,7 +3586,7 @@
                     <strong id="stuModalStudentId" class="text-dark"
                       >---</strong
                     >
-                    • <span id="stuModalProgram">---</span>
+                    - <span id="stuModalProgram">---</span>
                   </div>
                   <div class="small mt-1 d-flex flex-wrap gap-2">
                     <span dir="ltr" class="text-success fw-semibold"
