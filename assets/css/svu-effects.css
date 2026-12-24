@@ -1060,9 +1060,8 @@ body.svu-reduced-motion .svu-bell-ringing {
     animation: none !important;
   }
 }
-
 /* =========================================================
-11. ضبط تناسق الهيدر العلوي ومكان زر المؤثرات (فصل كامل بين الموبايل والديسكتوب)
+11. ضبط تناسق الهيدر العلوي (واجهة الطلاب + لوحة التحكم) ومكان زر المؤثرات
    ========================================================= */
 
 /* سطح المكتب فقط */
@@ -1076,14 +1075,26 @@ body.svu-reduced-motion .svu-bell-ringing {
 
 /* الموبايل والتابلت فقط */
 @media (max-width: 991.98px) {
-  /* إظهار اسم «المرشد الأكاديمي A+» كاملاً بدون قصّ */
+  /* ضمان بقاء الترويسة فوق زينة الموسم وعدم تغطية أيقوناتها */
   .svu-app-header {
     padding: 8px 10px !important;
     gap: 6px !important;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+  }
+
+  /* إنزال زينة الموسم لتتدلّى أسفل الشريط العلوي بدون تغطية الأزرار أو الاسم */
+  body.has-bottom-nav:not(:has(#adminLockScreen:not(.d-none)))
+    #svuSeasonDecorTop {
+    top: 52px !important;
+    z-index: 990 !important;
+    height: 54px;
+    opacity: 0.85;
   }
 
   .svu-app-header .svu-app-brand {
-    flex: 1 1 auto !important;
+    flex: 1 1 0 !important;
     min-width: 0 !important;
     gap: 7px !important;
   }
@@ -1096,19 +1107,57 @@ body.svu-reduced-motion .svu-bell-ringing {
     border-radius: 10px !important;
   }
 
-  .svu-app-header .svu-app-brand > div {
+  /* واجهة الطلاب: إظهار اسم «المرشد الأكاديمي A+» كاملاً بدون قصّ */
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand > div {
     overflow: visible !important;
     text-overflow: clip !important;
     min-width: 0 !important;
   }
 
-  .svu-app-header .svu-brand-name,
-  .svu-app-header .svu-app-brand .fw-bold {
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-brand-name,
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand .fw-bold {
     font-size: 0.82rem !important;
     white-space: nowrap !important;
     overflow: visible !important;
     text-overflow: clip !important;
     line-height: 1.25 !important;
+  }
+
+  /* لوحة التحكم (Admin): منع أي تداخل مع الأزرار الخمسة وإخفاء الشارة المكررة */
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand,
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand > div {
+    overflow: hidden !important;
+    min-width: 0 !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand .fw-bold {
+    display: block !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.25 !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .current-admin-role-badge {
+    display: none !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header img {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-header-actions {
+    gap: 3px !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-icon-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    font-size: 0.84rem !important;
   }
 
   .svu-app-header #mobileHeaderSubtitle,
@@ -1122,6 +1171,8 @@ body.svu-reduced-motion .svu-bell-ringing {
   .svu-app-header .svu-header-actions {
     gap: 4px !important;
     flex-shrink: 0 !important;
+    position: relative;
+    z-index: 2;
   }
 
   .svu-app-header .svu-icon-btn {
@@ -1154,14 +1205,14 @@ body.svu-reduced-motion .svu-bell-ringing {
 @media (max-width: 380px) {
   .svu-app-header .svu-brand-name,
   .svu-app-header .svu-app-brand .fw-bold {
-    font-size: 0.76rem !important;
+    font-size: 0.75rem !important;
   }
 
   .svu-app-header .svu-app-brand-badge,
   .svu-app-header .svu-icon-btn {
-    width: 30px !important;
-    height: 30px !important;
-    min-width: 30px !important;
-    font-size: 0.82rem !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    font-size: 0.8rem !important;
   }
 }
