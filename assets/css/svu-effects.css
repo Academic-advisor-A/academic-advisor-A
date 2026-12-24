@@ -1,6 +1,6 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأجواء والثيمات الشاملة
-   الملف: assets/css/svu-effects.css (v2.3 - إصلاح التباين والشفافية + الساعة الحية)
+   الملف: assets/css/svu-effects.css (v2.3.2 - فصل قواعد الموبايل والديسكتوب بالكامل)
    يعمل على: الواجهة الرئيسية + لوحة الطالب + صفحة التنزيل + لوحة التحكم
    ========================================================= */
 
@@ -1060,15 +1060,21 @@ body.svu-reduced-motion .svu-bell-ringing {
     animation: none !important;
   }
 }
+
 /* =========================================================
-11. ضبط تناسق الهيدر العلوي ومكان زر المؤثرات على الموبايل
+11. ضبط تناسق الهيدر العلوي ومكان زر المؤثرات (فصل كامل بين الموبايل والديسكتوب)
    ========================================================= */
-body:not([data-svu-page="download"]):not([data-svu-page="admin"])
-  #svuMotionToggleBtn {
-  bottom: 86px;
-  left: 22px;
+
+/* سطح المكتب فقط */
+@media (min-width: 992px) {
+  body:not([data-svu-page="download"]):not([data-svu-page="admin"])
+    #svuMotionToggleBtn {
+    bottom: 92px !important;
+    left: 22px !important;
+  }
 }
 
+/* الموبايل والتابلت فقط */
 @media (max-width: 991.98px) {
   /* إظهار اسم «المرشد الأكاديمي A+» كاملاً بدون قصّ */
   .svu-app-header {
@@ -1127,18 +1133,21 @@ body:not([data-svu-page="download"]):not([data-svu-page="admin"])
     padding: 0 !important;
   }
 
-  /* رفع زر إيقاف المؤثرات فوق زر الواتساب والشريط السفلي */
-  body.has-bottom-nav #svuMotionToggleBtn {
-    bottom: 148px;
-    left: 16px;
-    width: 38px;
-    height: 38px;
-    font-size: 0.98rem;
+  /* رفع زر إيقاف المؤثرات فوق زر الواتساب بمسافة أمان واضحة */
+  body.has-bottom-nav:not([data-svu-page="admin"]) #svuMotionToggleBtn {
+    bottom: 150px !important;
+    left: 22px !important;
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 0.98rem !important;
   }
 
+  /* لوحة الأدمن (لا يوجد زر واتساب عائم) */
   body[data-svu-page="admin"].has-bottom-nav #svuMotionToggleBtn {
-    bottom: 84px;
-    left: 16px;
+    bottom: 84px !important;
+    left: 16px !important;
+    width: 38px !important;
+    height: 38px !important;
   }
 }
 
