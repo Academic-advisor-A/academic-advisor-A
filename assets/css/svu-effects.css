@@ -1060,3 +1060,99 @@ body.svu-reduced-motion .svu-bell-ringing {
     animation: none !important;
   }
 }
+/* =========================================================
+11. ضبط تناسق الهيدر العلوي ومكان زر المؤثرات على الموبايل
+   ========================================================= */
+body:not([data-svu-page="download"]):not([data-svu-page="admin"])
+  #svuMotionToggleBtn {
+  bottom: 86px;
+  left: 22px;
+}
+
+@media (max-width: 991.98px) {
+  /* إظهار اسم «المرشد الأكاديمي A+» كاملاً بدون قصّ */
+  .svu-app-header {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .svu-app-header .svu-app-brand {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 7px !important;
+  }
+
+  .svu-app-header .svu-app-brand-badge {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    font-size: 0.88rem !important;
+    border-radius: 10px !important;
+  }
+
+  .svu-app-header .svu-app-brand > div {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    min-width: 0 !important;
+  }
+
+  .svu-app-header .svu-brand-name,
+  .svu-app-header .svu-app-brand .fw-bold {
+    font-size: 0.82rem !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.25 !important;
+  }
+
+  .svu-app-header #mobileHeaderSubtitle,
+  .svu-app-header .svu-app-brand .text-muted {
+    font-size: 0.64rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .svu-app-header .svu-header-actions {
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .svu-app-header .svu-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    font-size: 0.9rem !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+  }
+
+  /* رفع زر إيقاف المؤثرات فوق زر الواتساب والشريط السفلي */
+  body.has-bottom-nav #svuMotionToggleBtn {
+    bottom: 148px;
+    left: 16px;
+    width: 38px;
+    height: 38px;
+    font-size: 0.98rem;
+  }
+
+  body[data-svu-page="admin"].has-bottom-nav #svuMotionToggleBtn {
+    bottom: 84px;
+    left: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .svu-app-header .svu-brand-name,
+  .svu-app-header .svu-app-brand .fw-bold {
+    font-size: 0.76rem !important;
+  }
+
+  .svu-app-header .svu-app-brand-badge,
+  .svu-app-header .svu-icon-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    font-size: 0.82rem !important;
+  }
+}
