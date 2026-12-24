@@ -254,7 +254,7 @@
         icon: "bi-radar",
         bg: "rgba(14, 165, 233, 0.14)",
         col: "#0284c7",
-        badge: SVU_CONFIG.mofadalaActiveNow ? "مفتوح الآن" : "استرشادي",
+        badge: SVU_CONFIG.mofadalaActiveNow ? "مفتوح الآن" : "تقديري",
         action: "openMofadalaRadar",
       },
       {
