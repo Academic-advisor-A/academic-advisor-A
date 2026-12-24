@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f2942" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="description"
       content="تحميل تطبيق المرشد الأكاديمي A+ لخدمات طلاب الجامعة الافتراضية السورية (SVU) لأجهزة أندرويد."
@@ -25,6 +27,8 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
+    <!-- محرك الأجواء والتفاعل البصري -->
+    <link rel="stylesheet" href="assets/css/svu-effects.css" />
 
     <style>
       :root {
@@ -33,7 +37,6 @@
         --dl-secondary: #163a5f;
         --dl-accent: #f59e0b;
         --dl-green: #16a34a;
-        --dl-green-hover: #15803d;
       }
 
       * {
@@ -52,23 +55,65 @@
         );
         color: #f8fafc;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 20px 14px;
+        padding: 24px 14px 36px;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      .dl-page-shell {
+        width: 100%;
+        max-width: 980px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .dl-sky-wrap {
+        margin-bottom: 16px;
+      }
+
+      /* شريط الثقة المتواصل */
+      .dl-trust-bar {
+        background: rgba(15, 41, 66, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(8px);
+        border-radius: 14px;
+        padding: 8px 14px;
+        margin-bottom: 18px;
+        font-size: 0.82rem;
+        color: #fde68a;
+        font-weight: 600;
+      }
+
+      /* الشبكة الرئيسية: بطاقة التحميل + الموكاب 3D */
+      .dl-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 22px;
+        align-items: center;
+      }
+
+      @media (min-width: 860px) {
+        .dl-layout.has-mockup {
+          grid-template-columns: 1.15fr 0.85fr;
+        }
       }
 
       .dl-card {
         width: 100%;
-        max-width: 460px;
+        max-width: 520px;
+        margin: 0 auto;
         background: linear-gradient(
           165deg,
-          rgba(23, 52, 89, 0.94) 0%,
-          rgba(15, 36, 66, 0.96) 55%,
-          rgba(27, 25, 74, 0.96) 100%
+          rgba(23, 52, 89, 0.92) 0%,
+          rgba(15, 36, 66, 0.95) 55%,
+          rgba(27, 25, 74, 0.95) 100%
         );
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.15);
         border-radius: 28px;
-        padding: 32px 24px 26px;
+        padding: 28px 24px 24px;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
         text-align: center;
         position: relative;
@@ -92,12 +137,12 @@
       }
 
       .dl-icon-wrap {
-        width: 92px;
-        height: 92px;
-        margin: 0 auto 18px;
-        border-radius: 24px;
+        width: 86px;
+        height: 86px;
+        margin: 0 auto 14px;
+        border-radius: 22px;
         background: linear-gradient(135deg, #0f2942, #1e40af);
-        border: 2px solid rgba(245, 158, 11, 0.45);
+        border: 2px solid rgba(245, 158, 11, 0.5);
         box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
         display: flex;
         align-items: center;
@@ -113,7 +158,7 @@
       }
 
       .dl-icon-fallback {
-        font-size: 2.2rem;
+        font-size: 2.1rem;
         font-weight: 900;
         color: var(--dl-accent);
         letter-spacing: -1px;
@@ -122,57 +167,72 @@
       .dl-version-pill {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 7px;
         background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         color: #e2e8f0;
-        padding: 7px 16px;
+        padding: 6px 14px;
         border-radius: 999px;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 600;
-        margin-bottom: 16px;
+        margin-bottom: 12px;
       }
 
       .dl-title {
-        font-size: 1.75rem;
+        font-size: 1.65rem;
         font-weight: 800;
         color: #ffffff;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
 
       .dl-desc {
-        font-size: 0.92rem;
-        line-height: 1.75;
+        font-size: 0.9rem;
+        line-height: 1.7;
         color: rgba(226, 232, 240, 0.88);
-        margin-bottom: 24px;
+        margin-bottom: 18px;
       }
 
+      .dl-update-notice {
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #fde68a;
+        border-radius: 14px;
+        padding: 9px 12px;
+        font-size: 0.8rem;
+        margin-bottom: 16px;
+        text-align: right;
+      }
+
+      /* زر التحميل الحي مع شريط التقدم المدمج */
       .dl-main-btn {
         width: 100%;
+        min-height: 54px;
         background: linear-gradient(135deg, #22c55e, #16a34a);
         color: #ffffff;
         border: none;
         border-radius: 16px;
-        padding: 15px 20px;
-        font-size: 1.08rem;
+        padding: 14px 20px;
+        font-size: 1.05rem;
         font-weight: 800;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 10px;
-        box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
+        box-shadow: 0 10px 26px rgba(22, 163, 74, 0.38);
         transition:
           transform 0.18s ease,
           box-shadow 0.18s ease,
           filter 0.18s ease;
         cursor: pointer;
         text-decoration: none;
+        position: relative;
+        overflow: hidden;
       }
 
       .dl-main-btn:hover {
         color: #ffffff;
         transform: translateY(-2px);
-        box-shadow: 0 14px 28px rgba(22, 163, 74, 0.45);
+        box-shadow: 0 14px 30px rgba(22, 163, 74, 0.48);
         filter: brightness(1.05);
       }
 
@@ -180,52 +240,76 @@
         transform: scale(0.98);
       }
 
+      .dl-main-btn.is-downloading {
+        background: #0f2942;
+        border: 1px solid rgba(34, 197, 94, 0.55);
+        cursor: wait;
+      }
+
+      .dl-progress-fill {
+        position: absolute;
+        inset: 0;
+        width: 0%;
+        background: linear-gradient(90deg, #16a34a, #22c55e, #4ade80);
+        transition: width 0.12s linear;
+        z-index: 0;
+      }
+
+      .dl-btn-content {
+        position: relative;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+      }
+
       .dl-sub-meta {
         font-size: 0.78rem;
         color: rgba(203, 213, 225, 0.82);
-        margin-top: 12px;
-        margin-bottom: 20px;
+        margin-top: 10px;
+        margin-bottom: 16px;
       }
 
       .dl-stats-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 10px;
-        margin-bottom: 20px;
+        margin-bottom: 16px;
       }
 
       .dl-stat-pill {
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 14px;
-        padding: 11px 12px;
-        font-size: 0.86rem;
+        padding: 10px 10px;
+        font-size: 0.82rem;
         font-weight: 700;
         color: #f8fafc;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
+        gap: 6px;
       }
 
       .dl-stat-num {
         color: #fde68a;
         font-weight: 800;
-        font-size: 0.96rem;
+        font-size: 0.98rem;
       }
 
       .dl-actions-stack {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        margin-bottom: 18px;
+        gap: 9px;
+        margin-bottom: 16px;
       }
 
       .dl-social-btn {
         width: 100%;
         border-radius: 14px;
-        padding: 12px 16px;
-        font-size: 0.92rem;
+        padding: 11px 15px;
+        font-size: 0.9rem;
         font-weight: 700;
         text-decoration: none;
         display: inline-flex;
@@ -252,6 +336,14 @@
         color: #ffffff;
       }
 
+      .dl-btn-fb-group {
+        background: linear-gradient(135deg, #1877f2, #1d4ed8);
+        color: #ffffff;
+      }
+      .dl-btn-fb-group:hover {
+        color: #ffffff;
+      }
+
       .dl-btn-wa-support {
         background: linear-gradient(135deg, #25d366, #16a34a);
         color: #ffffff;
@@ -271,13 +363,13 @@
       }
 
       .dl-install-box {
-        background: rgba(15, 23, 42, 0.45);
+        background: rgba(15, 23, 42, 0.48);
         border: 1px dashed rgba(245, 158, 11, 0.35);
         border-radius: 14px;
-        padding: 12px 14px;
-        font-size: 0.78rem;
+        padding: 11px 13px;
+        font-size: 0.77rem;
         line-height: 1.65;
-        color: rgba(226, 232, 240, 0.85);
+        color: rgba(226, 232, 240, 0.86);
         text-align: right;
       }
 
@@ -286,6 +378,158 @@
         color: #86efac;
         font-weight: 700;
         margin-top: 10px;
+      }
+
+      /* =========================================================
+         موكاب الموبايل 3D التفاعلي + بطاقات الميزات
+         ========================================================= */
+      .dl-mockup-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .dl-phone-frame {
+        width: 280px;
+        max-width: 100%;
+        background: linear-gradient(160deg, #1e293b, #090d16);
+        border: 3px solid rgba(255, 255, 255, 0.2);
+        border-radius: 38px;
+        padding: 12px;
+        box-shadow:
+          0 28px 60px rgba(0, 0, 0, 0.55),
+          inset 0 0 0 1px rgba(245, 158, 11, 0.25);
+        position: relative;
+      }
+
+      .dl-phone-notch {
+        width: 96px;
+        height: 18px;
+        background: #050810;
+        border-radius: 999px;
+        margin: 0 auto 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .dl-phone-notch::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #1e3a8a;
+      }
+
+      .dl-phone-screen {
+        border-radius: 26px;
+        min-height: 365px;
+        background: linear-gradient(165deg, #0f2942 0%, #0b192c 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 16px 14px;
+      }
+
+      .dl-slide-stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        animation: dlSlideFade 0.45s ease;
+      }
+
+      @keyframes dlSlideFade {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .dl-slide-img {
+        width: 100%;
+        height: 225px;
+        object-fit: cover;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        margin-bottom: 12px;
+      }
+
+      .dl-slide-icon-box {
+        width: 74px;
+        height: 74px;
+        border-radius: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: #fde68a;
+        margin-bottom: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+      }
+
+      .dl-slide-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 12px;
+      }
+
+      .dl-slide-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        border: none;
+        padding: 0;
+        background: rgba(255, 255, 255, 0.3);
+        cursor: pointer;
+        transition: all 0.25s ease;
+      }
+
+      .dl-slide-dot.active {
+        width: 24px;
+        background: #f59e0b;
+      }
+
+      .dl-highlights-grid {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      @media (max-width: 520px) {
+        .dl-highlights-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .dl-highlight-item {
+        background: rgba(15, 36, 66, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        padding: 12px 10px;
+        text-align: center;
+      }
+
+      .dl-highlight-item i {
+        font-size: 1.25rem;
+        color: #f59e0b;
+        display: block;
+        margin-bottom: 5px;
       }
 
       /* نافذة اختيار رقم الدعم الفني (رقما الواتساب) */
@@ -334,108 +578,198 @@
       }
     </style>
   </head>
-  <body>
-    <main class="dl-card">
-      <!-- شعار التطبيق -->
-      <div class="dl-icon-wrap">
-        <img
-          src="assets/icon/icon-192.png"
-          alt="شعار المرشد الأكاديمي A+"
-          onerror="
-            this.style.display = 'none';
-            document
-              .getElementById('dlIconFallback')
-              .classList.remove('d-none');
-          "
-        />
-        <span id="dlIconFallback" class="dl-icon-fallback d-none">A+</span>
-      </div>
+  <body data-svu-page="download">
+    <!-- خلفية الشفق المتموجة (Animated Aurora) -->
+    <div id="dlAuroraLayer" class="svu-aurora-layer" aria-hidden="true">
+      <span class="svu-aurora-blob blob-1"></span>
+      <span class="svu-aurora-blob blob-2"></span>
+      <span class="svu-aurora-blob blob-3"></span>
+    </div>
 
-      <!-- شارة الإصدار -->
-      <div class="dl-version-pill">
-        <i class="bi bi-phone-fill text-warning"></i>
-        <span>
-          الإصدار الرسمي <strong id="dlAppVersionText">v1.0</strong> • متوافق مع
-          هواتف أندرويد
-        </span>
-      </div>
+    <div class="dl-page-shell">
+      <!-- ترويسة السماء المتفاعلة مع وقت اليوم -->
+      <div id="dlSkyHeaderWrap" class="dl-sky-wrap"></div>
 
-      <!-- العنوان والوصف -->
-      <h1 class="dl-title svu-brand-name">المرشد الأكاديمي A+</h1>
-      <p class="dl-desc">
-        منصتك المتكاملة لخدمات طلاب الجامعة الافتراضية السورية (SVU) — تقديم
-        الوظائف وحلقات البحث ومشاريع التخرج، تتبّع مباشر لمراحل الإنجاز مع عدّاد
-        تنازلي، وتحميل الحلول النهائية بخصوصية وأمان تام.
-      </p>
-
-      <!-- زر التحميل الرئيسي -->
-      <button type="button" id="apkDownloadBtn" class="dl-main-btn">
-        <i class="bi bi-cloud-arrow-down-fill fs-5"></i>
-        <span id="apkDownloadBtnText">تحميل التطبيق الآن (APK)</span>
-      </button>
-
-      <div id="dlStartedHint" class="dl-toast-note d-none">
-        <i class="bi bi-check-circle-fill me-1"></i>
-        بدأ تحميل الملف! تفقّد شريط الإشعارات أو مجلد التنزيلات في هاتفك.
-      </div>
-
-      <div class="dl-sub-meta">
-        <i class="bi bi-shield-fill-check text-warning me-1"></i>
-        نسخة رسمية آمنة • تحميل سريع ومباشر • أندرويد 7.0 فأحدث
-      </div>
-
-      <!-- عدّادات الزيارات والتحميلات الحية -->
-      <div class="dl-stats-grid">
-        <div class="dl-stat-pill">
-          <i class="bi bi-eye-fill text-info"></i>
-          <span>زيارات الصفحة:</span>
-          <span id="dlVisitsCount" class="dl-stat-num">...</span>
-        </div>
-        <div class="dl-stat-pill">
-          <i class="bi bi-download text-warning"></i>
-          <span>مرات التحميل:</span>
-          <span id="dlDownloadsCount" class="dl-stat-num">...</span>
+      <!-- شريط الثقة المتواصل -->
+      <div id="dlTrustTickerWrap" class="dl-trust-bar">
+        <div class="svu-marquee-wrap">
+          <div id="dlTrustTickerText" class="svu-marquee-track">
+            <span>
+              <i class="bi bi-patch-check-fill me-1"></i>
+              معتمد من مئات طلاب الجامعة الافتراضية • تحديثات مستمرة • دعم فني
+              مباشر
+            </span>
+          </div>
         </div>
       </div>
 
-      <!-- أزرار التواصل والمتصفح -->
-      <div class="dl-actions-stack">
-        <a
-          id="dlChannelBtn"
-          href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
-          target="_blank"
-          class="dl-social-btn dl-btn-wa-channel svu-channel-link"
-        >
-          <i class="bi bi-megaphone-fill"></i>
-          <span>تابعنا على قناة الواتساب الرسمية</span>
-        </a>
+      <div id="dlLayoutGrid" class="dl-layout has-mockup">
+        <!-- العمود الرئيسي: بطاقة التحميل -->
+        <main class="dl-card svu-snow-edge svu-spotlight-card svu-reveal">
+          <!-- شعار التطبيق -->
+          <div class="dl-icon-wrap">
+            <img
+              src="assets/icon/icon-192.png"
+              alt="شعار المرشد الأكاديمي A+"
+              onerror="
+                this.style.display = 'none';
+                document
+                  .getElementById('dlIconFallback')
+                  .classList.remove('d-none');
+              "
+            />
+            <span id="dlIconFallback" class="dl-icon-fallback d-none">A+</span>
+          </div>
 
-        <a
-          id="dlSupportBtn"
-          href="https://wa.me/963936933252"
-          target="_blank"
-          class="dl-social-btn dl-btn-wa-support"
-        >
-          <i class="bi bi-whatsapp"></i>
-          <span>تواصل مع الدعم الفني عبر واتساب</span>
-        </a>
+          <!-- شارة الإصدار + النبض الحي -->
+          <div class="dl-version-pill">
+            <span id="dlLivePulseDot" class="svu-live-dot"></span>
+            <i class="bi bi-phone-fill text-warning"></i>
+            <span>
+              <span id="dlBadgeText">الإصدار الرسمي</span>
+              <strong id="dlAppVersionText">v2.0</strong>
+            </span>
+          </div>
 
-        <a href="index.html" class="dl-social-btn dl-btn-web">
-          <i class="bi bi-globe2 text-warning"></i>
-          <span>فتح المنصة عبر المتصفح (للآيفون والكمبيوتر)</span>
-        </a>
+          <!-- العنوان والوصف (من لوحة التحكم) -->
+          <h1 id="dlHeroTitle" class="dl-title svu-brand-name">
+            المرشد الأكاديمي A+
+          </h1>
+          <p id="dlHeroSubtitle" class="dl-desc">
+            كل ما تحتاجه من متابعة طلباتك، أدواتك الأكاديمية، وتنبيهاتك اللحظية
+            في تطبيق واحد سريع وأنيق على هاتفك.
+          </p>
+
+          <!-- إشعار التحديث الجديد (يظهر تلقائياً إن أضفته باللوحة) -->
+          <div id="dlUpdateNoticeBox" class="dl-update-notice d-none">
+            <i class="bi bi-stars me-1"></i>
+            <span id="dlUpdateNoticeText"></span>
+          </div>
+
+          <!-- زر التحميل الحي بشريط تقدم -->
+          <button
+            type="button"
+            id="apkDownloadBtn"
+            class="dl-main-btn svu-btn-shimmer svu-ripple-host"
+          >
+            <span id="dlProgressFill" class="dl-progress-fill"></span>
+            <span class="dl-btn-content">
+              <i id="dlBtnIcon" class="bi bi-cloud-arrow-down-fill fs-5"></i>
+              <span id="apkDownloadBtnText">تحميل التطبيق للأندرويد (APK)</span>
+            </span>
+          </button>
+
+          <div id="dlStartedHint" class="dl-toast-note d-none">
+            <i class="bi bi-check-circle-fill me-1"></i>
+            بدأ تحميل الملف! تفقّد شريط الإشعارات أو مجلد التنزيلات في هاتفك.
+          </div>
+
+          <div class="dl-sub-meta">
+            <i class="bi bi-shield-fill-check text-warning me-1"></i>
+            <span id="dlApkSizeText">نسخة رسمية آمنة • حجم خفيف ومباشر</span>
+            • أندرويد 7.0 فأحدث
+          </div>
+
+          <!-- عدّادات الزيارات والتحميلات الحية -->
+          <div id="dlStatsGrid" class="dl-stats-grid">
+            <div class="dl-stat-pill">
+              <i class="bi bi-eye-fill text-info"></i>
+              <span>الزيارات:</span>
+              <span id="dlVisitsCount" class="dl-stat-num">...</span>
+            </div>
+            <div class="dl-stat-pill">
+              <i class="bi bi-download text-warning"></i>
+              <span>التحميلات:</span>
+              <span id="dlDownloadsCount" class="dl-stat-num">...</span>
+            </div>
+          </div>
+
+          <!-- أزرار التواصل والمتصفح -->
+          <div class="dl-actions-stack">
+            <a
+              id="dlChannelBtn"
+              href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
+              target="_blank"
+              rel="noopener"
+              class="dl-social-btn dl-btn-wa-channel svu-channel-link svu-ripple-host"
+            >
+              <i class="bi bi-megaphone-fill"></i>
+              <span>تابعنا على قناة الواتساب الرسمية</span>
+            </a>
+
+            <a
+              id="dlFacebookBtn"
+              href="https://www.facebook.com/share/g/1KqQm6WAJ7/"
+              target="_blank"
+              rel="noopener"
+              class="dl-social-btn dl-btn-fb-group svu-facebook-link svu-ripple-host"
+            >
+              <i class="bi bi-facebook"></i>
+              <span>انضم إلى كروبنا الرسمي على فيسبوك</span>
+            </a>
+
+            <a
+              id="dlSupportBtn"
+              href="https://wa.me/963936933252"
+              target="_blank"
+              rel="noopener"
+              class="dl-social-btn dl-btn-wa-support svu-ripple-host"
+            >
+              <i class="bi bi-whatsapp"></i>
+              <span>تواصل مع الدعم الفني عبر واتساب</span>
+            </a>
+
+            <a
+              id="dlWebBtn"
+              href="index.html"
+              class="dl-social-btn dl-btn-web svu-ripple-host"
+            >
+              <i class="bi bi-globe2 text-warning"></i>
+              <span id="dlWebBtnText">الدخول عبر المتصفح مباشرة</span>
+            </a>
+          </div>
+
+          <!-- ملاحظة إضافية من لوحة التحكم (إن وُجدت) -->
+          <div id="dlExtraNoteBox" class="dl-update-notice d-none"></div>
+
+          <!-- تعليمات التثبيت السريعة -->
+          <div class="dl-install-box">
+            <div class="fw-bold text-warning mb-1">
+              <i class="bi bi-gear-fill me-1"></i> طريقة التثبيت السريعة:
+            </div>
+            بعد اكتمال التحميل اضغط على ملف التطبيق، وعند ظهور تنبيه أمان النظام
+            اختر <strong>«السماح بالتثبيت من هذا المصدر»</strong> أو
+            <strong>«التثبيت على أي حال»</strong>.
+          </div>
+        </main>
+
+        <!-- العمود الثاني: موكاب الموبايل 3D التفاعلي + أبرز الميزات -->
+        <aside id="dlMockupCol" class="dl-mockup-col svu-reveal">
+          <div id="dlPhone3D" class="dl-phone-frame svu-3d-tilt">
+            <div class="dl-phone-notch"></div>
+            <div class="dl-phone-screen">
+              <div
+                class="d-flex align-items-center justify-content-between small opacity-75 mb-2"
+              >
+                <span class="fw-bold svu-brand-name" style="font-size: 0.72rem"
+                  >المرشد الأكاديمي A+</span
+                >
+                <span style="font-size: 0.7rem"
+                  ><i class="bi bi-wifi me-1"></i>100%</span
+                >
+              </div>
+
+              <div id="dlSlideStage" class="dl-slide-stage"></div>
+
+              <div id="dlSlideDots" class="dl-slide-dots"></div>
+            </div>
+          </div>
+
+          <!-- بطاقات أبرز مزايا التطبيق -->
+          <div id="dlHighlightsGrid" class="dl-highlights-grid"></div>
+        </aside>
       </div>
-
-      <!-- تعليمات التثبيت السريعة -->
-      <div class="dl-install-box">
-        <div class="fw-bold text-warning mb-1">
-          <i class="bi bi-gear-fill me-1"></i> طريقة التثبيت السريعة:
-        </div>
-        بعد اكتمال التحميل اضغط على ملف التطبيق، وعند ظهور تنبيه أمان النظام
-        اختر <strong>«السماح بالتثبيت من هذا المصدر»</strong> أو
-        <strong>«التثبيت على أي حال»</strong>.
-      </div>
-    </main>
+    </div>
 
     <!-- نافذة اختيار رقم الدعم الفني (تظهر تلقائياً عند تفعيل رقمين من اللوحة) -->
     <div id="dlWaPickerOverlay" class="dl-wa-overlay d-none">
@@ -460,13 +794,40 @@
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <!-- ملف بيانات المنصة -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <!-- ملف بيانات المنصة + محرك الأجواء والتفاعل -->
     <script src="assets/js/data.js"></script>
+    <script src="assets/js/svu-effects.js"></script>
 
     <script>
       (function () {
         const VISIT_SESSION_KEY = "svu_download_page_visited_v1";
         let lastDownloadClickAt = 0;
+        let isDownloadingAnim = false;
+        let currentSlideIdx = 0;
+        let slideTimer = null;
+        let currentSlides = [];
+
+        function escapeText(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function getDownloadCfg() {
+          const def =
+            typeof DEFAULT_SVU_CONFIG !== "undefined" &&
+            DEFAULT_SVU_CONFIG.downloadPage
+              ? DEFAULT_SVU_CONFIG.downloadPage
+              : {};
+          const live =
+            typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.downloadPage
+              ? SVU_CONFIG.downloadPage
+              : {};
+          return Object.assign({}, def, live);
+        }
 
         function getApkUrl() {
           if (
@@ -495,31 +856,221 @@
           return "مرحباً، أحتاج مساعدة في تحميل أو تثبيت تطبيق " + brandName;
         }
 
-        function syncBrandingAndVersion() {
+        function renderMockupSlide(index) {
+          const stage = document.getElementById("dlSlideStage");
+          const dotsWrap = document.getElementById("dlSlideDots");
+          if (!stage || !currentSlides.length) return;
+
+          currentSlideIdx =
+            ((index % currentSlides.length) + currentSlides.length) %
+            currentSlides.length;
+          const s = currentSlides[currentSlideIdx];
+
+          stage.style.animation = "none";
+          void stage.offsetWidth;
+          stage.style.animation = "dlSlideFade 0.45s ease";
+
+          if (s.image && String(s.image).trim()) {
+            stage.innerHTML =
+              '<img class="dl-slide-img" src="' +
+              escapeText(s.image) +
+              '" alt="' +
+              escapeText(s.title) +
+              '" />' +
+              '<div class="fw-bold text-white mb-1" style="font-size:0.98rem;">' +
+              escapeText(s.title) +
+              "</div>" +
+              '<div class="small text-white-50" style="font-size:0.78rem;">' +
+              escapeText(s.subtitle) +
+              "</div>";
+          } else {
+            const bgCol = s.color || "#0f2942";
+            stage.innerHTML =
+              '<div class="dl-slide-icon-box" style="background:linear-gradient(135deg,' +
+              escapeText(bgCol) +
+              ',#1e3a8a);">' +
+              '<i class="bi ' +
+              escapeText(s.icon || "bi-stars") +
+              '"></i></div>' +
+              '<div class="fw-bold text-white mb-2" style="font-size:1.05rem;">' +
+              escapeText(s.title) +
+              "</div>" +
+              '<div class="small text-white-50 px-2" style="font-size:0.82rem;line-height:1.65;">' +
+              escapeText(s.subtitle) +
+              "</div>";
+          }
+
+          if (dotsWrap) {
+            dotsWrap.innerHTML = currentSlides
+              .map(function (_, i) {
+                return (
+                  '<button type="button" class="dl-slide-dot ' +
+                  (i === currentSlideIdx ? "active" : "") +
+                  '" data-slide-idx="' +
+                  i +
+                  '" aria-label="شريحة ' +
+                  (i + 1) +
+                  '"></button>'
+                );
+              })
+              .join("");
+
+            dotsWrap.querySelectorAll("button").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                renderMockupSlide(Number(btn.getAttribute("data-slide-idx")));
+                restartSlideAutoplay();
+              });
+            });
+          }
+        }
+
+        function restartSlideAutoplay() {
+          clearInterval(slideTimer);
+          if (currentSlides.length <= 1) return;
+          slideTimer = setInterval(function () {
+            renderMockupSlide(currentSlideIdx + 1);
+          }, 4200);
+        }
+
+        function syncDownloadPage() {
+          const dlCfg = getDownloadCfg();
           const brandName =
             typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.brandName
               ? SVU_CONFIG.brandName
               : "المرشد الأكاديمي A+";
 
+          document.title = "تحميل التطبيق | " + brandName;
           document.querySelectorAll(".svu-brand-name").forEach(function (el) {
             el.textContent = brandName;
           });
+
+          // ترويسة السماء
+          if (typeof SVU_EFFECTS !== "undefined") {
+            SVU_EFFECTS.renderSkyHeader("dlSkyHeaderWrap", {
+              title: "أهلاً بك في صفحة تحميل " + brandName,
+            });
+          }
+
+          // خلفية الشفق
+          const aurora = document.getElementById("dlAuroraLayer");
+          if (aurora) {
+            aurora.classList.toggle("d-none", dlCfg.showAuroraBg === false);
+          }
+
+          // شريط الثقة
+          const trustWrap = document.getElementById("dlTrustTickerWrap");
+          const trustTrack = document.getElementById("dlTrustTickerText");
+          if (trustWrap) {
+            const showTrust =
+              dlCfg.showTrustTicker !== false &&
+              Boolean(String(dlCfg.trustTickerText || "").trim());
+            trustWrap.classList.toggle("d-none", !showTrust);
+            if (showTrust && trustTrack) {
+              const txt = escapeText(dlCfg.trustTickerText);
+              trustTrack.innerHTML =
+                '<span><i class="bi bi-patch-check-fill me-1"></i>' +
+                txt +
+                "</span>" +
+                '<span><i class="bi bi-stars me-1"></i>' +
+                txt +
+                "</span>";
+            }
+          }
+
+          // النصوص الرئيسية والإصدار
+          const badgeEl = document.getElementById("dlBadgeText");
+          if (badgeEl && dlCfg.badgeText) badgeEl.textContent = dlCfg.badgeText;
 
           const verEl = document.getElementById("dlAppVersionText");
           if (verEl) {
             const rawVer =
               typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.appVersion
                 ? String(SVU_CONFIG.appVersion).trim()
-                : "1.0";
+                : "2.0";
             verEl.textContent = rawVer.toLowerCase().startsWith("v")
               ? rawVer
               : "v" + rawVer;
           }
 
+          const pulseDot = document.getElementById("dlLivePulseDot");
+          if (pulseDot) {
+            pulseDot.classList.toggle("d-none", dlCfg.showLivePulse === false);
+          }
+
+          const titleEl = document.getElementById("dlHeroTitle");
+          if (titleEl && dlCfg.heroTitle) titleEl.textContent = dlCfg.heroTitle;
+
+          const subEl = document.getElementById("dlHeroSubtitle");
+          if (subEl && dlCfg.heroSubtitle)
+            subEl.textContent = dlCfg.heroSubtitle;
+
+          const dlBtnText = document.getElementById("apkDownloadBtnText");
+          if (dlBtnText && !isDownloadingAnim && dlCfg.downloadBtnText) {
+            dlBtnText.textContent = dlCfg.downloadBtnText;
+          }
+
+          const webBtnText = document.getElementById("dlWebBtnText");
+          if (webBtnText && dlCfg.webBtnText) {
+            webBtnText.textContent = dlCfg.webBtnText;
+          }
+
+          const sizeEl = document.getElementById("dlApkSizeText");
+          if (sizeEl && dlCfg.apkSizeText) {
+            sizeEl.textContent = dlCfg.apkSizeText;
+          }
+
+          // إشعار التحديث الجديد والملاحظة الإضافية
+          const updBox = document.getElementById("dlUpdateNoticeBox");
+          const updTxt = document.getElementById("dlUpdateNoticeText");
+          const updNotice =
+            typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.appUpdateNotice
+              ? String(SVU_CONFIG.appUpdateNotice).trim()
+              : "";
+          if (updBox && updTxt) {
+            updBox.classList.toggle("d-none", !updNotice);
+            updTxt.textContent = updNotice;
+          }
+
+          const extraBox = document.getElementById("dlExtraNoteBox");
+          const extraNote = String(dlCfg.extraNote || "").trim();
+          if (extraBox) {
+            extraBox.classList.toggle("d-none", !extraNote);
+            extraBox.textContent = extraNote;
+          }
+
+          // العدّادات
+          const statsGrid = document.getElementById("dlStatsGrid");
+          if (statsGrid) {
+            statsGrid.classList.toggle(
+              "d-none",
+              dlCfg.showAnimatedCounters === false,
+            );
+          }
+
+          // روابط قناة الواتساب وكروب فيسبوك والدعم الفني
+          const channelBtn = document.getElementById("dlChannelBtn");
+          const chUrl =
+            typeof SVU_CONFIG !== "undefined"
+              ? String(SVU_CONFIG.whatsappChannel || "").trim()
+              : "";
+          if (channelBtn) {
+            channelBtn.classList.toggle("d-none", !chUrl);
+            if (chUrl) channelBtn.href = chUrl;
+          }
+
+          const fbBtn = document.getElementById("dlFacebookBtn");
+          const fbUrl =
+            typeof SVU_CONFIG !== "undefined"
+              ? String(SVU_CONFIG.facebookGroup || "").trim()
+              : "";
+          if (fbBtn) {
+            fbBtn.classList.toggle("d-none", !fbUrl);
+            if (fbUrl) fbBtn.href = fbUrl;
+          }
+
           const nums = getSupportNumbersSafe();
           const supportBtn = document.getElementById("dlSupportBtn");
           if (supportBtn) {
-            // الرقم الافتراضي للرابط المباشر (الرقم الثاني للدعم الفني إن وُجد)
             const primaryNum =
               nums.length > 1 ? nums[1].number : nums[0].number;
             supportBtn.href =
@@ -529,18 +1080,46 @@
               encodeURIComponent(buildSupportMessage());
           }
 
-          const channelBtn = document.getElementById("dlChannelBtn");
-          if (
-            channelBtn &&
-            typeof SVU_CONFIG !== "undefined" &&
-            SVU_CONFIG.whatsappChannel
-          ) {
-            channelBtn.href = SVU_CONFIG.whatsappChannel;
+          // موكاب الموبايل 3D + المزايا
+          const mockupCol = document.getElementById("dlMockupCol");
+          const layoutGrid = document.getElementById("dlLayoutGrid");
+          const showMockup = dlCfg.show3DMockup !== false;
+          if (mockupCol && layoutGrid) {
+            mockupCol.classList.toggle("d-none", !showMockup);
+            layoutGrid.classList.toggle("has-mockup", showMockup);
           }
-        }
 
-        function formatCounter(num) {
-          return Number(num || 0).toLocaleString("en-US");
+          if (showMockup) {
+            currentSlides =
+              Array.isArray(dlCfg.mockupSlides) && dlCfg.mockupSlides.length
+                ? dlCfg.mockupSlides
+                : [];
+            renderMockupSlide(currentSlideIdx);
+            restartSlideAutoplay();
+
+            const hlGrid = document.getElementById("dlHighlightsGrid");
+            const hlItems = Array.isArray(dlCfg.highlights)
+              ? dlCfg.highlights
+              : [];
+            if (hlGrid) {
+              hlGrid.innerHTML = hlItems
+                .map(function (h) {
+                  return (
+                    '<div class="dl-highlight-item svu-spotlight-card">' +
+                    '<i class="bi ' +
+                    escapeText(h.icon || "bi-stars") +
+                    '"></i>' +
+                    '<div class="fw-bold text-white" style="font-size:0.8rem;">' +
+                    escapeText(h.title) +
+                    "</div>" +
+                    '<div class="text-white-50 mt-1" style="font-size:0.72rem;line-height:1.45;">' +
+                    escapeText(h.desc) +
+                    "</div></div>"
+                  );
+                })
+                .join("");
+            }
+          }
         }
 
         function startFileDownload(url) {
@@ -552,25 +1131,28 @@
           a.remove();
         }
 
-        function escapeText(str) {
-          return String(str || "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
+        function updateCounterDisplay(elId, val) {
+          const num = Number(val || 0);
+          if (typeof SVU_EFFECTS !== "undefined" && SVU_EFFECTS.animateCounter) {
+            SVU_EFFECTS.animateCounter(elId, num, { duration: 950 });
+          } else {
+            const el = document.getElementById(elId);
+            if (el) el.textContent = num.toLocaleString("en-US");
+          }
         }
 
         document.addEventListener("DOMContentLoaded", async function () {
-          syncBrandingAndVersion();
+          syncDownloadPage();
 
           if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
             await SVU_CLOUD.ready;
           }
-          syncBrandingAndVersion();
+          syncDownloadPage();
 
-          const visitsEl = document.getElementById("dlVisitsCount");
-          const downloadsEl = document.getElementById("dlDownloadsCount");
           const dlBtn = document.getElementById("apkDownloadBtn");
           const dlBtnText = document.getElementById("apkDownloadBtnText");
+          const dlBtnIcon = document.getElementById("dlBtnIcon");
+          const dlProgressFill = document.getElementById("dlProgressFill");
           const dlHint = document.getElementById("dlStartedHint");
 
           const supportBtn = document.getElementById("dlSupportBtn");
@@ -578,6 +1160,7 @@
           const pickerList = document.getElementById("dlWaPickerList");
           const closeBtn = document.getElementById("dlWaPickerCloseBtn");
 
+          // نافذة اختيار رقم الدعم الفني (في حال تفعيل رقمين)
           if (supportBtn && overlay && pickerList) {
             supportBtn.addEventListener("click", function (e) {
               const nums = getSupportNumbersSafe();
@@ -588,7 +1171,7 @@
               pickerList.innerHTML = nums
                 .map(function (item) {
                   return (
-                    '<a class="dl-wa-option" target="_blank" href="https://wa.me/' +
+                    '<a class="dl-wa-option" target="_blank" rel="noopener" href="https://wa.me/' +
                     item.number +
                     "?text=" +
                     msg +
@@ -620,6 +1203,7 @@
             });
           }
 
+          // إحصائيات الزيارات والتحميلات الحية من Firestore
           let statsRef = null;
           if (typeof svuFirestore !== "undefined" && svuFirestore) {
             statsRef = svuFirestore
@@ -629,15 +1213,12 @@
             statsRef.onSnapshot(
               function (doc) {
                 const data = doc.exists ? doc.data() : {};
-                if (visitsEl) visitsEl.textContent = formatCounter(data.visits);
-                if (downloadsEl)
-                  downloadsEl.textContent = formatCounter(data.downloads);
+                updateCounterDisplay("dlVisitsCount", data.visits || 0);
+                updateCounterDisplay("dlDownloadsCount", data.downloads || 0);
               },
               function () {
-                if (visitsEl && visitsEl.textContent === "...")
-                  visitsEl.textContent = "0";
-                if (downloadsEl && downloadsEl.textContent === "...")
-                  downloadsEl.textContent = "0";
+                updateCounterDisplay("dlVisitsCount", 0);
+                updateCounterDisplay("dlDownloadsCount", 0);
               },
             );
 
@@ -656,17 +1237,21 @@
               }
             } catch (e) {}
           } else {
-            if (visitsEl) visitsEl.textContent = "0";
-            if (downloadsEl) downloadsEl.textContent = "0";
+            updateCounterDisplay("dlVisitsCount", 0);
+            updateCounterDisplay("dlDownloadsCount", 0);
           }
 
+          // زر التحميل الحي (شريط تقدم 0% -> 100% + قصاصات احتفال)
           if (dlBtn) {
-            dlBtn.addEventListener("click", function () {
+            dlBtn.addEventListener("click", function (ev) {
+              if (isDownloadingAnim) return;
+              isDownloadingAnim = true;
+
               const now = Date.now();
               const shouldIncrement = now - lastDownloadClickAt > 5000;
               lastDownloadClickAt = now;
 
-              if (typeof svuVibrate === "function") svuVibrate(35);
+              if (typeof svuVibrate === "function") svuVibrate([30, 20, 45]);
 
               if (shouldIncrement && statsRef) {
                 statsRef
@@ -680,22 +1265,55 @@
                   .catch(function () {});
               }
 
-              if (dlBtnText) dlBtnText.textContent = "جاري بدء التحميل...";
-              if (dlHint) dlHint.classList.remove("d-none");
+              dlBtn.classList.add("is-downloading");
+              if (dlBtnIcon) dlBtnIcon.className = "bi bi-hourglass-split fs-5";
 
-              startFileDownload(getApkUrl());
+              let pct = 0;
+              const progressTimer = setInterval(function () {
+                pct = Math.min(100, pct + Math.floor(14 + Math.random() * 14));
+                if (dlProgressFill) dlProgressFill.style.width = pct + "%";
+                if (dlBtnText) {
+                  dlBtnText.textContent = "جاري تجهيز التحميل... " + pct + "%";
+                }
 
-              setTimeout(function () {
-                if (dlBtnText)
-                  dlBtnText.textContent = "تحميل التطبيق الآن (APK)";
-              }, 2600);
+                if (pct >= 100) {
+                  clearInterval(progressTimer);
+                  if (dlBtnIcon)
+                    dlBtnIcon.className = "bi bi-check-circle-fill fs-5";
+                  if (dlBtnText) dlBtnText.textContent = "بدأ التحميل بنجاح!";
+                  if (dlHint) dlHint.classList.remove("d-none");
+
+                  startFileDownload(getApkUrl());
+
+                  if (
+                    typeof SVU_EFFECTS !== "undefined" &&
+                    SVU_EFFECTS.launchConfetti
+                  ) {
+                    SVU_EFFECTS.launchConfetti({
+                      x: ev.clientX || window.innerWidth / 2,
+                      y: ev.clientY || window.innerHeight / 2,
+                      count: 70,
+                    });
+                  }
+
+                  setTimeout(function () {
+                    isDownloadingAnim = false;
+                    dlBtn.classList.remove("is-downloading");
+                    if (dlProgressFill) dlProgressFill.style.width = "0%";
+                    if (dlBtnIcon)
+                      dlBtnIcon.className = "bi bi-cloud-arrow-down-fill fs-5";
+                    const cfgNow = getDownloadCfg();
+                    if (dlBtnText) {
+                      dlBtnText.textContent =
+                        cfgNow.downloadBtnText || "تحميل التطبيق للأندرويد (APK)";
+                    }
+                  }, 2400);
+                }
+              }, 115);
             });
           }
 
-          window.addEventListener(
-            "svu:catalog-updated",
-            syncBrandingAndVersion,
-          );
+          window.addEventListener("svu:catalog-updated", syncDownloadPage);
         });
       })();
     </script>

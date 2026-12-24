@@ -1,8 +1,9 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - Service Worker ذكي (Network-First)
+   الإصدار v2.1 المحصّن (Firebase Auth + عزل الجلسات)
    ========================================================= */
 
-const CACHE_NAME = "svu-advisor-smart-v9";
+const CACHE_NAME = "svu-advisor-v2-1-auth";
 
 const PRECACHE_URLS = [
   "./",
@@ -16,12 +17,16 @@ const PRECACHE_URLS = [
   "./manifest.json",
   "./admin-manifest.json",
   "./assets/css/style.css",
+  "./assets/css/svu-effects.css",
   "./assets/js/data.js",
+  "./assets/js/svu-effects.js",
   "./assets/js/app.js",
+  "./assets/js/svu-tools.js",
   "./assets/js/admin.js",
+  "./assets/js/svu-admin-pro.js",
 ];
 
-// 1. التثبيت: تخزين نسخة احتياطية آمنة
+// 1. التثبيت: تخزين نسخة احتياطية آمنة للنسخة المحصّنة
 self.addEventListener("install", function (event) {
   self.skipWaiting();
   event.waitUntil(
@@ -61,7 +66,7 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-// 3. استراتيجية Network-First مع استثناء ملفات الـ APK وOneSignal
+// 3. استراتيجية Network-First مع استثناء ملفات الـ APK والروابط الخارجية (Firebase)
 self.addEventListener("fetch", function (event) {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -69,15 +74,12 @@ self.addEventListener("fetch", function (event) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (
-    url.pathname.includes("OneSignalSDK") ||
-    url.pathname.toLowerCase().endsWith(".apk")
-  ) {
+  if (url.pathname.toLowerCase().endsWith(".apk")) {
     return;
   }
 
   event.respondWith(
-    fetch(req.url, { cache: "no-cache" })
+    fetch(req, { cache: "no-cache" })
       .then(function (networkResponse) {
         if (
           networkResponse &&

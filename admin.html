@@ -6,6 +6,7 @@
     <!-- إعدادات تطبيق لوحة التحكم المستقل (Admin PWA) -->
     <link rel="manifest" href="admin-manifest.json" />
     <meta name="theme-color" content="#0b192c" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -30,12 +31,13 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-    <!-- Custom CSS -->
+    <!-- Custom CSS + محرك الأجواء والتفاعل -->
     <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/svu-effects.css" />
 
     <style>
       /* =========================================================
-         تنسيقات لوحة التحكم — ستايل الأصيل المبسط (نهاري + ليلي)
+         تنسيقات لوحة التحكم — ستايل الأصيل المبسط v2.0 (نهاري + ليلي)
          ========================================================= */
       .admin-lock-screen {
         min-height: 100vh;
@@ -57,7 +59,7 @@
       }
 
       .admin-sidebar {
-        width: 264px;
+        width: 268px;
         min-height: 100vh;
         background-color: var(--primary-color);
         color: #fff;
@@ -67,7 +69,7 @@
 
       @media (min-width: 992px) and (max-width: 1200px) {
         .admin-sidebar {
-          width: 232px;
+          width: 236px;
         }
       }
 
@@ -78,10 +80,10 @@
         border: none;
         background: transparent;
         color: #cbd5e1;
-        padding: 11px 14px;
+        padding: 10px 13px;
         border-radius: 12px;
         font-weight: 600;
-        font-size: 0.9rem;
+        font-size: 0.87rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -218,8 +220,8 @@
 
       .admin-pills-wrap .nav-link {
         border-radius: 10px;
-        font-size: 0.86rem;
-        padding: 8px 14px;
+        font-size: 0.84rem;
+        padding: 8px 13px;
         color: var(--text-muted);
       }
 
@@ -235,7 +237,7 @@
 
       #adminMobileSidebar {
         background-color: var(--primary-color);
-        width: 280px;
+        width: 285px;
       }
 
       .notif-log-card {
@@ -275,6 +277,176 @@
         justify-content: center;
       }
 
+      /* --- تنسيقات ميزات v2.0 (الكانبان + حلقات الإنجاز + Ctrl+K + الشات) --- */
+      .kanban-board {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(245px, 1fr));
+        gap: 14px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+      }
+
+      .kanban-col {
+        background-color: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 12px;
+        min-height: 360px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition:
+          background-color 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .kanban-col.is-drag-over {
+        border-color: var(--accent-color);
+        background-color: rgba(245, 158, 11, 0.08);
+      }
+
+      .kanban-card {
+        background-color: var(--surface);
+        border: 1px solid var(--border-color);
+        border-radius: 13px;
+        padding: 11px 12px;
+        cursor: grab;
+        box-shadow: var(--shadow-sm);
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease,
+          opacity 0.18s ease;
+      }
+
+      .kanban-card:active {
+        cursor: grabbing;
+      }
+
+      .kanban-card.is-dragging {
+        opacity: 0.55;
+        transform: rotate(-2.5deg) scale(1.03);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+      }
+
+      /* حلقات الإنجاز الدائرية المتحركة */
+      .svu-ring-wrap {
+        position: relative;
+        width: 82px;
+        height: 82px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .svu-ring-svg {
+        transform: rotate(-90deg);
+        width: 82px;
+        height: 82px;
+      }
+
+      .svu-ring-bg {
+        fill: none;
+        stroke: rgba(148, 163, 184, 0.22);
+        stroke-width: 7;
+      }
+
+      .svu-ring-fg {
+        fill: none;
+        stroke-width: 7;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .svu-ring-label {
+        position: absolute;
+        font-weight: 800;
+        font-size: 0.88rem;
+      }
+
+      /* زر البحث الخاطف Ctrl+K */
+      .cmd-k-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-alt);
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: border-color 0.18s ease;
+      }
+
+      .cmd-k-trigger:hover {
+        border-color: var(--accent-color);
+        color: var(--text-main);
+      }
+
+      .cmd-k-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 11px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+      }
+
+      .cmd-k-item:hover {
+        background-color: rgba(245, 158, 11, 0.1);
+        border-color: rgba(245, 158, 11, 0.35);
+      }
+
+      /* شات الطلب الداخلي */
+      .order-chat-stream {
+        max-height: 240px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        background-color: var(--surface-alt);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+      }
+
+      .order-chat-bubble {
+        max-width: 85%;
+        padding: 8px 12px;
+        border-radius: 12px;
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
+
+      .order-chat-bubble.is-admin {
+        align-self: flex-start;
+        background: linear-gradient(135deg, #0f2942, #1e40af);
+        color: #ffffff;
+      }
+
+      .order-chat-bubble.is-student {
+        align-self: flex-end;
+        background-color: var(--surface);
+        border: 1px solid var(--border-color);
+      }
+
+      .feature-flag-card {
+        background-color: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 13px;
+        padding: 11px 13px;
+        height: 100%;
+        transition: border-color 0.18s ease;
+      }
+
+      .feature-flag-card:hover {
+        border-color: var(--accent-color);
+      }
+
       @media (max-width: 575.98px) {
         .kpi-card {
           padding: 0.8rem !important;
@@ -291,7 +463,7 @@
       }
     </style>
   </head>
-  <body class="has-bottom-nav">
+  <body class="has-bottom-nav" data-svu-page="admin">
     <!-- =========================================================
        أولاً: شاشة قفل لوحة الأدمن (الزجاج الضبابي المتدرج - Frosted Aurora)
        ========================================================= -->
@@ -313,7 +485,7 @@
 
       <div
         id="adminGlassLockCard"
-        class="admin-lock-card svu-glass-card p-4 p-md-5"
+        class="admin-lock-card svu-glass-card svu-snow-edge p-4 p-md-5"
       >
         <div class="text-center mb-4">
           <div
@@ -442,6 +614,16 @@
         <div class="svu-header-actions">
           <button
             type="button"
+            class="svu-icon-btn"
+            onclick="
+              window.SVU_ADMIN_PRO && window.SVU_ADMIN_PRO.openCommandPalette()
+            "
+            title="بحث خاطف (Ctrl+K)"
+          >
+            <i class="bi bi-search"></i>
+          </button>
+          <button
+            type="button"
             class="svu-icon-btn admin-bell-btn"
             onclick="switchAdminSection('notifications')"
             title="مركز الإشعارات"
@@ -499,7 +681,7 @@
           ></button>
         </div>
 
-        <div class="offcanvas-body d-flex flex-column gap-2 p-3">
+        <div class="offcanvas-body d-flex flex-column gap-1 p-3">
           <button
             class="admin-nav-btn active"
             data-section="overview"
@@ -535,7 +717,8 @@
             data-perm="reviewPayments"
           >
             <span
-              ><i class="bi bi-credit-card-2-front me-2"></i> مراجعة الدفع</span
+              ><i class="bi bi-credit-card-2-front me-2"></i> الدفع
+              والشلّة</span
             >
             <span
               class="badge bg-danger rounded-pill pending-payments-badge d-none"
@@ -561,6 +744,26 @@
           </button>
           <button
             class="admin-nav-btn"
+            data-section="master-control"
+            data-perm="manageCatalog"
+          >
+            <span
+              ><i class="bi bi-cpu-fill me-2 text-warning"></i> مركز التحكم
+              الشامل</span
+            >
+          </button>
+          <button
+            class="admin-nav-btn"
+            data-section="v2-content"
+            data-perm="manageV2Content"
+          >
+            <span
+              ><i class="bi bi-collection-fill me-2 text-info"></i> محتوى
+              الأدوات والمجتمع</span
+            >
+          </button>
+          <button
+            class="admin-nav-btn"
             data-section="settings"
             data-perm="editPaymentSettings"
           >
@@ -573,15 +776,22 @@
           >
             <span
               ><i class="bi bi-shield-lock-fill me-2 text-warning"></i> الفريق
-              والصلاحيات</span
+              والعمولات</span
             >
           </button>
 
           <hr class="border-secondary border-opacity-50 mt-auto" />
           <a
+            href="download.html"
+            target="_blank"
+            class="btn btn-outline-warning btn-sm w-100 mb-1 rounded-3"
+          >
+            <i class="bi bi-phone-fill me-1"></i> معاينة صفحة التنزيل
+          </a>
+          <a
             href="index.html"
             target="_blank"
-            class="btn btn-outline-light btn-sm w-100 mb-2 rounded-3"
+            class="btn btn-outline-light btn-sm w-100 mb-1 rounded-3"
           >
             <i class="bi bi-box-arrow-up-left me-1"></i> معاينة موقع الطلاب
           </a>
@@ -613,7 +823,9 @@
             />
             <div>
               <div class="fw-bold fs-6 lh-1">المرشد الأكاديمي</div>
-              <small class="text-warning opacity-75">لوحة إدارة المنصة</small>
+              <small class="text-warning opacity-75"
+                >لوحة إدارة المنصة v2.0</small
+              >
             </div>
           </div>
 
@@ -654,8 +866,8 @@
               data-perm="reviewPayments"
             >
               <span
-                ><i class="bi bi-credit-card-2-front me-2"></i> مراجعة
-                الدفع</span
+                ><i class="bi bi-credit-card-2-front me-2"></i> الدفع وطلبات
+                الشلّة</span
               >
               <span
                 class="badge bg-danger rounded-pill pending-payments-badge d-none"
@@ -681,6 +893,26 @@
             </button>
             <button
               class="admin-nav-btn"
+              data-section="master-control"
+              data-perm="manageCatalog"
+            >
+              <span
+                ><i class="bi bi-cpu-fill me-2 text-warning"></i> مركز التحكم
+                الشامل</span
+              >
+            </button>
+            <button
+              class="admin-nav-btn"
+              data-section="v2-content"
+              data-perm="manageV2Content"
+            >
+              <span
+                ><i class="bi bi-collection-fill me-2 text-info"></i> محتوى
+                الأدوات والمجتمع</span
+              >
+            </button>
+            <button
+              class="admin-nav-btn"
               data-section="settings"
               data-perm="editPaymentSettings"
             >
@@ -695,7 +927,7 @@
             >
               <span
                 ><i class="bi bi-shield-lock-fill me-2 text-warning"></i> الفريق
-                والصلاحيات</span
+                والعمولات</span
               >
             </button>
           </nav>
@@ -703,13 +935,22 @@
           <div
             class="pt-3 border-top border-secondary border-opacity-50 d-flex flex-column gap-2"
           >
-            <a
-              href="index.html"
-              target="_blank"
-              class="btn btn-outline-light btn-sm rounded-3"
-            >
-              <i class="bi bi-box-arrow-up-left me-1"></i> فتح واجهة الطلاب
-            </a>
+            <div class="d-flex gap-1">
+              <a
+                href="index.html"
+                target="_blank"
+                class="btn btn-outline-light btn-sm rounded-3 flex-grow-1"
+              >
+                <i class="bi bi-globe2 me-1"></i> الموقع
+              </a>
+              <a
+                href="download.html"
+                target="_blank"
+                class="btn btn-outline-warning btn-sm rounded-3 flex-grow-1"
+              >
+                <i class="bi bi-phone me-1"></i> التنزيل
+              </a>
+            </div>
             <button
               type="button"
               class="btn btn-danger btn-sm admin-logout-btn rounded-3"
@@ -725,13 +966,40 @@
           <header
             class="admin-topbar d-none d-lg-flex justify-content-between align-items-center sticky-top"
           >
-            <div class="small text-muted">
-              <i class="bi bi-shield-check text-primary me-1"></i>
-              لوحة التحكم الإدارية —
-              <strong class="svu-brand-name">المرشد الأكاديمي A+</strong>
+            <div class="d-flex align-items-center gap-3">
+              <div class="small text-muted">
+                <i class="bi bi-shield-check text-primary me-1"></i>
+                لوحة التحكم الإدارية —
+                <strong class="svu-brand-name">المرشد الأكاديمي A+</strong>
+              </div>
+              <button
+                type="button"
+                id="adminCmdKBtn"
+                class="cmd-k-trigger"
+                onclick="
+                  window.SVU_ADMIN_PRO &&
+                    window.SVU_ADMIN_PRO.openCommandPalette()
+                "
+              >
+                <i class="bi bi-search"></i>
+                <span>بحث خاطف...</span>
+                <kbd
+                  class="bg-dark text-white rounded px-1"
+                  style="font-size: 0.7rem"
+                  >Ctrl+K</kbd
+                >
+              </button>
             </div>
 
             <div class="d-flex align-items-center gap-2">
+              <span
+                id="topbarBusyModePill"
+                class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 d-none"
+              >
+                <i class="bi bi-exclamation-octagon-fill me-1"></i> وضع الضغط
+                العالي مفعّل
+              </span>
+
               <button
                 type="button"
                 class="svu-icon-btn admin-bell-btn"
@@ -806,8 +1074,11 @@
           </header>
 
           <main class="flex-grow-1 p-3 p-md-4" style="min-width: 0">
+            <!-- ترويسة السماء المتفاعلة (تُدار من مركز التحكم) -->
+            <div id="adminSkyHeaderWrap" class="mb-3"></div>
+
             <!-- =====================================================
-               القسم 1: لوحة الإحصائيات العامة (Overview)
+               القسم 1: لوحة الإحصائيات العامة + حلقات الإنجاز + الرسوم البيانية
                ===================================================== -->
             <section id="section-overview" class="admin-section">
               <div
@@ -820,6 +1091,18 @@
                   </p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    id="btnOpenWeeklyReport"
+                    class="btn btn-outline-warning text-dark btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_PRO &&
+                        window.SVU_ADMIN_PRO.openWeeklyReport()
+                    "
+                  >
+                    <i class="bi bi-file-earmark-bar-graph-fill me-1"></i>
+                    التقرير الأسبوعي
+                  </button>
                   <button
                     type="button"
                     class="btn btn-success btn-sm fw-semibold rounded-3 excel-export-btn"
@@ -838,10 +1121,40 @@
                 </div>
               </div>
 
-              <!-- بطاقات الإحصائيات المضغوطة -->
+              <!-- احتفالية «صفر طلبات معلّقة» (تظهر تلقائياً عند إنهاء كل الطلبات المعلّقة) -->
+              <div
+                id="adminZeroPendingBanner"
+                class="alert alert-success border-0 rounded-4 shadow-sm d-none align-items-center justify-content-between gap-2 mb-3"
+              >
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-trophy-fill fs-4 text-warning"></i>
+                  <div>
+                    <div class="fw-bold small">
+                      إنجاز رائع! صفر طلبات معلّقة حالياً
+                    </div>
+                    <div class="small opacity-75">
+                      كل الطلبات الواردة تمت مراجعتها أو إنجازها بنجاح — عمل
+                      احترافي من الفريق!
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success rounded-3 fw-bold"
+                  onclick="
+                    window.SVU_EFFECTS && window.SVU_EFFECTS.launchConfetti()
+                  "
+                >
+                  <i class="bi bi-stars me-1"></i> احتفال
+                </button>
+              </div>
+
+              <!-- بطاقات الإحصائيات المضغوطة (بأرقام عدّادة متدحرجة) -->
               <div class="row g-2 g-md-3 mb-4">
                 <div class="col-6 col-sm-4 col-xxl-2">
-                  <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-card svu-spotlight-card svu-snow-edge p-3 h-100"
+                  >
                     <div
                       class="d-flex align-items-center justify-content-between mb-2"
                     >
@@ -856,7 +1169,9 @@
                   </div>
                 </div>
                 <div class="col-6 col-sm-4 col-xxl-2">
-                  <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-card svu-spotlight-card svu-snow-edge p-3 h-100"
+                  >
                     <div
                       class="d-flex align-items-center justify-content-between mb-2"
                     >
@@ -873,7 +1188,9 @@
                   </div>
                 </div>
                 <div class="col-6 col-sm-4 col-xxl-2">
-                  <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-card svu-spotlight-card svu-snow-edge p-3 h-100"
+                  >
                     <div
                       class="d-flex align-items-center justify-content-between mb-2"
                     >
@@ -888,7 +1205,9 @@
                   </div>
                 </div>
                 <div class="col-6 col-sm-4 col-xxl-2">
-                  <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-card svu-spotlight-card svu-snow-edge p-3 h-100"
+                  >
                     <div
                       class="d-flex align-items-center justify-content-between mb-2"
                     >
@@ -905,7 +1224,9 @@
                   </div>
                 </div>
                 <div class="col-6 col-sm-4 col-xxl-2">
-                  <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-card svu-spotlight-card svu-snow-edge p-3 h-100"
+                  >
                     <div
                       class="d-flex align-items-center justify-content-between mb-2"
                     >
@@ -920,7 +1241,9 @@
                   </div>
                 </div>
                 <div class="col-6 col-sm-4 col-xxl-2" id="kpiStudentsCard">
-                  <div class="kpi-card p-3 h-100">
+                  <div
+                    class="kpi-card svu-spotlight-card svu-snow-edge p-3 h-100"
+                  >
                     <div
                       class="d-flex align-items-center justify-content-between mb-2"
                     >
@@ -936,10 +1259,13 @@
                 </div>
               </div>
 
-              <!-- بطاقة الأرباح المحصّلة فعلياً + المستحقات المتبقية + فلترة التاريخ المستقلة -->
+              <!-- حلقات الإنجاز الدائرية المتحركة (الإنجاز + التحصيل + التقييم) -->
+              <div id="adminProgressRingsRow" class="row g-3 mb-4"></div>
+
+              <!-- بطاقة الأرباح المحصّلة فعلياً + المستحقات المتبقية -->
               <div
                 id="overviewRevenueCard"
-                class="admin-revenue-card p-3 p-md-4 mb-4"
+                class="admin-revenue-card svu-snow-edge p-3 p-md-4 mb-4"
               >
                 <div class="row align-items-center g-3">
                   <div class="col-md-8">
@@ -963,6 +1289,43 @@
                     >
                       <i class="bi bi-cash-coin me-1"></i> مراجعة إشعارات الدفع
                     </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- لوحة الرسوم البيانية التحليلية (Chart.js) -->
+              <div id="adminAnalyticsSection" class="row g-3 mb-4">
+                <div class="col-lg-6">
+                  <div class="admin-card p-3 h-100">
+                    <h6 class="fw-bold text-primary mb-3">
+                      <i class="bi bi-graph-up-arrow me-1"></i> نمو الإيرادات
+                      والطلبات (آخر 6 أشهر)
+                    </h6>
+                    <div style="height: 240px; position: relative">
+                      <canvas id="adminRevenueChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                  <div class="admin-card p-3 h-100">
+                    <h6 class="fw-bold text-primary mb-3">
+                      <i class="bi bi-pie-chart-fill me-1"></i> الأفرع الأكثر
+                      طلباً
+                    </h6>
+                    <div style="height: 240px; position: relative">
+                      <canvas id="adminProgramsChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                  <div class="admin-card p-3 h-100">
+                    <h6 class="fw-bold text-primary mb-3">
+                      <i class="bi bi-bar-chart-fill me-1"></i> الخدمات الأعلى
+                      إيراداً
+                    </h6>
+                    <div style="height: 240px; position: relative">
+                      <canvas id="adminServicesChart"></canvas>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1003,7 +1366,7 @@
             </section>
 
             <!-- =====================================================
-               القسم الجديد: مركز الإشعارات الدائم والإرسال الجماعي
+               القسم 2: مركز الإشعارات الدائم والإرسال الجماعي (بدون OneSignal)
                ===================================================== -->
             <section id="section-notifications" class="admin-section d-none">
               <div
@@ -1016,7 +1379,7 @@
                   </h3>
                   <p class="text-muted small mb-0">
                     سجل دائم محفوظ لكل حركة وتعديل يقوم به الطلاب (لا يُحذف إلا
-                    بيدك) + إرسال إشعارات موجّهة أو جماعية للطلاب
+                    بيدك) + إرسال إشعارات داخلية موجّهة أو جماعية للطلاب
                   </p>
                 </div>
                 <span
@@ -1082,8 +1445,23 @@
                             تسجيل طلاب جدد
                           </option>
                           <option value="order_created">طلبات جديدة</option>
+                          <option value="order_edited">
+                            تعديلات الطلبات قبل الإنجاز
+                          </option>
+                          <option value="order_chat">
+                            رسائل واستفسارات الطلبات
+                          </option>
+                          <option value="group_order">
+                            طلبات الشلّة والكروبات
+                          </option>
+                          <option value="consultation">
+                            طلبات حجز الاستشارات
+                          </option>
                           <option value="second_payment">
                             إشعارات الدفعة الثانية (المتبقي)
+                          </option>
+                          <option value="referral_reward">
+                            مكافآت دعوة الأصدقاء
                           </option>
                           <option value="order_cancelled">طلبات ملغية</option>
                           <option value="order_rated">تقييمات الطلاب</option>
@@ -1216,7 +1594,7 @@
                           />
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-4">
                           <label
                             for="bcMessage"
                             class="form-label small fw-semibold"
@@ -1227,25 +1605,9 @@
                             id="bcMessage"
                             class="form-control"
                             rows="4"
-                            placeholder="اكتب التفاصيل التي ستصل إلى جرس إشعارات الطلاب..."
+                            placeholder="اكتب التفاصيل التي ستصل مباشرة إلى جرس إشعارات الطلاب..."
                             required
                           ></textarea>
-                        </div>
-
-                        <div class="form-check form-switch mb-4">
-                          <input
-                            class="form-check-input"
-                            type="checkbox"
-                            id="bcSendPushCheck"
-                            checked
-                          />
-                          <label
-                            class="form-check-label small fw-semibold"
-                            for="bcSendPushCheck"
-                          >
-                            إرسال تنبيه Push عبر OneSignal أيضاً (إن كان
-                            مفعّلاً)
-                          </label>
                         </div>
 
                         <div class="d-grid">
@@ -1295,9 +1657,9 @@
                 </div>
               </div>
             </section>
-
+            <!-- === نهاية الجزء 1 من 4 لملف admin.html === -->
             <!-- =====================================================
-               القسم 2: إدارة الطلبات الواردة (Orders Management)
+               القسم 3: إدارة الطلبات الواردة (جدول + كانبان بالسحب والإفلات)
                ===================================================== -->
             <section id="section-orders" class="admin-section d-none">
               <div
@@ -1311,6 +1673,29 @@
                   </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
+                  <!-- تبديل طريقة العرض: جدول أو كانبان -->
+                  <div
+                    id="ordersViewToggleGroup"
+                    class="btn-group btn-group-sm"
+                    role="group"
+                    aria-label="طريقة عرض الطلبات"
+                  >
+                    <button
+                      type="button"
+                      id="btnOrdersTableView"
+                      class="btn btn-primary fw-semibold"
+                    >
+                      <i class="bi bi-table me-1"></i> جدول
+                    </button>
+                    <button
+                      type="button"
+                      id="btnOrdersKanbanView"
+                      class="btn btn-outline-primary fw-semibold"
+                    >
+                      <i class="bi bi-kanban-fill me-1"></i> كانبان
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     id="exportOrdersBtn"
@@ -1377,8 +1762,8 @@
                 </div>
               </div>
 
-              <!-- جدول الطلبات -->
-              <div class="admin-card overflow-hidden">
+              <!-- عرض 1: جدول الطلبات -->
+              <div id="ordersTableViewWrap" class="admin-card overflow-hidden">
                 <div class="table-responsive">
                   <table class="table table-hover table-admin mb-0">
                     <thead>
@@ -1397,20 +1782,119 @@
                   </table>
                 </div>
               </div>
+
+              <!-- عرض 2: لوحة كانبان بالسحب والإفلات (Kanban Board) -->
+              <div id="ordersKanbanViewWrap" class="d-none">
+                <div
+                  class="alert alert-light border rounded-3 py-2 px-3 small text-muted mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                >
+                  <span>
+                    <i class="bi bi-arrows-move text-primary me-1"></i>
+                    اسحب بطاقة أي طلب وأفلتها في العمود المطلوب لتغيير حالته
+                    وإشعار الطالب تلقائياً.
+                  </span>
+                  <span class="badge bg-warning bg-opacity-25 text-dark">
+                    يدعم السحب والإفلات المباشر
+                  </span>
+                </div>
+
+                <div id="kanbanOrdersBoard" class="kanban-board">
+                  <div class="kanban-col" data-kanban-status="pending">
+                    <div
+                      class="d-flex justify-content-between align-items-center pb-2 border-bottom"
+                    >
+                      <span class="fw-bold small text-warning">
+                        <i class="bi bi-hourglass-split me-1"></i> قيد المراجعة
+                      </span>
+                      <span
+                        class="badge bg-warning text-dark rounded-pill"
+                        id="kanbanCount_pending"
+                        >0</span
+                      >
+                    </div>
+                    <div
+                      class="kanban-cards-list d-flex flex-column gap-2"
+                      id="kanbanList_pending"
+                    ></div>
+                  </div>
+
+                  <div class="kanban-col" data-kanban-status="paid">
+                    <div
+                      class="d-flex justify-content-between align-items-center pb-2 border-bottom"
+                    >
+                      <span class="fw-bold small text-info">
+                        <i class="bi bi-credit-card-2-front-fill me-1"></i> تم
+                        تأكيد الدفع
+                      </span>
+                      <span
+                        class="badge bg-info text-dark rounded-pill"
+                        id="kanbanCount_paid"
+                        >0</span
+                      >
+                    </div>
+                    <div
+                      class="kanban-cards-list d-flex flex-column gap-2"
+                      id="kanbanList_paid"
+                    ></div>
+                  </div>
+
+                  <div class="kanban-col" data-kanban-status="progress">
+                    <div
+                      class="d-flex justify-content-between align-items-center pb-2 border-bottom"
+                    >
+                      <span class="fw-bold small text-primary">
+                        <i class="bi bi-gear-wide-connected me-1"></i> قيد
+                        الإنجاز
+                      </span>
+                      <span
+                        class="badge bg-primary rounded-pill"
+                        id="kanbanCount_progress"
+                        >0</span
+                      >
+                    </div>
+                    <div
+                      class="kanban-cards-list d-flex flex-column gap-2"
+                      id="kanbanList_progress"
+                    ></div>
+                  </div>
+
+                  <div class="kanban-col" data-kanban-status="done">
+                    <div
+                      class="d-flex justify-content-between align-items-center pb-2 border-bottom"
+                    >
+                      <span class="fw-bold small text-success">
+                        <i class="bi bi-check-circle-fill me-1"></i> جاهز
+                        للاستلام
+                      </span>
+                      <span
+                        class="badge bg-success rounded-pill"
+                        id="kanbanCount_done"
+                        >0</span
+                      >
+                    </div>
+                    <div
+                      class="kanban-cards-list d-flex flex-column gap-2"
+                      id="kanbanList_done"
+                    ></div>
+                  </div>
+                </div>
+              </div>
             </section>
 
             <!-- =====================================================
-               القسم 3: مراجعة الدفع (الدفعة الأولى + إشعارات الدفعة الثانية)
+               القسم 4: مراجعة الدفع (الدفعة الأولى + الثانية + طلبات الشلّة)
                ===================================================== -->
             <section id="section-payments" class="admin-section d-none">
               <div
                 class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
               >
                 <div>
-                  <h3 class="fw-bold mb-1">مراجعة إشعارات الدفع والعربون</h3>
+                  <h3 class="fw-bold mb-1">
+                    مراجعة إشعارات الدفع والعربون وطلبات الشلّة
+                  </h3>
                   <p class="text-muted small mb-0">
-                    راجع حوالات الدفعة الأولى أو الدفعة الثانية المتبقية، أدخل
-                    المبلغ المستلم بدقة، وفعّل العمل أو افتح التحميل بضغطة زر
+                    راجع حوالات الدفعة الأولى أو الدفعة الثانية أو دفعات غرف
+                    الشلّة الجماعية، وأكّدها لتفعيل العمل أو فتح التحميل
                   </p>
                 </div>
                 <button
@@ -1421,6 +1905,24 @@
                   <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير
                   الدفعات
                 </button>
+              </div>
+
+              <!-- غرف «طلب الشلّة» والكروبات الجماعية (لا يبدأ العمل قبل دفع الجميع) -->
+              <div id="groupOrdersAdminSection" class="mb-4">
+                <div
+                  class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"
+                >
+                  <h6 class="fw-bold text-primary mb-0">
+                    <i class="bi bi-people-fill text-warning me-1"></i> غرف «طلب
+                    الشلّة» والكروبات الجماعية
+                  </h6>
+                  <span
+                    id="groupOrdersAdminCount"
+                    class="badge bg-primary rounded-pill"
+                    >0 غرفة</span
+                  >
+                </div>
+                <div id="groupOrdersAdminContainer" class="row g-3"></div>
               </div>
 
               <!-- إشعارات الدفعة الثانية (سداد المتبقي لطلبات العربون) -->
@@ -1448,7 +1950,7 @@
             </section>
 
             <!-- =====================================================
-               القسم 4: حسابات الطلاب المسجلين + ملف وإحصائيات كل طالب
+               القسم 5: حسابات الطلاب المسجلين + الفرز حسب رتبة الولاء
                ===================================================== -->
             <section id="section-students" class="admin-section d-none">
               <div
@@ -1457,8 +1959,8 @@
                 <div>
                   <h3 class="fw-bold mb-1">حسابات الطلاب المسجلين</h3>
                   <p class="text-muted small mb-0">
-                    اضغط على أي طالب لفتح ملفه الكامل وإحصائياته وتفعيل الدفع
-                    بالعربون أو الحسم الخاص به
+                    اضغط على أي طالب لفتح ملفه الكامل ومحفظته وإحصائياته
+                    وامتيازات العربون والحسم الخاص
                   </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -1481,7 +1983,7 @@
 
               <div class="admin-card p-3 mb-3">
                 <div class="row g-2">
-                  <div class="col-md-7">
+                  <div class="col-md-5">
                     <div class="input-group input-group-sm">
                       <span class="input-group-text bg-light"
                         ><i class="bi bi-search"></i
@@ -1494,12 +1996,24 @@
                       />
                     </div>
                   </div>
-                  <div class="col-md-5">
+                  <div class="col-6 col-md-4">
                     <select
                       id="studentsProgramFilter"
                       class="form-select form-select-sm"
                     >
                       <option value="all">جميع الفروع الدراسية</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <select
+                      id="studentsRankFilter"
+                      class="form-select form-select-sm"
+                    >
+                      <option value="all">جميع رتب الولاء (VIP)</option>
+                      <option value="aplus_star">نجم A+</option>
+                      <option value="honors">متفوّق</option>
+                      <option value="diligent">مجتهد</option>
+                      <option value="freshman">مستجد</option>
                     </select>
                   </div>
                 </div>
@@ -1510,11 +2024,11 @@
                   <table class="table table-hover table-admin mb-0">
                     <thead>
                       <tr>
-                        <th>الطالب</th>
+                        <th>الطالب ورتبة الولاء</th>
                         <th>الرقم الجامعي</th>
                         <th>الفرع والامتيازات</th>
                         <th>التواصل</th>
-                        <th>الطلبات والمالية</th>
+                        <th>الطلبات والمحفظة</th>
                         <th>تاريخ التسجيل</th>
                         <th>الحالة</th>
                         <th>إجراءات</th>
@@ -1527,7 +2041,7 @@
             </section>
 
             <!-- =====================================================
-               القسم 5: الخدمات + الأفرع + سعر الصرف والكوبونات والعربون + الموقع
+               القسم 6: الخدمات + الأفرع + سعر الصرف والكوبونات + الموقع والروابط
                ===================================================== -->
             <section id="section-catalog" class="admin-section d-none">
               <div class="mb-3">
@@ -1536,7 +2050,7 @@
                 </h3>
                 <p class="text-muted small mb-0">
                   تحكّم كامل بالخدمات، الأفرع، سعر صرف الدولار، أكواد الحسم،
-                  ونظام العربون بدون فتح الكود
+                  ونظام العربون وروابط التواصل بدون فتح الكود
                 </p>
               </div>
 
@@ -1587,6 +2101,7 @@
                     role="tab"
                   >
                     <i class="bi bi-globe2 me-1"></i> الموقع وأرقام الدعم
+                    والروابط
                   </button>
                 </li>
               </ul>
@@ -1775,7 +2290,7 @@
                   </div>
                 </div>
 
-                <!-- تبويب جديد 2: سعر الصرف الاحترافي + مفاتيح الإظهار/الإخفاء + أكواد الحسم -->
+                <!-- تبويب 2: سعر الصرف الاحترافي + مفاتيح الإظهار/الإخفاء + أكواد الحسم -->
                 <div class="tab-pane fade" id="pane-finance" role="tabpanel">
                   <div class="row g-3 g-md-4 mb-4">
                     <!-- بطاقة التحكم بسعر الصرف -->
@@ -1897,7 +2412,7 @@
                           class="fw-bold text-primary mb-3 pb-2 border-bottom"
                         >
                           <i class="bi bi-toggles2 me-1"></i> إظهار وإخفاء
-                          الأنظمة في تطبيق الطلاب
+                          الأنظمة المالية في تطبيق الطلاب
                         </h6>
 
                         <div class="perm-box mb-3">
@@ -2291,7 +2806,8 @@
                           <label
                             for="progOfferNoteInput"
                             class="form-label small fw-semibold"
-                            >عبارة العرض (تظهر فقط إذا كان الحسم > 0)</label
+                            >عبارة العرض (تظهر فقط إذا كان الحسم أكبر من
+                            0)</label
                           >
                           <input
                             type="text"
@@ -2350,7 +2866,7 @@
                   </div>
                 </div>
 
-                <!-- تبويب 4: بيانات الموقع ورقمي الدعم وبانر العروض -->
+                <!-- تبويب 4: بيانات الموقع ورقمي الدعم ورابط كروب فيسبوك وبانر العروض -->
                 <div class="tab-pane fade" id="pane-site" role="tabpanel">
                   <form
                     id="siteConfigForm"
@@ -2359,7 +2875,7 @@
                   >
                     <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
                       <i class="bi bi-globe2 me-1"></i> إعدادات الموقع وأرقام
-                      الدعم الفني (واتساب)
+                      الدعم الفني والروابط الرسمية
                     </h6>
                     <div class="row g-3 mb-4">
                       <div class="col-md-8">
@@ -2448,7 +2964,7 @@
                         />
                       </div>
 
-                      <div class="col-12">
+                      <div class="col-md-6">
                         <label
                           for="siteChannelInput"
                           class="form-label small fw-semibold"
@@ -2460,6 +2976,22 @@
                           class="form-control"
                           dir="ltr"
                           placeholder="https://whatsapp.com/channel/..."
+                        />
+                      </div>
+
+                      <div class="col-md-6">
+                        <label
+                          for="siteFacebookGroupInput"
+                          class="form-label small fw-semibold"
+                          ><i class="bi bi-facebook text-primary me-1"></i> رابط
+                          كروب فيسبوك الرسمي (اتركه فارغاً لإخفاء الزر)</label
+                        >
+                        <input
+                          type="url"
+                          id="siteFacebookGroupInput"
+                          class="form-control"
+                          dir="ltr"
+                          placeholder="https://www.facebook.com/share/g/..."
                         />
                       </div>
                     </div>
@@ -2549,9 +3081,1912 @@
                 </div>
               </div>
             </section>
+            <!-- === نهاية الجزء 2 من 4 لملف admin.html === -->
+            <!-- =====================================================
+               القسم 7: مركز التحكم الشامل بكل ميزات المنصة وصفحة التنزيل
+               ===================================================== -->
+            <section id="section-master-control" class="admin-section d-none">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
+              >
+                <div>
+                  <h3 class="fw-bold mb-1">
+                    <i class="bi bi-cpu-fill text-warning me-1"></i> مركز التحكم
+                    الشامل بالمنصة
+                  </h3>
+                  <p class="text-muted small mb-0">
+                    شغّل أو أوقف أي ميزة وعدّل الأجواء وصفحة التنزيل والولاء
+                    وعجلة الحظ بدون لمس الكود أبداً
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="mcQuickSaveAllBtn"
+                  class="btn btn-accent fw-bold px-4 rounded-3"
+                >
+                  <i class="bi bi-cloud-check-fill me-1"></i> حفظ كل التغييرات
+                  ونشرها فوراً
+                </button>
+              </div>
+
+              <ul
+                class="nav nav-pills mb-4 gap-1 admin-pills-wrap flex-wrap"
+                role="tablist"
+              >
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link active fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-mc-features"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-toggles me-1"></i> مفاتيح الميزات
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-mc-seasons"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-snow2 me-1"></i> الأجواء والسماء والأخبار
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-mc-download"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-phone-fill me-1"></i> تحكّم صفحة التنزيل
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-mc-ops"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-speedometer me-1"></i> المقاعد والضغط والفصل
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-mc-growth"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-stars me-1"></i> الولاء والدعوة والشلّة
+                    والعجلة
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content">
+                <!-- تبويب 1: مفاتيح إظهار وإخفاء جميع الميزات -->
+                <div
+                  class="tab-pane fade show active"
+                  id="pane-mc-features"
+                  role="tabpanel"
+                >
+                  <div class="admin-card p-3 p-md-4">
+                    <div
+                      class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom"
+                    >
+                      <h6 class="fw-bold text-primary mb-0">
+                        <i class="bi bi-sliders me-1"></i> تفعيل وإخفاء أقسام
+                        وميزات المنصة (فوري لجميع الصفحات)
+                      </h6>
+                      <div class="d-flex gap-2">
+                        <button
+                          type="button"
+                          id="mcEnableAllFeaturesBtn"
+                          class="btn btn-outline-success btn-sm rounded-3"
+                        >
+                          تفعيل الكل
+                        </button>
+                        <button
+                          type="button"
+                          id="mcSaveFeaturesBtn"
+                          class="btn btn-primary btn-sm fw-bold rounded-3 px-3"
+                        >
+                          <i class="bi bi-save me-1"></i> حفظ المفاتيح
+                        </button>
+                      </div>
+                    </div>
+                    <div id="masterFeatureFlagsGrid" class="row g-2"></div>
+                  </div>
+                </div>
+
+                <!-- تبويب 2: محرك الأجواء والمواسم وترويسة السماء وشريط الأخبار -->
+                <div class="tab-pane fade" id="pane-mc-seasons" role="tabpanel">
+                  <form id="mcSeasonsForm" class="admin-card p-3 p-md-4">
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-snow2 me-1"></i> محرك الأجواء والمواسم
+                      الحيّة وترويسة السماء
+                    </h6>
+
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-4">
+                        <label
+                          for="mcSeasonEffectSelect"
+                          class="form-label small fw-semibold"
+                          >الموسم / الجو النشط حالياً</label
+                        >
+                        <select
+                          id="mcSeasonEffectSelect"
+                          class="form-select fw-bold"
+                        >
+                          <option value="none">عادي (بدون مؤثرات جوية)</option>
+                          <option value="snow">تساقط الثلج التفاعلي ❄</option>
+                          <option value="ramadan">
+                            أجواء رمضان (فوانيس وهلال)
+                          </option>
+                          <option value="graduation">
+                            موسم التخرج والنتائج
+                          </option>
+                          <option value="tech">
+                            الوضع التقني (جزيئات ضوئية)
+                          </option>
+                          <option value="autumn">
+                            أجواء الخريف (أوراق متساقطة)
+                          </option>
+                          <option value="mofadala">
+                            موسم المفاضلة والتسجيل
+                          </option>
+                          <option value="christmas">
+                            أجواء الأعياد والكريسماس
+                          </option>
+                          <option value="eid">أجواء العيد والاحتفال</option>
+                        </select>
+                      </div>
+
+                      <div class="col-md-4">
+                        <label
+                          for="mcSeasonIntensitySelect"
+                          class="form-label small fw-semibold"
+                          >كثافة المؤثرات</label
+                        >
+                        <select
+                          id="mcSeasonIntensitySelect"
+                          class="form-select"
+                        >
+                          <option value="low">خفيفة وهادئة</option>
+                          <option value="medium">متوسطة (موصى بها)</option>
+                          <option value="high">كثيفة واحتفالية</option>
+                        </select>
+                      </div>
+
+                      <div class="col-md-4">
+                        <label
+                          for="mcSkyHeaderModeSelect"
+                          class="form-label small fw-semibold"
+                          >نمط ترويسة السماء</label
+                        >
+                        <select id="mcSkyHeaderModeSelect" class="form-select">
+                          <option value="auto">
+                            تلقائي حسب وقت اليوم (صباح/غروب/ليل)
+                          </option>
+                          <option value="morning">صباحي مشرق دائماً</option>
+                          <option value="noon">نهاري ساطع</option>
+                          <option value="sunset">غروب دافئ</option>
+                          <option value="night">ليلي بنجوم متلألئة</option>
+                          <option value="winter">شتوي بارد</option>
+                          <option value="summer">صيفي مشرق</option>
+                        </select>
+                      </div>
+
+                      <div class="col-12">
+                        <label class="form-label small fw-semibold d-block"
+                          >الصفحات التي يظهر عليها الموسم المختار:</label
+                        >
+                        <div class="d-flex flex-wrap gap-3 perm-box">
+                          <div class="form-check">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcSeasonPageHome"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-semibold"
+                              for="mcSeasonPageHome"
+                              >الواجهة الرئيسية</label
+                            >
+                          </div>
+                          <div class="form-check">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcSeasonPageStudent"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-semibold"
+                              for="mcSeasonPageStudent"
+                              >واجهة ولوحة الطالب</label
+                            >
+                          </div>
+                          <div class="form-check">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcSeasonPageDownload"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-semibold"
+                              for="mcSeasonPageDownload"
+                              >صفحة التنزيل (Download)</label
+                            >
+                          </div>
+                          <div class="form-check">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcSeasonPageAdmin"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-semibold"
+                              for="mcSeasonPageAdmin"
+                              >لوحة التحكم (Admin)</label
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-broadcast me-1"></i> شريط الأخبار والعروض
+                      المتواصل (Marquee)
+                    </h6>
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-3">
+                        <label
+                          for="mcTickerSpeedInput"
+                          class="form-label small fw-semibold"
+                          >سرعة الحركة (بالثواني)</label
+                        >
+                        <input
+                          type="number"
+                          id="mcTickerSpeedInput"
+                          class="form-control"
+                          min="8"
+                          max="90"
+                          value="28"
+                        />
+                      </div>
+                      <div class="col-md-9">
+                        <label
+                          for="mcTickerItemsTextarea"
+                          class="form-label small fw-semibold"
+                          >عبارات الشريط (كل سطر يظهر كخبر مستقل)</label
+                        >
+                        <textarea
+                          id="mcTickerItemsTextarea"
+                          class="form-control"
+                          rows="3"
+                          placeholder="اكتب كل خبر أو عرض في سطر مستقل..."
+                        ></textarea>
+                      </div>
+                    </div>
+
+                    <div class="text-end">
+                      <button
+                        type="submit"
+                        class="btn btn-accent fw-bold px-4 rounded-3"
+                      >
+                        <i class="bi bi-check2-circle me-1"></i> حفظ وتطبيق
+                        الأجواء والشريط
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- تبويب 3: التحكم الكامل بصفحة التنزيل (download.html) -->
+                <div
+                  class="tab-pane fade"
+                  id="pane-mc-download"
+                  role="tabpanel"
+                >
+                  <form id="mcDownloadPageForm" class="admin-card p-3 p-md-4">
+                    <div
+                      class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom"
+                    >
+                      <h6 class="fw-bold text-primary mb-0">
+                        <i class="bi bi-phone-fill me-1"></i> إعدادات ومحتوى
+                        واجهة التنزيل (download.html)
+                      </h6>
+                      <a
+                        href="download.html"
+                        target="_blank"
+                        class="btn btn-outline-primary btn-sm rounded-3"
+                      >
+                        <i class="bi bi-box-arrow-up-left me-1"></i> معاينة
+                        الصفحة الآن
+                      </a>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-3">
+                        <label
+                          for="mcAppVersionInput"
+                          class="form-label small fw-semibold"
+                          >رقم إصدار التطبيق</label
+                        >
+                        <input
+                          type="text"
+                          id="mcAppVersionInput"
+                          class="form-control fw-bold"
+                          dir="ltr"
+                          placeholder="2.0"
+                        />
+                      </div>
+                      <div class="col-md-5">
+                        <label
+                          for="mcApkUrlInput"
+                          class="form-label small fw-semibold"
+                          >رابط ملف الـ APK أو اسمه</label
+                        >
+                        <input
+                          type="text"
+                          id="mcApkUrlInput"
+                          class="form-control"
+                          dir="ltr"
+                          placeholder="Academic-Advisor-A+.apk"
+                        />
+                      </div>
+                      <div class="col-md-4">
+                        <label
+                          for="mcDlSizeTextInput"
+                          class="form-label small fw-semibold"
+                          >وصف حجم ونسخة الملف</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlSizeTextInput"
+                          class="form-control"
+                          placeholder="نسخة رسمية آمنة • حجم خفيف"
+                        />
+                      </div>
+
+                      <div class="col-md-4">
+                        <label
+                          for="mcDlBadgeTextInput"
+                          class="form-label small fw-semibold"
+                          >نص الشارة العلوية</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlBadgeTextInput"
+                          class="form-control"
+                        />
+                      </div>
+                      <div class="col-md-8">
+                        <label
+                          for="mcDlHeroTitleInput"
+                          class="form-label small fw-semibold"
+                          >العنوان الرئيسي للصفحة</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlHeroTitleInput"
+                          class="form-control fw-bold"
+                        />
+                      </div>
+
+                      <div class="col-12">
+                        <label
+                          for="mcDlHeroSubInput"
+                          class="form-label small fw-semibold"
+                          >الوصف الترحيبي أسفل العنوان</label
+                        >
+                        <textarea
+                          id="mcDlHeroSubInput"
+                          class="form-control"
+                          rows="2"
+                        ></textarea>
+                      </div>
+
+                      <div class="col-md-6">
+                        <label
+                          for="mcDlBtnTextInput"
+                          class="form-label small fw-semibold"
+                          >نص زر التحميل الرئيسي</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlBtnTextInput"
+                          class="form-control"
+                        />
+                      </div>
+                      <div class="col-md-6">
+                        <label
+                          for="mcDlWebBtnTextInput"
+                          class="form-label small fw-semibold"
+                          >نص زر فتح المتصفح</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlWebBtnTextInput"
+                          class="form-control"
+                        />
+                      </div>
+
+                      <div class="col-md-6">
+                        <label
+                          for="mcAppUpdateNoticeInput"
+                          class="form-label small fw-semibold"
+                          >إشعار تحديث جديد (اتركه فارغاً لإخفائه)</label
+                        >
+                        <input
+                          type="text"
+                          id="mcAppUpdateNoticeInput"
+                          class="form-control"
+                          placeholder="مثال: تحديث جديد يتضمن حاسبة النجاح والخطة الدراسية!"
+                        />
+                      </div>
+                      <div class="col-md-6">
+                        <label
+                          for="mcDlTrustTickerInput"
+                          class="form-label small fw-semibold"
+                          >نص شريط الثقة المتحرك</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlTrustTickerInput"
+                          class="form-control"
+                        />
+                      </div>
+
+                      <div class="col-12">
+                        <label
+                          for="mcDlExtraNoteInput"
+                          class="form-label small fw-semibold"
+                          >ملاحظة إضافية أسفل الأزرار (اختياري)</label
+                        >
+                        <input
+                          type="text"
+                          id="mcDlExtraNoteInput"
+                          class="form-control"
+                        />
+                      </div>
+
+                      <div class="col-12">
+                        <div class="perm-box d-flex flex-wrap gap-3">
+                          <div class="form-check form-switch">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcDlShowAurora"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-bold"
+                              for="mcDlShowAurora"
+                              >خلفية الشفق المتموجة</label
+                            >
+                          </div>
+                          <div class="form-check form-switch">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcDlShow3DMockup"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-bold"
+                              for="mcDlShow3DMockup"
+                              >موكاب الموبايل 3D التفاعلي</label
+                            >
+                          </div>
+                          <div class="form-check form-switch">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcDlShowCounters"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-bold"
+                              for="mcDlShowCounters"
+                              >عدّادات الزيارات والتحميلات</label
+                            >
+                          </div>
+                          <div class="form-check form-switch">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcDlShowPulse"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-bold"
+                              for="mcDlShowPulse"
+                              >نقطة النبض الحي</label
+                            >
+                          </div>
+                          <div class="form-check form-switch">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="mcDlShowTrust"
+                              checked
+                            />
+                            <label
+                              class="form-check-label small fw-bold"
+                              for="mcDlShowTrust"
+                              >شريط الثقة المتحرك</label
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- محرر شرائح موكاب الموبايل 3D -->
+                    <h6 class="fw-bold text-primary mb-2">
+                      <i class="bi bi-images me-1"></i> شرائح العرض داخل موكاب
+                      الموبايل 3D
+                    </h6>
+                    <div
+                      id="mcDlSlidesEditorList"
+                      class="d-flex flex-column gap-2 mb-3"
+                    ></div>
+                    <div
+                      class="d-flex flex-wrap justify-content-between align-items-center gap-2"
+                    >
+                      <button
+                        type="button"
+                        id="mcDlAddSlideBtn"
+                        class="btn btn-outline-primary btn-sm rounded-3"
+                      >
+                        <i class="bi bi-plus-circle me-1"></i> إضافة شريحة عرض
+                      </button>
+                      <button
+                        type="submit"
+                        class="btn btn-accent fw-bold px-4 rounded-3"
+                      >
+                        <i class="bi bi-save2-fill me-1"></i> حفظ إعدادات صفحة
+                        التنزيل
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- تبويب 4: المقاعد والضغط العالي والخط الزمني ورادار المفاضلة -->
+                <div class="tab-pane fade" id="pane-mc-ops" role="tabpanel">
+                  <form id="mcOpsForm" class="admin-card p-3 p-md-4">
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-fire text-danger me-1"></i> عدّاد المقاعد
+                      الحي + وضع الضغط العالي (Busy Mode)
+                    </h6>
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-3">
+                        <label
+                          for="mcCapTotalInput"
+                          class="form-label small fw-semibold"
+                          >إجمالي المقاعد الأسبوعية</label
+                        >
+                        <input
+                          type="number"
+                          id="mcCapTotalInput"
+                          class="form-control"
+                          min="1"
+                          value="15"
+                        />
+                      </div>
+                      <div class="col-md-3">
+                        <label
+                          for="mcCapRemainingInput"
+                          class="form-label small fw-semibold"
+                          >المقاعد المتبقية حالياً</label
+                        >
+                        <input
+                          type="number"
+                          id="mcCapRemainingInput"
+                          class="form-control fw-bold text-danger"
+                          min="0"
+                          value="6"
+                        />
+                      </div>
+                      <div class="col-md-6">
+                        <label
+                          for="mcCapLabelInput"
+                          class="form-label small fw-semibold"
+                          >نص شريط المقاعد</label
+                        >
+                        <input
+                          type="text"
+                          id="mcCapLabelInput"
+                          class="form-control"
+                        />
+                      </div>
+
+                      <div class="col-12">
+                        <div class="perm-box">
+                          <div class="d-flex flex-wrap gap-3 mb-2">
+                            <div class="form-check form-switch">
+                              <input
+                                class="form-check-input"
+                                type="checkbox"
+                                id="mcBusyEnabledCheck"
+                              />
+                              <label
+                                class="form-check-label small fw-bold text-danger"
+                                for="mcBusyEnabledCheck"
+                                >تفعيل «وضع الضغط العالي» (يعرض تنبيهاً للطلاب
+                                بالرئيسية وصفحة الطلب)</label
+                              >
+                            </div>
+                            <div class="form-check form-switch">
+                              <input
+                                class="form-check-input"
+                                type="checkbox"
+                                id="mcBusyBlockUrgentCheck"
+                              />
+                              <label
+                                class="form-check-label small fw-semibold"
+                                for="mcBusyBlockUrgentCheck"
+                                >إيقاف قبول الطلبات المستعجلة مؤقتاً أثناء
+                                الضغط</label
+                              >
+                            </div>
+                          </div>
+                          <div class="row g-2">
+                            <div class="col-md-4">
+                              <input
+                                type="text"
+                                id="mcBusyTitleInput"
+                                class="form-control form-control-sm"
+                                placeholder="عنوان تنبيه الضغط العالي"
+                              />
+                            </div>
+                            <div class="col-md-8">
+                              <input
+                                type="text"
+                                id="mcBusyMessageInput"
+                                class="form-control form-control-sm"
+                                placeholder="نص رسالة الضغط العالي للطلاب"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-calendar2-week-fill me-1"></i> الخط الزمني
+                      الحي للفصل الدراسي (SVU Live Pulse)
+                    </h6>
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-4">
+                        <label
+                          for="mcSemStageSelect"
+                          class="form-label small fw-semibold"
+                          >المرحلة الحالية للفصل</label
+                        >
+                        <select
+                          id="mcSemStageSelect"
+                          class="form-select fw-bold"
+                        >
+                          <option value="1">1 — التسجيل والمفاضلة</option>
+                          <option value="2">2 — فترة الوظائف والتكليفات</option>
+                          <option value="3">3 — فترة الامتحانات</option>
+                          <option value="4">4 — صدور النتائج</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label
+                          for="mcSemEventTitleInput"
+                          class="form-label small fw-semibold"
+                          >عنوان أقرب موعد جامعي</label
+                        >
+                        <input
+                          type="text"
+                          id="mcSemEventTitleInput"
+                          class="form-control"
+                          placeholder="مثال: آخر موعد لرفع الوظائف"
+                        />
+                      </div>
+                      <div class="col-md-4">
+                        <label
+                          for="mcSemEventDateInput"
+                          class="form-label small fw-semibold"
+                          >تاريخ الموعد (للعدّ التنازلي)</label
+                        >
+                        <input
+                          type="date"
+                          id="mcSemEventDateInput"
+                          class="form-control"
+                        />
+                      </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-radar me-1"></i> رادار المفاضلة والرسوم
+                      التفاعلي
+                    </h6>
+                    <div class="row g-3 mb-4">
+                      <div class="col-12">
+                        <div class="form-check form-switch">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="mcMofadalaActiveCheck"
+                          />
+                          <label
+                            class="form-check-label small fw-bold text-success"
+                            for="mcMofadalaActiveCheck"
+                            >التسجيل على المفاضلة مفتوح الآن (فعّل هذا الخيار
+                            فقط عند بدء المفاضلة الرسمية)</label
+                          >
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <label
+                          for="mcMofadalaClosedMsg"
+                          class="form-label small fw-semibold"
+                          >رسالة الطالب عندما تكون المفاضلة مغلقة</label
+                        >
+                        <input
+                          type="text"
+                          id="mcMofadalaClosedMsg"
+                          class="form-control form-control-sm"
+                        />
+                      </div>
+                      <div class="col-md-6">
+                        <label
+                          for="mcMofadalaOpenNote"
+                          class="form-label small fw-semibold"
+                          >رسالة الترحيب عندما تكون المفاضلة مفتوحة</label
+                        >
+                        <input
+                          type="text"
+                          id="mcMofadalaOpenNote"
+                          class="form-control form-control-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="text-end">
+                      <button
+                        type="submit"
+                        class="btn btn-accent fw-bold px-4 rounded-3"
+                      >
+                        <i class="bi bi-save2-fill me-1"></i> حفظ إعدادات
+                        التشغيل والفصل
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- تبويب 5: الولاء + الدعوة + الشلّة + عجلة الحظ + الخصوصية -->
+                <div class="tab-pane fade" id="pane-mc-growth" role="tabpanel">
+                  <form id="mcGrowthForm" class="admin-card p-3 p-md-4">
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-gift-fill me-1"></i> نظام «ادعُ صديقك»
+                      (المكافأة للداعي فقط) + نظام «طلب الشلّة»
+                    </h6>
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-3">
+                        <label
+                          for="mcRefModeSelect"
+                          class="form-label small fw-semibold"
+                          >نوع مكافأة الداعي</label
+                        >
+                        <select id="mcRefModeSelect" class="form-select">
+                          <option value="wallet">رصيد فوري في المحفظة</option>
+                          <option value="coupon">
+                            خصم تلقائي للطلب القادم
+                          </option>
+                        </select>
+                      </div>
+                      <div class="col-md-3">
+                        <label
+                          for="mcRefTypeSelect"
+                          class="form-label small fw-semibold"
+                          >وحدة المكافأة</label
+                        >
+                        <select id="mcRefTypeSelect" class="form-select">
+                          <option value="fixed">مبلغ ثابت (ل.س)</option>
+                          <option value="percent">نسبة مئوية (%)</option>
+                        </select>
+                      </div>
+                      <div class="col-md-3">
+                        <label
+                          for="mcRefValInput"
+                          class="form-label small fw-semibold"
+                          >قيمة المكافأة</label
+                        >
+                        <input
+                          type="number"
+                          id="mcRefValInput"
+                          class="form-control fw-bold text-success"
+                          min="0"
+                          value="25000"
+                        />
+                      </div>
+                      <div class="col-md-3">
+                        <label
+                          for="mcRefMinOrderInput"
+                          class="form-label small fw-semibold"
+                          >أقل قيمة لأول طلب للصديق</label
+                        >
+                        <input
+                          type="number"
+                          id="mcRefMinOrderInput"
+                          class="form-control"
+                          min="0"
+                          step="5000"
+                          value="50000"
+                        />
+                      </div>
+
+                      <div class="col-md-4">
+                        <label
+                          for="mcGroupExpiryInput"
+                          class="form-label small fw-semibold"
+                          >مهلة اكتمال دفع الشلّة (بالساعات)</label
+                        >
+                        <input
+                          type="number"
+                          id="mcGroupExpiryInput"
+                          class="form-control"
+                          min="1"
+                          value="48"
+                        />
+                      </div>
+                      <div class="col-md-8 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="mcGroupSinglePayerCheck"
+                            checked
+                          />
+                          <label
+                            class="form-check-label small fw-bold"
+                            for="mcGroupSinglePayerCheck"
+                            >السماح لطالب واحد بدفع الفاتورة الكاملة عن شلّته
+                            بحوالة واحدة</label
+                          >
+                        </div>
+                      </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
+                      <i class="bi bi-shield-check me-1"></i> خصوصية التقييمات
+                      وساحة الشريك + عجلة الحظ
+                    </h6>
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-4">
+                        <label
+                          for="mcRevPrivacySelect"
+                          class="form-label small fw-semibold"
+                          >نمط إظهار اسم الطالب بالتقييمات</label
+                        >
+                        <select id="mcRevPrivacySelect" class="form-select">
+                          <option value="short_name">
+                            الاسم الأول وحرف الكنية (أحمد م.)
+                          </option>
+                          <option value="anonymous">
+                            مخفي تماماً (طالب — الفرع الدراسي)
+                          </option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label
+                          for="mcRevMinStarsSelect"
+                          class="form-label small fw-semibold"
+                          >الحد الأدنى للنجوم للعرض</label
+                        >
+                        <select id="mcRevMinStarsSelect" class="form-select">
+                          <option value="5">5 نجوم فقط</option>
+                          <option value="4">4 نجوم فأعلى</option>
+                          <option value="3">3 نجوم فأعلى</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="mcRevRequireApprovalCheck"
+                            checked
+                          />
+                          <label
+                            class="form-check-label small fw-bold"
+                            for="mcRevRequireApprovalCheck"
+                            >اعتماد الأدمن قبل نشر التقييم</label
+                          >
+                        </div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <label
+                          for="mcPartnerExpiryInput"
+                          class="form-label small fw-semibold"
+                          >مدة صلاحية إعلان الشريك (أيام)</label
+                        >
+                        <input
+                          type="number"
+                          id="mcPartnerExpiryInput"
+                          class="form-control"
+                          min="1"
+                          max="60"
+                          value="14"
+                        />
+                      </div>
+                      <div class="col-md-8 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="mcPartnerNotifyAllCheck"
+                            checked
+                          />
+                          <label
+                            class="form-check-label small fw-bold"
+                            for="mcPartnerNotifyAllCheck"
+                            >إشعار تلقائي لطلاب نفس الفرع/المادة عند نشر طلب
+                            شريك (حتى لو لم ينشروا إعلاناً)</label
+                          >
+                        </div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <label
+                          for="mcWheelTriggerSelect"
+                          class="form-label small fw-semibold"
+                          >متى تظهر عجلة الحظ؟</label
+                        >
+                        <select id="mcWheelTriggerSelect" class="form-select">
+                          <option value="both">بعد التقييم + بالمواسم</option>
+                          <option value="after_rating">
+                            بعد تقييم الطلب فقط
+                          </option>
+                          <option value="seasonal">
+                            متاحة دائماً بالموسم النشط
+                          </option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label
+                          for="mcWheelCooldownInput"
+                          class="form-label small fw-semibold"
+                          >الفاصل بين كل لفة للطالب (أيام)</label
+                        >
+                        <input
+                          type="number"
+                          id="mcWheelCooldownInput"
+                          class="form-control"
+                          min="1"
+                          max="90"
+                          value="7"
+                        />
+                      </div>
+                      <div class="col-md-4">
+                        <label
+                          for="mcWheelTitleInput"
+                          class="form-label small fw-semibold"
+                          >عنوان عجلة الحظ</label
+                        >
+                        <input
+                          type="text"
+                          id="mcWheelTitleInput"
+                          class="form-control"
+                        />
+                      </div>
+                    </div>
+
+                    <!-- محرر شرائح عجلة الحظ -->
+                    <div class="mb-3">
+                      <label class="form-label small fw-bold text-primary"
+                        >جوائز وشرائح عجلة الحظ:</label
+                      >
+                      <div
+                        id="mcWheelSegmentsEditor"
+                        class="d-flex flex-column gap-2"
+                      ></div>
+                    </div>
+
+                    <div class="text-end">
+                      <button
+                        type="submit"
+                        class="btn btn-accent fw-bold px-4 rounded-3"
+                      >
+                        <i class="bi bi-save2-fill me-1"></i> حفظ إعدادات النمو
+                        والعجلة
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
 
             <!-- =====================================================
-               القسم 6: إعدادات الدفع وباركود شام كاش (Payment Settings)
+               القسم 8: إدارة محتوى الأدوات والمجتمع (v2.0 Content & Community)
+               ===================================================== -->
+            <section id="section-v2-content" class="admin-section d-none">
+              <div class="mb-3">
+                <h3 class="fw-bold mb-1">
+                  <i class="bi bi-collection-fill text-info me-1"></i> إدارة
+                  محتوى الأدوات والمجتمع
+                </h3>
+                <p class="text-muted small mb-0">
+                  أضف مواد الخطة الدراسية، بنوك أسئلة محاكي الامتحان، نماذج
+                  الأعمال، الباقات، الإسعاف السريع، والتصويتات والاستشارات
+                </p>
+              </div>
+
+              <ul
+                class="nav nav-pills mb-4 gap-1 admin-pills-wrap flex-wrap"
+                role="tablist"
+              >
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link active fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-v2-plan"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-diagram-3-fill me-1"></i> الخطة الدراسية
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-v2-exams"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-patch-question-fill me-1"></i> محاكي
+                    الامتحانات
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-v2-portfolio"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-images me-1"></i> معرض الأعمال
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-v2-extras"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-box-seam-fill me-1"></i> الباقات والإسعاف
+                    والردود
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link fw-semibold"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pane-v2-community"
+                    type="button"
+                    role="tab"
+                  >
+                    <i class="bi bi-people-fill me-1"></i> المجتمع والتصويت
+                    والاستشارات
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content">
+                <!-- تبويب 1: الخطة الدراسية التفاعلية لكل فرع -->
+                <div
+                  class="tab-pane fade show active"
+                  id="pane-v2-plan"
+                  role="tabpanel"
+                >
+                  <div class="row g-3">
+                    <div class="col-lg-5">
+                      <form id="v2StudyPlanForm" class="admin-card p-3 p-md-4">
+                        <h6
+                          class="fw-bold text-primary mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-plus-circle me-1"></i> إضافة مادة
+                          للخطة الدراسية
+                        </h6>
+                        <div class="mb-2">
+                          <label
+                            for="v2PlanProgramSelect"
+                            class="form-label small fw-semibold"
+                            >الفرع الدراسي</label
+                          >
+                          <select
+                            id="v2PlanProgramSelect"
+                            class="form-select form-select-sm fw-bold"
+                          ></select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                          <div class="col-5">
+                            <label
+                              for="v2PlanCodeInput"
+                              class="form-label small fw-semibold"
+                              >رمز المادة</label
+                            >
+                            <input
+                              type="text"
+                              id="v2PlanCodeInput"
+                              class="form-control form-control-sm text-uppercase"
+                              dir="ltr"
+                              placeholder="IPG203"
+                              required
+                            />
+                          </div>
+                          <div class="col-7">
+                            <label
+                              for="v2PlanLevelInput"
+                              class="form-label small fw-semibold"
+                              >المستوى / الفصل</label
+                            >
+                            <select
+                              id="v2PlanLevelInput"
+                              class="form-select form-select-sm"
+                            >
+                              <option value="1">المستوى 1 (فصل 1)</option>
+                              <option value="2">المستوى 2 (فصل 2)</option>
+                              <option value="3">المستوى 3 (فصل 3)</option>
+                              <option value="4">المستوى 4 (فصل 4)</option>
+                              <option value="5">مشروع التخرج / متقدم</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="mb-2">
+                          <label
+                            for="v2PlanNameInput"
+                            class="form-label small fw-semibold"
+                            >اسم المادة الكامل</label
+                          >
+                          <input
+                            type="text"
+                            id="v2PlanNameInput"
+                            class="form-control form-control-sm"
+                            placeholder="مثال: برمجة الويب المتقدمة"
+                            required
+                          />
+                        </div>
+                        <div class="mb-3">
+                          <label
+                            for="v2PlanPrereqsInput"
+                            class="form-label small fw-semibold"
+                            >رموز المتطلبات القبلية (افصلها بفاصلة —
+                            اختياري)</label
+                          >
+                          <input
+                            type="text"
+                            id="v2PlanPrereqsInput"
+                            class="form-control form-control-sm"
+                            dir="ltr"
+                            placeholder="IPG101, IPG201"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-accent btn-sm fw-bold w-100 rounded-3"
+                        >
+                          <i class="bi bi-plus-lg me-1"></i> إضافة المادة للخطة
+                        </button>
+                      </form>
+                    </div>
+                    <div class="col-lg-7">
+                      <div class="admin-card overflow-hidden">
+                        <div
+                          class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom"
+                        >
+                          <h6 class="fw-bold mb-0">
+                            مواد الفرع المحدد (<span id="v2PlanCountBadge"
+                              >0</span
+                            >)
+                          </h6>
+                        </div>
+                        <div class="table-responsive">
+                          <table class="table table-hover table-admin mb-0">
+                            <thead>
+                              <tr>
+                                <th>الرمز والاسم</th>
+                                <th>المستوى</th>
+                                <th>المتطلبات</th>
+                                <th>حذف</th>
+                              </tr>
+                            </thead>
+                            <tbody id="v2PlanTableBody"></tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب 2: محاكي الامتحان وإدارة الأسئلة -->
+                <div class="tab-pane fade" id="pane-v2-exams" role="tabpanel">
+                  <div class="admin-card p-3 mb-3">
+                    <div class="row g-2 align-items-end">
+                      <div class="col-md-3">
+                        <label
+                          for="v2ExamDefaultDur"
+                          class="form-label small fw-semibold mb-1"
+                          >مدة الامتحان الافتراضية (دقيقة)</label
+                        >
+                        <input
+                          type="number"
+                          id="v2ExamDefaultDur"
+                          class="form-control form-control-sm"
+                          min="5"
+                          value="30"
+                        />
+                      </div>
+                      <div class="col-md-3">
+                        <label
+                          for="v2ExamPassingScore"
+                          class="form-label small fw-semibold mb-1"
+                          >علامة النجاح (%)</label
+                        >
+                        <input
+                          type="number"
+                          id="v2ExamPassingScore"
+                          class="form-control form-control-sm"
+                          min="10"
+                          max="100"
+                          value="60"
+                        />
+                      </div>
+                      <div class="col-md-3">
+                        <div class="form-check form-switch mb-1">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="v2ExamSectionVisibleCheck"
+                          />
+                          <label
+                            class="form-check-label small fw-bold text-success"
+                            for="v2ExamSectionVisibleCheck"
+                            >إظهار قسم المحاكي للطلاب</label
+                          >
+                        </div>
+                      </div>
+                      <div class="col-md-3 d-grid">
+                        <button
+                          type="button"
+                          id="v2SaveExamSettingsBtn"
+                          class="btn btn-primary btn-sm fw-bold rounded-3"
+                        >
+                          <i class="bi bi-save me-1"></i> حفظ إعدادات المحاكي
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row g-3">
+                    <div class="col-lg-5">
+                      <form id="v2ExamCreateForm" class="admin-card p-3 p-md-4">
+                        <h6
+                          class="fw-bold text-primary mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-journal-plus me-1"></i> إنشاء اختبار
+                          تجريبي لمادة
+                        </h6>
+                        <div class="row g-2 mb-2">
+                          <div class="col-6">
+                            <label class="form-label small fw-semibold"
+                              >الفرع</label
+                            >
+                            <select
+                              id="v2ExamProgSelect"
+                              class="form-select form-select-sm"
+                            ></select>
+                          </div>
+                          <div class="col-6">
+                            <label class="form-label small fw-semibold"
+                              >رمز المادة</label
+                            >
+                            <input
+                              type="text"
+                              id="v2ExamCourseInput"
+                              class="form-control form-control-sm text-uppercase"
+                              dir="ltr"
+                              placeholder="IWB101"
+                              required
+                            />
+                          </div>
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small fw-semibold"
+                            >عنوان الاختبار</label
+                          >
+                          <input
+                            type="text"
+                            id="v2ExamTitleInput"
+                            class="form-control form-control-sm"
+                            placeholder="مثال: نموذج امتحاني شامل — تقانات التجارة"
+                            required
+                          />
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold"
+                            >المدة (بالدقائق)</label
+                          >
+                          <input
+                            type="number"
+                            id="v2ExamDurInput"
+                            class="form-control form-control-sm"
+                            min="5"
+                            value="30"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-accent btn-sm fw-bold w-100 rounded-3"
+                        >
+                          <i class="bi bi-plus-lg me-1"></i> إنشاء الاختبار
+                        </button>
+                      </form>
+
+                      <!-- إضافة سؤال للاختبار المحدد -->
+                      <form
+                        id="v2ExamQuestionForm"
+                        class="admin-card p-3 p-md-4 mt-3"
+                      >
+                        <h6
+                          class="fw-bold text-success mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-patch-plus-fill me-1"></i> إضافة سؤال
+                          مؤتمت لاختبار
+                        </h6>
+                        <div class="mb-2">
+                          <label class="form-label small fw-semibold"
+                            >اختر الاختبار</label
+                          >
+                          <select
+                            id="v2QuestionExamSelect"
+                            class="form-select form-select-sm"
+                          ></select>
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small fw-semibold"
+                            >نص السؤال</label
+                          >
+                          <textarea
+                            id="v2QuestionTextInput"
+                            class="form-control form-control-sm"
+                            rows="2"
+                            required
+                          ></textarea>
+                        </div>
+                        <div class="row g-1 mb-2">
+                          <div class="col-6">
+                            <input
+                              type="text"
+                              id="v2Opt0"
+                              class="form-control form-control-sm"
+                              placeholder="الخيار A"
+                              required
+                            />
+                          </div>
+                          <div class="col-6">
+                            <input
+                              type="text"
+                              id="v2Opt1"
+                              class="form-control form-control-sm"
+                              placeholder="الخيار B"
+                              required
+                            />
+                          </div>
+                          <div class="col-6">
+                            <input
+                              type="text"
+                              id="v2Opt2"
+                              class="form-control form-control-sm"
+                              placeholder="الخيار C"
+                              required
+                            />
+                          </div>
+                          <div class="col-6">
+                            <input
+                              type="text"
+                              id="v2Opt3"
+                              class="form-control form-control-sm"
+                              placeholder="الخيار D"
+                              required
+                            />
+                          </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                          <div class="col-5">
+                            <label class="form-label small fw-semibold"
+                              >الإجابة الصحيحة</label
+                            >
+                            <select
+                              id="v2CorrectOptSelect"
+                              class="form-select form-select-sm"
+                            >
+                              <option value="0">الخيار A</option>
+                              <option value="1">الخيار B</option>
+                              <option value="2">الخيار C</option>
+                              <option value="3">الخيار D</option>
+                            </select>
+                          </div>
+                          <div class="col-7">
+                            <label class="form-label small fw-semibold"
+                              >شرح مختصر (اختياري)</label
+                            >
+                            <input
+                              type="text"
+                              id="v2QuestionExplainInput"
+                              class="form-control form-control-sm"
+                              placeholder="سبب صحة الإجابة..."
+                            />
+                          </div>
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-success btn-sm fw-bold w-100 rounded-3"
+                        >
+                          <i class="bi bi-check2-circle me-1"></i> إضافة السؤال
+                          لبنك الاختبار
+                        </button>
+                      </form>
+                    </div>
+
+                    <div class="col-lg-7">
+                      <div class="admin-card p-3">
+                        <h6 class="fw-bold text-primary mb-3">
+                          الاختبارات التجريبية المسجّلة
+                        </h6>
+                        <div
+                          id="v2ExamsAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب 3: معرض نماذج الأعمال (Live Portfolio) -->
+                <div
+                  class="tab-pane fade"
+                  id="pane-v2-portfolio"
+                  role="tabpanel"
+                >
+                  <div class="row g-3">
+                    <div class="col-lg-5">
+                      <form id="v2PortfolioForm" class="admin-card p-3 p-md-4">
+                        <div
+                          class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom"
+                        >
+                          <h6 class="fw-bold text-primary mb-0">
+                            <i class="bi bi-image-fill me-1"></i> إضافة نموذج
+                            عمل جديد
+                          </h6>
+                          <div class="form-check form-switch mb-0">
+                            <input
+                              class="form-check-input"
+                              type="checkbox"
+                              id="v2PortfolioSectionVisibleCheck"
+                            />
+                            <label
+                              class="form-check-label small fw-bold text-success"
+                              for="v2PortfolioSectionVisibleCheck"
+                              >إظهار المعرض</label
+                            >
+                          </div>
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small fw-semibold"
+                            >عنوان العمل</label
+                          >
+                          <input
+                            type="text"
+                            id="v2PortTitleInput"
+                            class="form-control form-control-sm"
+                            placeholder="مثال: خريطة تحليل مكاني ArcGIS"
+                            required
+                          />
+                        </div>
+                        <div class="row g-2 mb-2">
+                          <div class="col-6">
+                            <label class="form-label small fw-semibold"
+                              >الخدمة</label
+                            >
+                            <select
+                              id="v2PortServiceSelect"
+                              class="form-select form-select-sm"
+                            ></select>
+                          </div>
+                          <div class="col-6">
+                            <label class="form-label small fw-semibold"
+                              >شارة قصيرة</label
+                            >
+                            <input
+                              type="text"
+                              id="v2PortBadgeInput"
+                              class="form-control form-control-sm"
+                              placeholder="علامة 97/100"
+                            />
+                          </div>
+                        </div>
+                        <div class="mb-2">
+                          <label class="form-label small fw-semibold"
+                            >وصف مختصر</label
+                          >
+                          <textarea
+                            id="v2PortDescInput"
+                            class="form-control form-control-sm"
+                            rows="2"
+                          ></textarea>
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold"
+                            >صورة النموذج (تُدمغ بشعار المنصة تلقائياً)</label
+                          >
+                          <input
+                            type="file"
+                            id="v2PortImageInput"
+                            class="form-control form-control-sm"
+                            accept="image/*"
+                            required
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          class="btn btn-accent btn-sm fw-bold w-100 rounded-3"
+                        >
+                          <i class="bi bi-cloud-upload-fill me-1"></i> نشر
+                          النموذج في المعرض
+                        </button>
+                      </form>
+                    </div>
+                    <div class="col-lg-7">
+                      <div class="admin-card p-3">
+                        <h6 class="fw-bold text-primary mb-3">
+                          نماذج الأعمال المنشورة
+                        </h6>
+                        <div id="v2PortfolioAdminGrid" class="row g-2"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب 4: باقات المواد + الإسعاف السريع + الردود السريعة + الاستشارات -->
+                <div class="tab-pane fade" id="pane-v2-extras" role="tabpanel">
+                  <div class="row g-3">
+                    <!-- 1. باقات وحزم المواد -->
+                    <div class="col-lg-6">
+                      <div class="admin-card p-3 h-100">
+                        <h6
+                          class="fw-bold text-primary mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-boxes me-1"></i> حزم وباقات المواد
+                        </h6>
+                        <form id="v2BundleForm" class="row g-2 mb-3">
+                          <div class="col-7">
+                            <input
+                              type="text"
+                              id="v2BundleTitle"
+                              class="form-control form-control-sm"
+                              placeholder="اسم الباقة (مثال: باقة 3 وظائف)"
+                              required
+                            />
+                          </div>
+                          <div class="col-5">
+                            <input
+                              type="number"
+                              id="v2BundleDiscount"
+                              class="form-control form-control-sm"
+                              placeholder="نسبة الخصم %"
+                              min="1"
+                              max="80"
+                              required
+                            />
+                          </div>
+                          <div class="col-6">
+                            <input
+                              type="number"
+                              id="v2BundlePrice"
+                              class="form-control form-control-sm"
+                              placeholder="سعر الباقة النهائي"
+                              min="0"
+                              step="5000"
+                              required
+                            />
+                          </div>
+                          <div class="col-6">
+                            <input
+                              type="text"
+                              id="v2BundleDesc"
+                              class="form-control form-control-sm"
+                              placeholder="تفصيل سريع..."
+                            />
+                          </div>
+                          <div class="col-12 d-grid">
+                            <button
+                              type="submit"
+                              class="btn btn-primary btn-sm fw-bold rounded-3"
+                            >
+                              <i class="bi bi-plus-lg me-1"></i> إضافة الباقة
+                            </button>
+                          </div>
+                        </form>
+                        <div
+                          id="v2BundlesAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- 2. روابط الإسعاف السريع لطلاب الافتراضية -->
+                    <div class="col-lg-6">
+                      <div class="admin-card p-3 h-100">
+                        <h6 class="fw-bold text-danger mb-3 pb-2 border-bottom">
+                          <i class="bi bi-bandaid-fill me-1"></i> روابط الإسعاف
+                          السريع
+                        </h6>
+                        <form id="v2QuickLinkForm" class="row g-2 mb-3">
+                          <div class="col-6">
+                            <input
+                              type="text"
+                              id="v2QlTitle"
+                              class="form-control form-control-sm"
+                              placeholder="عنوان الرابط"
+                              required
+                            />
+                          </div>
+                          <div class="col-6">
+                            <input
+                              type="url"
+                              id="v2QlUrl"
+                              class="form-control form-control-sm"
+                              dir="ltr"
+                              placeholder="https://..."
+                              required
+                            />
+                          </div>
+                          <div class="col-9">
+                            <input
+                              type="text"
+                              id="v2QlDesc"
+                              class="form-control form-control-sm"
+                              placeholder="شرح مختصر لماذا يفيد هذا الرابط"
+                            />
+                          </div>
+                          <div class="col-3 d-grid">
+                            <button
+                              type="submit"
+                              class="btn btn-danger btn-sm fw-bold rounded-3"
+                            >
+                              إضافة
+                            </button>
+                          </div>
+                        </form>
+                        <div
+                          id="v2QuickLinksAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- 3. قوالب الردود السريعة الذكية (واتساب / إيميل) -->
+                    <div class="col-lg-7">
+                      <div class="admin-card p-3">
+                        <h6
+                          class="fw-bold text-success mb-2 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-chat-square-quote-fill me-1"></i>
+                          قوالب الردود السريعة الذكية
+                        </h6>
+                        <div class="small text-muted mb-2">
+                          المتغيرات التلقائية: <code>{studentName}</code>،
+                          <code>{orderId}</code>، <code>{courseCode}</code>،
+                          <code>{remaining}</code>
+                        </div>
+                        <form id="v2QuickReplyForm" class="row g-2 mb-3">
+                          <div class="col-md-5">
+                            <input
+                              type="text"
+                              id="v2QrTitle"
+                              class="form-control form-control-sm"
+                              placeholder="عنوان القالب"
+                              required
+                            />
+                          </div>
+                          <div class="col-md-7">
+                            <input
+                              type="text"
+                              id="v2QrBody"
+                              class="form-control form-control-sm"
+                              placeholder="نص الرسالة الجاهزة..."
+                              required
+                            />
+                          </div>
+                          <div class="col-12 d-grid">
+                            <button
+                              type="submit"
+                              class="btn btn-success btn-sm fw-bold rounded-3"
+                            >
+                              <i class="bi bi-plus-lg me-1"></i> إضافة قالب رد
+                              سريع
+                            </button>
+                          </div>
+                        </form>
+                        <div
+                          id="v2QuickRepliesAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- 4. أوقات الاستشارات المتاحة -->
+                    <div class="col-lg-5">
+                      <div class="admin-card p-3">
+                        <h6
+                          class="fw-bold text-primary mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-calendar-check-fill me-1"></i> أوقات
+                          الاستشارات المتاحة
+                        </h6>
+                        <form id="v2ConsultSlotForm" class="row g-2 mb-3">
+                          <div class="col-5">
+                            <input
+                              type="text"
+                              id="v2SlotDay"
+                              class="form-control form-control-sm"
+                              placeholder="اليوم (مثال: السبت)"
+                              required
+                            />
+                          </div>
+                          <div class="col-4">
+                            <input
+                              type="text"
+                              id="v2SlotTime"
+                              class="form-control form-control-sm"
+                              placeholder="08:00 م"
+                              required
+                            />
+                          </div>
+                          <div class="col-3 d-grid">
+                            <button
+                              type="submit"
+                              class="btn btn-primary btn-sm fw-bold rounded-3"
+                            >
+                              إضافة
+                            </button>
+                          </div>
+                        </form>
+                        <div
+                          id="v2ConsultSlotsAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- تبويب 5: المجتمع (التصويتات + ساحة الشريك + الاستشارات + التقييمات) -->
+                <div
+                  class="tab-pane fade"
+                  id="pane-v2-community"
+                  role="tabpanel"
+                >
+                  <div class="row g-3">
+                    <!-- التصويتات الأسبوعية -->
+                    <div class="col-lg-6">
+                      <div class="admin-card p-3 h-100">
+                        <h6
+                          class="fw-bold text-primary mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-bar-chart-steps me-1"></i> التصويتات
+                          الأسبوعية الحية
+                        </h6>
+                        <form id="v2PollCreateForm" class="row g-2 mb-3">
+                          <div class="col-12">
+                            <input
+                              type="text"
+                              id="v2PollQuestion"
+                              class="form-control form-control-sm"
+                              placeholder="سؤال التصويت (مثال: أي مادة تحتاجون عليها عرضاً؟)"
+                              required
+                            />
+                          </div>
+                          <div class="col-12">
+                            <input
+                              type="text"
+                              id="v2PollOptions"
+                              class="form-control form-control-sm"
+                              placeholder="الخيارات مفصولة بفاصلة (مثال: برمجة، قواعد بيانات، شبكات)"
+                              required
+                            />
+                          </div>
+                          <div class="col-12 d-grid">
+                            <button
+                              type="submit"
+                              class="btn btn-accent btn-sm fw-bold rounded-3"
+                            >
+                              <i class="bi bi-megaphone me-1"></i> نشر التصويت
+                              الآن
+                            </button>
+                          </div>
+                        </form>
+                        <div
+                          id="v2PollsAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- طلبات الاستشارات المحجوزة -->
+                    <div class="col-lg-6">
+                      <div class="admin-card p-3 h-100">
+                        <h6
+                          class="fw-bold text-success mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-headset me-1"></i> طلبات حجز
+                          الاستشارات والشرح السريع
+                        </h6>
+                        <div
+                          id="v2ConsultationsAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- إعلانات ساحة دوّر على شريك -->
+                    <div class="col-lg-6">
+                      <div class="admin-card p-3">
+                        <h6 class="fw-bold text-info mb-3 pb-2 border-bottom">
+                          <i class="bi bi-people-fill me-1"></i> إشراف ساحة
+                          «دوّر على شريك»
+                        </h6>
+                        <div
+                          id="v2PartnersAdminList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- الموافقة على التقييمات قبل عرضها بالرئيسية -->
+                    <div class="col-lg-6">
+                      <div class="admin-card p-3">
+                        <h6
+                          class="fw-bold text-warning mb-3 pb-2 border-bottom"
+                        >
+                          <i class="bi bi-star-fill me-1"></i> إدارة التقييمات
+                          المعروضة بالرئيسية
+                        </h6>
+                        <div
+                          id="v2ReviewsApprovalList"
+                          class="d-flex flex-column gap-2"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <!-- === نهاية الجزء 3 من 4 لملف admin.html === -->
+            <!-- =====================================================
+               القسم 9: إعدادات الدفع وباركود شام كاش (Payment Settings)
                ===================================================== -->
             <section id="section-settings" class="admin-section d-none">
               <div class="mb-3">
@@ -2700,17 +5135,17 @@
             </section>
 
             <!-- =====================================================
-               القسم 7: الفريق والصلاحيات + إحصائيات المشرفين + النسخ الاحتياطي
+               القسم 10: الفريق والصلاحيات + العمولات + الإحصائيات + النسخ الاحتياطي
                ===================================================== -->
             <section id="section-team" class="admin-section d-none">
               <div class="mb-3">
                 <h3 class="fw-bold mb-1">
                   <i class="bi bi-shield-lock-fill text-danger me-1"></i> الفريق
-                  والصلاحيات وإحصائيات الإنجاز
+                  والصلاحيات والعمولات وإحصائيات الإنجاز
                 </h3>
                 <p class="text-muted small mb-0">
-                  أدِر حسابات المشرفين والمالك الشريك، تابع إحصائيات إنجاز كل
-                  مشرف، واحفظ نسخاً احتياطية كاملة لبيانات المنصة
+                  أدِر حسابات المشرفين والمالك الشريك، احسب عمولاتهم ومستحقاتهم
+                  تلقائياً، واحفظ نسخاً احتياطية كاملة لبيانات المنصة
                 </p>
               </div>
 
@@ -2766,7 +5201,7 @@
                       >كلمة المرور</label
                     >
                     <input
-                      type="text"
+                      type="password"
                       id="ownerPasswordInput"
                       class="form-control"
                       dir="ltr"
@@ -2845,7 +5280,7 @@
                           id="teamUserInput"
                           class="form-control"
                           dir="ltr"
-                          placeholder="ahmad"
+                          placeholder="supervisor@gmail.com"
                           required
                         />
                       </div>
@@ -2856,12 +5291,43 @@
                           >كلمة المرور</label
                         >
                         <input
-                          type="text"
+                          type="password"
                           id="teamPassInput"
                           class="form-control"
                           dir="ltr"
                           placeholder="••••••"
                           required
+                        />
+                      </div>
+                      <!-- عمولة المشرف عن كل طلب منجز -->
+                      <div class="col-md-6">
+                        <label
+                          for="teamCommType"
+                          class="form-label small fw-semibold"
+                          >نظام عمولة المشرف</label
+                        >
+                        <select
+                          id="teamCommType"
+                          class="form-select form-select-sm"
+                        >
+                          <option value="percent">
+                            نسبة مئوية من الطلب (%)
+                          </option>
+                          <option value="fixed">مبلغ ثابت لكل طلب (ل.س)</option>
+                        </select>
+                      </div>
+                      <div class="col-md-6">
+                        <label
+                          for="teamCommValue"
+                          class="form-label small fw-semibold"
+                          >قيمة العمولة (0 = بدون)</label
+                        >
+                        <input
+                          type="number"
+                          id="teamCommValue"
+                          class="form-control form-control-sm fw-bold text-success"
+                          min="0"
+                          value="0"
                         />
                       </div>
                     </div>
@@ -2960,7 +5426,7 @@
                       <div class="perm-box mb-3">
                         <div class="fw-bold small text-primary mb-2">
                           <i class="bi bi-cash-stack me-1"></i> الإحصائيات
-                          والمالية والطلاب والإعدادات
+                          والمالية والطلاب والمحتوى
                         </div>
                         <div class="row g-1 small">
                           <div class="col-sm-6">
@@ -3044,7 +5510,7 @@
                               <label
                                 class="form-check-label"
                                 for="perm_manageStudents"
-                                >إدارة وامتيازات الطلاب</label
+                                >إدارة ومحفظة الطلاب</label
                               >
                             </div>
                           </div>
@@ -3058,7 +5524,21 @@
                               <label
                                 class="form-check-label"
                                 for="perm_manageCatalog"
-                                >الخدمات والصرف والكوبونات</label
+                                >الخدمات ومركز التحكم</label
+                              >
+                            </div>
+                          </div>
+                          <div class="col-sm-6">
+                            <div class="form-check">
+                              <input
+                                class="form-check-input"
+                                type="checkbox"
+                                id="perm_manageV2Content"
+                              />
+                              <label
+                                class="form-check-label"
+                                for="perm_manageV2Content"
+                                >محتوى الأدوات والمجتمع</label
                               >
                             </div>
                           </div>
@@ -3128,6 +5608,40 @@
                       </table>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <!-- بطاقة حساب عمولات ومستحقات المشرفين (جديد v2.0) -->
+              <div id="adminCommissionsCard" class="admin-card p-3 p-md-4 mb-4">
+                <div
+                  class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom"
+                >
+                  <div>
+                    <h5 class="fw-bold text-success mb-1">
+                      <i class="bi bi-wallet2 me-1"></i> عمولات ومستحقات
+                      المشرفين
+                    </h5>
+                    <p class="text-muted small mb-0">
+                      حساب تلقائي لأرباح كل مشرف عن الطلبات المنجزة مع تسجيل
+                      الدفعات المسلّمة له
+                    </p>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover table-admin mb-0">
+                    <thead>
+                      <tr>
+                        <th>المشرف</th>
+                        <th>نظام العمولة</th>
+                        <th>الطلبات المنجزة</th>
+                        <th>إجمالي المستحق</th>
+                        <th>المسلّم له</th>
+                        <th>المتبقي بذمتنا</th>
+                        <th>تسجيل دفعة</th>
+                      </tr>
+                    </thead>
+                    <tbody id="commissionsTableBody"></tbody>
+                  </table>
                 </div>
               </div>
 
@@ -3230,8 +5744,8 @@
                     </h5>
                     <p class="text-muted small mb-0">
                       احفظ نسخة آمنة كاملة (JSON) تشمل جميع الطلاب والطلبات
-                      والخدمات والكوبونات والإعدادات والإشعارات، واستعدها في أي
-                      وقت.
+                      والخدمات والكوبونات والإعدادات ومحتوى v2.0 والإشعارات،
+                      واستعدها في أي وقت.
                     </p>
                   </div>
                   <div class="col-lg-6">
@@ -3326,7 +5840,7 @@
        النوافذ المنبثقة (Modals)
        ========================================================= -->
 
-    <!-- 1. نافذة تفاصيل الطلب + المالية والعربون + الملاحظات الداخلية السرية -->
+    <!-- 1. نافذة تفاصيل الطلب + الإنجاز + الشات + الردود السريعة + المعاينة المموّهة -->
     <div class="modal fade" id="orderDetailsModal" tabindex="-1">
       <div
         class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"
@@ -3433,7 +5947,7 @@
             </div>
 
             <hr />
-            <div class="row g-3 align-items-end mb-4">
+            <div class="row g-3 align-items-end mb-3">
               <div class="col-md-3" id="detailPriceBox">
                 <label for="detailPriceInput" class="form-label small fw-bold"
                   >السعر النهائي</label
@@ -3481,6 +5995,163 @@
                 <select id="detailAssignedAdminSelect" class="form-select">
                   <option value="">— غير مسنَد —</option>
                 </select>
+              </div>
+            </div>
+
+            <!-- شريط نسبة الإنجاز التفصيلية + المعاينة المموّهة للعربون (v2.0) -->
+            <div class="p-3 rounded-3 border bg-light mb-3 small">
+              <div class="fw-bold text-primary mb-2">
+                <i class="bi bi-speedometer2 me-1"></i> شريط مراحل الإنجاز
+                ومعاينة العربون المموّهة
+              </div>
+              <div class="row g-2 align-items-end mb-2">
+                <div class="col-md-3">
+                  <label class="form-label small mb-1">نسبة الإنجاز (%)</label>
+                  <select
+                    id="detailProgressPercentSelect"
+                    class="form-select form-select-sm fw-bold"
+                  >
+                    <option value="0">0% — لم يبدأ</option>
+                    <option value="25">25% — تم البدء والتحليل</option>
+                    <option value="50">50% — منتصف العمل</option>
+                    <option value="75">75% — المراجعة والتنسيق</option>
+                    <option value="100">100% — مكتمل</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small mb-1"
+                    >ملاحظة المرحلة للطالب</label
+                  >
+                  <input
+                    type="text"
+                    id="detailProgressNoteInput"
+                    class="form-control form-control-sm"
+                    placeholder="مثال: تم إنهاء القسم العملي وجاري التوثيق..."
+                  />
+                </div>
+                <div class="col-md-3 d-grid">
+                  <button
+                    type="button"
+                    id="detailSaveProgressBtn"
+                    class="btn btn-outline-primary btn-sm fw-bold rounded-3"
+                  >
+                    تحديث التقدّم
+                  </button>
+                </div>
+              </div>
+
+              <div class="row g-2 align-items-center pt-2 border-top">
+                <div class="col-md-7">
+                  <label class="form-label small mb-1"
+                    >معاينة مموّهة للحل (لتحفيز سداد المتبقي لطلبات
+                    العربون):</label
+                  >
+                  <input
+                    type="file"
+                    id="detailTeaserFileInput"
+                    class="form-control form-control-sm"
+                    accept="image/*"
+                  />
+                </div>
+                <div class="col-md-5 text-md-end">
+                  <span id="detailTeaserStatusBadge" class="small text-muted"
+                    >لا توجد معاينة مرفقة</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- قوالب الردود السريعة الذكية (واتساب + بريد إلكتروني) -->
+            <div
+              id="detailQuickRepliesBox"
+              class="p-3 rounded-3 border bg-light mb-3 small"
+            >
+              <div class="fw-bold text-success mb-2">
+                <i class="bi bi-chat-square-quote-fill me-1"></i> الردود السريعة
+                الذكية (معبّأة تلقائياً ببيانات الطالب)
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-md-5">
+                  <select
+                    id="detailQuickReplySelect"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
+                <div
+                  class="col-md-7 d-flex flex-wrap gap-1 justify-content-md-end"
+                >
+                  <button
+                    type="button"
+                    id="detailSendQuickWaBtn"
+                    class="btn btn-success btn-sm fw-bold rounded-3"
+                  >
+                    <i class="bi bi-whatsapp me-1"></i> إرسال واتساب
+                  </button>
+                  <button
+                    type="button"
+                    id="detailSendQuickMailBtn"
+                    class="btn btn-outline-primary btn-sm fw-bold rounded-3"
+                  >
+                    <i class="bi bi-envelope-fill me-1"></i> إرسال بريد
+                  </button>
+                  <button
+                    type="button"
+                    id="detailCopyQuickReplyBtn"
+                    class="btn btn-outline-secondary btn-sm rounded-3"
+                  >
+                    <i class="bi bi-clipboard me-1"></i> نسخ
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id="detailQuickReplyPreview"
+                class="form-control form-control-sm"
+                rows="2"
+                placeholder="يمكنك تعديل نص الرسالة قبل الإرسال..."
+              ></textarea>
+            </div>
+
+            <!-- المحادثة الداخلية الخاصة بالطلب (تُغلق تلقائياً عند التسليم) -->
+            <div class="p-3 rounded-3 border mb-3 small">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"
+              >
+                <div class="fw-bold text-primary">
+                  <i class="bi bi-chat-dots-fill me-1"></i> المحادثة الداخلية مع
+                  الطالب حول هذا الطلب
+                </div>
+                <div class="form-check form-switch mb-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="detailChatEnabledToggle"
+                    checked
+                  />
+                  <label
+                    class="form-check-label small fw-semibold"
+                    for="detailChatEnabledToggle"
+                    >تفعيل المحادثة</label
+                  >
+                </div>
+              </div>
+              <div
+                id="detailOrderChatStream"
+                class="order-chat-stream mb-2"
+              ></div>
+              <div class="input-group input-group-sm">
+                <input
+                  type="text"
+                  id="detailOrderChatInput"
+                  class="form-control"
+                  placeholder="اكتب ردك للطالب حول تفاصيل الخدمة..."
+                />
+                <button
+                  type="button"
+                  id="detailOrderChatSendBtn"
+                  class="btn btn-primary fw-bold px-3"
+                >
+                  <i class="bi bi-send-fill me-1"></i> إرسال
+                </button>
               </div>
             </div>
 
@@ -3555,7 +6226,7 @@
       </div>
     </div>
 
-    <!-- 2. نافذة ملف الطالب الكامل وإحصائياته وامتيازات العربون والحسم الخاص -->
+    <!-- 2. نافذة ملف الطالب الكامل + المحفظة وسجل حركاتها + العربون والحسم الخاص -->
     <div class="modal fade" id="studentProfileAdminModal" tabindex="-1">
       <div
         class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"
@@ -3564,7 +6235,7 @@
           <div class="modal-header bg-primary text-white border-0">
             <h5 class="modal-title fw-bold">
               <i class="bi bi-person-vcard-fill text-warning me-2"></i>
-              ملف وإحصائيات الطالب
+              ملف وإحصائيات ومحفظة الطالب
             </h5>
             <button
               type="button"
@@ -3580,13 +6251,16 @@
               <div class="d-flex align-items-center gap-3">
                 <div id="stuModalAvatarWrap"></div>
                 <div>
-                  <h5 id="stuModalFullName" class="fw-bold mb-1">---</h5>
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h5 id="stuModalFullName" class="fw-bold mb-0">---</h5>
+                    <span id="stuModalLoyaltyWrap"></span>
+                  </div>
                   <div class="small text-muted">
                     الرقم الجامعي:
                     <strong id="stuModalStudentId" class="text-dark"
                       >---</strong
                     >
-                    - <span id="stuModalProgram">---</span>
+                    • <span id="stuModalProgram">---</span>
                   </div>
                   <div class="small mt-1 d-flex flex-wrap gap-2">
                     <span dir="ltr" class="text-success fw-semibold"
@@ -3616,6 +6290,83 @@
 
             <!-- إحصائيات الطالب الكاملة -->
             <div id="stuModalStatsGrid" class="row g-2 mb-4"></div>
+
+            <!-- قسم محفظة الطالب الداخلية (الرصيد + شحن/خصم + سجل تفصيلي كامل للأدمن) -->
+            <div
+              id="stuModalWalletBox"
+              class="p-3 rounded-4 border border-success border-opacity-25 bg-success bg-opacity-10 mb-4"
+            >
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom border-success border-opacity-25"
+              >
+                <h6 class="fw-bold text-success mb-0">
+                  <i class="bi bi-wallet-fill me-1"></i> محفظة الطالب الداخلية
+                  وسجل الحركات
+                </h6>
+                <span
+                  id="stuModalWalletBalanceBadge"
+                  class="badge bg-success fs-6 px-3 py-2 rounded-pill"
+                  >0 ل.س</span
+                >
+              </div>
+
+              <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1"
+                    >نوع العملية</label
+                  >
+                  <select
+                    id="stuWalletActionType"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="credit">إضافة رصيد (+)</option>
+                    <option value="debit">خصم رصيد (-)</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1"
+                    >المبلغ (ل.س)</label
+                  >
+                  <input
+                    type="number"
+                    id="stuWalletAmountInput"
+                    class="form-control form-control-sm fw-bold"
+                    min="1000"
+                    step="5000"
+                    placeholder="25000"
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold mb-1"
+                    >سبب الحركة (يظهر بالسجل وللطالب)</label
+                  >
+                  <input
+                    type="text"
+                    id="stuWalletReasonInput"
+                    class="form-control form-control-sm"
+                    placeholder="مثال: استرداد طلب ملغي / مكافأة"
+                  />
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button
+                    type="button"
+                    id="stuWalletApplyBtn"
+                    class="btn btn-success btn-sm fw-bold rounded-3"
+                  >
+                    تنفيذ
+                  </button>
+                </div>
+              </div>
+
+              <div class="small fw-bold text-muted mb-1">
+                تفاصيل حركات المحفظة:
+              </div>
+              <div
+                id="stuModalWalletHistoryList"
+                class="d-flex flex-column gap-1"
+                style="max-height: 170px; overflow-y: auto"
+              ></div>
+            </div>
 
             <!-- امتيازات هذا الطالب فقط: العربون الانتقائي + الحسم الخاص -->
             <div
@@ -3872,16 +6623,130 @@
       </div>
     </div>
 
+    <!-- 5. نافذة البحث والأوامر الخاطفة (Ctrl + K) -->
+    <div class="modal fade" id="commandPaletteModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="p-3 border-bottom">
+            <div class="input-group">
+              <span class="input-group-text bg-transparent border-0">
+                <i class="bi bi-search text-primary fs-5"></i>
+              </span>
+              <input
+                type="text"
+                id="cmdPaletteInput"
+                class="form-control border-0 shadow-none fw-semibold"
+                placeholder="ابحث برقم طلب، اسم طالب، رقم جامعي، أو اسم قسم باللوحة..."
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                class="btn-close align-self-center me-2"
+                data-bs-dismiss="modal"
+              ></button>
+            </div>
+          </div>
+          <div
+            id="cmdPaletteResults"
+            class="p-2"
+            style="max-height: 360px; overflow-y: auto"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. نافذة التقرير الأسبوعي الجاهز (للحفظ كـ PDF أو طباعة) -->
+    <div class="modal fade" id="weeklyReportModal" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+          <div class="modal-header bg-primary text-white border-0">
+            <h5 class="modal-title fw-bold">
+              <i
+                class="bi bi-file-earmark-bar-graph-fill text-warning me-2"
+              ></i>
+              التقرير الأسبوعي الجاهز للمنصة
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div id="weeklyReportBody" class="modal-body p-4"></div>
+          <div class="modal-footer border-0 bg-light">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              data-bs-dismiss="modal"
+            >
+              إغلاق
+            </button>
+            <button
+              type="button"
+              id="btnPrintWeeklyReport"
+              class="btn btn-primary btn-sm px-4 fw-bold"
+            >
+              <i class="bi bi-printer-fill me-1"></i> طباعة / حفظ PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. نافذة محادثة الاستشارة (بين المشرف والطالب بعد الموافقة) -->
+    <div class="modal fade" id="consultChatAdminModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+          <div class="modal-header bg-success text-white border-0">
+            <h6 id="consultChatAdminTitle" class="modal-title fw-bold mb-0">
+              محادثة الاستشارة
+            </h6>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body p-3">
+            <div
+              id="consultChatAdminStream"
+              class="order-chat-stream mb-3"
+            ></div>
+            <div class="input-group input-group-sm">
+              <input
+                type="text"
+                id="consultChatAdminInput"
+                class="form-control"
+                placeholder="اكتب رسالتك للطالب..."
+              />
+              <button
+                type="button"
+                id="consultChatAdminSendBtn"
+                class="btn btn-success fw-bold px-3"
+              >
+                إرسال
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- مكتبة الرسوم البيانية (Chart.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <!-- مكتبة تصدير ملفات Excel الحقيقية (.xlsx) -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <!-- ملفات المنصة -->
     <script src="assets/js/data.js"></script>
+    <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/admin.js"></script>
+    <script src="assets/js/svu-admin-pro.js"></script>
 
     <!-- تفعيل الوضع الليلي + التصدير الشامل وسجل الدفعات بصيغة Excel حقيقية (.xlsx) -->
     <script>
@@ -4008,12 +6873,15 @@
         });
         const studentsData = SVU_AUTH.getStudents().map(function (s) {
           const st = SVU_AUTH.getStudentStats(s);
+          const rank = getStudentLoyaltyRank(s);
           return {
             "الاسم الكامل": s.fullName,
             "الرقم الجامعي": s.studentId,
             الفرع: SVU_PROGRAMS[s.program]
               ? SVU_PROGRAMS[s.program].name
               : s.program,
+            "رتبة الولاء": rank && rank.tier ? rank.tier.name : "مستجد",
+            "رصيد المحفظة": st ? st.walletBalance : 0,
             الواتساب: s.phone,
             "البريد الإلكتروني": s.email || "-",
             "عدد الطلبات": st ? st.totalOrders : 0,

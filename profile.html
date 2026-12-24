@@ -6,6 +6,7 @@
     <!-- إعدادات تطبيق الطلاب المستقل (Student PWA) -->
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0f2942" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -34,8 +35,9 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-    <!-- Custom CSS -->
+    <!-- Custom CSS + محرك الأجواء والتفاعل -->
     <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/svu-effects.css" />
 
     <style>
       .profile-surface-card {
@@ -84,6 +86,32 @@
         word-break: break-word;
       }
 
+      .profile-wallet-banner {
+        background: linear-gradient(135deg, #064e3b 0%, #0f766e 100%);
+        color: #ffffff;
+        border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .profile-vip-banner {
+        background: linear-gradient(135deg, #0f2942 0%, #1e3a8a 100%);
+        color: #ffffff;
+        border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .profile-grad-card {
+        background: linear-gradient(
+          135deg,
+          #1e1b4b 0%,
+          #312e81 60%,
+          #0f2942 100%
+        );
+        color: #ffffff;
+        border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+      }
+
       .profile-action-row {
         width: 100%;
         text-align: right;
@@ -110,9 +138,27 @@
         color: #fca5a5;
         border-color: rgba(239, 68, 68, 0.3);
       }
+
+      .svu-theme-swatch {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: 13px;
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-alt);
+        cursor: pointer;
+        transition: border-color 0.16s ease;
+      }
+
+      .svu-theme-swatch:hover,
+      .svu-theme-swatch.is-active {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+      }
     </style>
   </head>
-  <body class="has-bottom-nav">
+  <body class="has-bottom-nav" data-svu-page="student">
     <!-- 1. ترويسة الموبايل (الأصيل المبسط) -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
@@ -120,7 +166,7 @@
         <div class="lh-sm" style="min-width: 0">
           <div class="fw-bold" style="font-size: 0.96rem">حسابي</div>
           <div class="text-muted" style="font-size: 0.72rem">
-            البيانات الشخصية وإعدادات التطبيق
+            المحفظة، الولاء، وإعدادات الحساب
           </div>
         </div>
       </a>
@@ -153,6 +199,11 @@
               <a class="nav-link" href="index.html">الرئيسية</a>
             </li>
             <li class="nav-item">
+              <a class="nav-link" href="index.html#academic-tools"
+                >الأدوات الأكاديمية</a
+              >
+            </li>
+            <li class="nav-item">
               <a class="nav-link" href="index.html#services">الخدمات</a>
             </li>
             <li class="nav-item">
@@ -181,10 +232,15 @@
 
     <!-- 3. المحتوى الرئيسي -->
     <main class="py-3 py-lg-5" style="min-height: 70vh">
-      <div class="container" style="max-width: 720px">
+      <div class="container" style="max-width: 760px">
+        <!-- ترويسة السماء المتفاعلة -->
+        <div id="profileSkyHeaderWrap" class="mb-3"></div>
+
         <!-- شاشة الحماية إذا لم يسجل الطالب دخوله -->
         <div id="profileAuthGuard" class="d-none">
-          <div class="profile-surface-card p-4 p-md-5 text-center mt-2">
+          <div
+            class="profile-surface-card svu-snow-edge p-4 p-md-5 text-center mt-2"
+          >
             <div
               class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center"
               style="
@@ -197,8 +253,8 @@
             </div>
             <h4 class="fw-bold mb-2">أهلاً بك في المرشد الأكاديمي</h4>
             <p class="text-muted small mb-4">
-              سجّل دخولك أو أنشئ حساباً جديداً لعرض بياناتك وإدارة طلباتك
-              الأكاديمية بسهولة.
+              سجّل دخولك أو أنشئ حساباً جديداً لعرض بياناتك ومحفظتك ورتبة الولاء
+              وإدارة طلباتك الأكاديمية بسهولة.
             </p>
             <div class="d-grid d-sm-flex justify-content-center gap-2">
               <a
@@ -220,7 +276,9 @@
         <!-- محتوى حساب الطالب المسجّل -->
         <div id="profileMainContent" class="d-none">
           <!-- بطاقة الهوية الشخصية للطالب -->
-          <div class="profile-surface-card p-3 p-md-4 mb-3">
+          <div
+            class="profile-surface-card svu-snow-edge svu-spotlight-card p-3 p-md-4 mb-3"
+          >
             <div class="d-flex align-items-center gap-3 mb-3">
               <div class="profile-avatar-lg">
                 <i class="bi bi-person-fill"></i>
@@ -320,6 +378,309 @@
             </div>
           </div>
 
+          <!-- بطاقة محفظة الطالب الداخلية وسجل حركاتها (v2.0) -->
+          <div id="profileWalletSection" class="mb-3 d-none">
+            <div class="profile-wallet-banner svu-snow-edge p-3 p-md-4 mb-2">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2"
+              >
+                <div>
+                  <div class="small opacity-75 mb-1">
+                    <i class="bi bi-wallet-fill text-warning me-1"></i> رصيد
+                    محفظتك الداخلية
+                  </div>
+                  <div
+                    id="profWalletBalanceVal"
+                    class="fs-3 fw-bold text-warning"
+                  >
+                    0 ل.س
+                  </div>
+                  <div
+                    id="profWalletUsdHint"
+                    class="small opacity-75"
+                    dir="ltr"
+                  ></div>
+                </div>
+                <div class="text-end">
+                  <a
+                    href="order-request.html"
+                    class="btn btn-warning text-dark btn-sm fw-bold rounded-3 px-3"
+                  >
+                    <i class="bi bi-bag-check-fill me-1"></i> استخدم رصيدك بطلب
+                  </a>
+                </div>
+              </div>
+            </div>
+            <div class="profile-surface-card p-3">
+              <div
+                class="d-flex justify-content-between align-items-center mb-2"
+              >
+                <span class="fw-bold small text-primary">
+                  <i class="bi bi-clock-history me-1"></i> آخر حركات المحفظة
+                </span>
+                <span
+                  id="profWalletTxCount"
+                  class="badge bg-light text-muted border"
+                  >0 حركة</span
+                >
+              </div>
+              <div
+                id="profWalletHistoryWrap"
+                class="d-flex flex-column gap-2"
+                style="max-height: 200px; overflow-y: auto"
+              ></div>
+            </div>
+          </div>
+
+          <!-- بطاقة رتبة الولاء VIP وشريط التقدّم للرتبة التالية (v2.0) -->
+          <div id="profileLoyaltySection" class="mb-3 d-none">
+            <div class="profile-vip-banner svu-snow-edge p-3 p-md-4">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"
+              >
+                <div>
+                  <div class="small opacity-75">
+                    <i class="bi bi-trophy-fill text-warning me-1"></i> رتبة
+                    الولاء الحالية (VIP)
+                  </div>
+                  <div
+                    id="profLoyaltyTierTitle"
+                    class="fs-5 fw-bold text-warning mt-1"
+                  >
+                    مستجد
+                  </div>
+                </div>
+                <span
+                  id="profLoyaltyDiscountPill"
+                  class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold"
+                  >خصم 0%</span
+                >
+              </div>
+              <div
+                class="progress rounded-pill bg-white bg-opacity-25 mb-2"
+                style="height: 9px"
+              >
+                <div
+                  id="profLoyaltyProgressBar"
+                  class="progress-bar bg-warning"
+                  style="width: 10%"
+                ></div>
+              </div>
+              <div id="profLoyaltyNextHint" class="small opacity-75"></div>
+            </div>
+          </div>
+
+          <!-- بطاقة «ادعُ صديقك واربح» (المكافأة للداعي فقط) (v2.0) -->
+          <div id="profileReferralSection" class="mb-3 d-none">
+            <div class="profile-surface-card svu-spotlight-card p-3 p-md-4">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span
+                  class="badge bg-warning text-dark p-2 rounded-3"
+                  style="font-size: 1rem"
+                >
+                  <i class="bi bi-gift-fill"></i>
+                </span>
+                <div>
+                  <h6 class="fw-bold mb-0">ادعُ صديقك واربح رصيداً فورياً!</h6>
+                  <div
+                    id="profReferralRewardDesc"
+                    class="text-muted"
+                    style="font-size: 0.76rem"
+                  ></div>
+                </div>
+              </div>
+
+              <div class="input-group input-group-sm mb-2">
+                <span class="input-group-text bg-light fw-bold">كودك</span>
+                <input
+                  type="text"
+                  id="profRefCodeReadonly"
+                  class="form-control fw-bold text-center text-primary"
+                  dir="ltr"
+                  readonly
+                />
+                <button
+                  type="button"
+                  id="profCopyRefCodeBtn"
+                  class="btn btn-primary fw-bold px-3"
+                >
+                  <i class="bi bi-copy me-1"></i> نسخ الكود
+                </button>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  id="profCopyRefLinkBtn"
+                  class="btn btn-outline-primary btn-sm fw-semibold flex-grow-1 rounded-3"
+                >
+                  <i class="bi bi-link-45deg me-1"></i> نسخ رابط الدعوة المباشر
+                </button>
+                <a
+                  id="profShareRefWaBtn"
+                  href="#"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-success btn-sm fw-bold flex-grow-1 rounded-3"
+                >
+                  <i class="bi bi-whatsapp me-1"></i> أرسله لرفيقك على واتساب
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- بطاقة «مشواري نحو التخرج وحصادك الفصلي» (v2.0) -->
+          <div id="profileGraduationSection" class="mb-3 d-none">
+            <div class="profile-grad-card svu-snow-edge p-3 p-md-4">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"
+              >
+                <div>
+                  <span
+                    class="badge bg-warning text-dark rounded-pill px-2 py-1 mb-1"
+                    style="font-size: 0.7rem"
+                  >
+                    <i class="bi bi-mortarboard-fill me-1"></i> مشواري نحو
+                    التخرج وحصاد الفصل
+                  </span>
+                  <h6 class="fw-bold mb-0 text-white">
+                    إحصائياتك وإنجازك الأكاديمي في SVU
+                  </h6>
+                </div>
+                <button
+                  type="button"
+                  id="btnDownloadHarvestCard"
+                  class="btn btn-warning text-dark btn-sm fw-bold rounded-3"
+                >
+                  <i class="bi bi-image me-1"></i> حفظ بطاقة الإنجاز
+                </button>
+              </div>
+
+              <div class="row g-2 text-center mb-3">
+                <div class="col-4">
+                  <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                    <div
+                      id="gradCompletedCoursesVal"
+                      class="fs-5 fw-bold text-warning"
+                    >
+                      0
+                    </div>
+                    <div style="font-size: 0.7rem; opacity: 0.85">
+                      مادة منجزة
+                    </div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                    <div id="gradStudyHoursVal" class="fs-5 fw-bold text-info">
+                      0 س
+                    </div>
+                    <div style="font-size: 0.7rem; opacity: 0.85">
+                      ساعات التركيز
+                    </div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                    <div id="gradPlanPctVal" class="fs-5 fw-bold text-success">
+                      0%
+                    </div>
+                    <div style="font-size: 0.7rem; opacity: 0.85">
+                      تقدّم الخطة
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="progress rounded-pill bg-white bg-opacity-25 mb-2"
+                style="height: 8px"
+              >
+                <div
+                  id="gradPlanProgressBar"
+                  class="progress-bar bg-warning"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <div
+                class="d-flex justify-content-between align-items-center small opacity-75"
+                style="font-size: 0.74rem"
+              >
+                <span id="gradPlanSubText"
+                  >حدّد موادك المنجزة من خريطة الخطة الدراسية</span
+                >
+                <a
+                  href="index.html#academic-tools"
+                  class="text-warning text-decoration-none fw-bold"
+                >
+                  حدّث خطتك <i class="bi bi-arrow-left-short"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- بطاقة حجز استشارة أو شرح سريع + محادثة الاستشارة (v2.0) -->
+          <div id="profileConsultationsSection" class="mb-4 d-none">
+            <div class="svu-section-head mt-4 mb-2">
+              <h2 class="svu-section-title">
+                <i class="bi bi-headset text-success"></i>
+                <span>حجز استشارة أو شرح سريع</span>
+              </h2>
+            </div>
+
+            <div class="profile-surface-card p-3 p-md-4 mb-2">
+              <form id="studentBookConsultForm" class="row g-2 mb-3">
+                <div class="col-md-5">
+                  <label class="form-label small fw-semibold mb-1"
+                    >اختر الموعد المناسب</label
+                  >
+                  <select
+                    id="stuConsultSlotSelect"
+                    class="form-select form-select-sm fw-semibold"
+                    required
+                  ></select>
+                </div>
+                <div class="col-md-7">
+                  <label class="form-label small fw-semibold mb-1"
+                    >موضوع الاستشارة أو المادة *</label
+                  >
+                  <input
+                    type="text"
+                    id="stuConsultTopicInput"
+                    class="form-control form-control-sm"
+                    placeholder="مثال: استفسار حول مشروع التخرج أو تثبيت المواد"
+                    required
+                  />
+                </div>
+                <div class="col-12">
+                  <input
+                    type="text"
+                    id="stuConsultNotesInput"
+                    class="form-control form-control-sm"
+                    placeholder="تفاصيل مختصرة (اختياري)..."
+                  />
+                </div>
+                <div class="col-12 d-grid mt-1">
+                  <button
+                    type="submit"
+                    class="btn btn-success btn-sm fw-bold rounded-3 py-2"
+                  >
+                    <i class="bi bi-calendar-check-fill me-1"></i> إرسال طلب حجز
+                    الاستشارة
+                  </button>
+                </div>
+              </form>
+
+              <div class="small fw-bold text-primary mb-2">
+                <i class="bi bi-list-ul me-1"></i> استشاراتي المحجوزة:
+              </div>
+              <div
+                id="stuMyConsultationsList"
+                class="d-flex flex-column gap-2"
+              ></div>
+            </div>
+          </div>
+
           <!-- قائمة إعدادات الحساب (ستايل الأصيل المبسط) -->
           <div class="svu-section-head mt-4 mb-2">
             <h2 class="svu-section-title">
@@ -342,7 +703,28 @@
                   تعديل بياناتي وكلمة المرور
                 </div>
                 <p class="svu-service-row-desc">
-                  تحديث الاسم، رقم الواتساب، الفرع الدراسي، أو كلمة المرور
+                  تحديث الاسم، الصورة الشخصية، البريد، رقم الواتساب، أو كلمة
+                  المرور
+                </p>
+              </div>
+              <i class="bi bi-chevron-left text-muted"></i>
+            </button>
+
+            <button
+              type="button"
+              id="profileThemePickerRowBtn"
+              class="svu-service-row profile-action-row"
+            >
+              <span
+                class="svu-service-row-icon"
+                style="background: rgba(245, 158, 11, 0.14); color: #d97706"
+              >
+                <i class="bi bi-palette-fill"></i>
+              </span>
+              <div class="svu-service-row-body">
+                <div class="svu-service-row-title">تخصيص ألوان المنصة</div>
+                <p class="svu-service-row-desc">
+                  اختر طابع الألوان المفضّل لديك من بين 5 ثيمات أنيقة
                 </p>
               </div>
               <i class="bi bi-chevron-left text-muted"></i>
@@ -404,9 +786,33 @@
             </button>
 
             <a
+              href="https://www.facebook.com/share/g/1KqQm6WAJ7/"
+              target="_blank"
+              rel="noopener"
+              class="svu-service-row svu-facebook-link"
+            >
+              <span
+                class="svu-service-row-icon"
+                style="background: rgba(24, 119, 242, 0.12); color: #1877f2"
+              >
+                <i class="bi bi-facebook"></i>
+              </span>
+              <div class="svu-service-row-body">
+                <div class="svu-service-row-title">
+                  كروبنا الرسمي على فيسبوك
+                </div>
+                <p class="svu-service-row-desc">
+                  انضم لتجمّع طلاب الجامعة الافتراضية وتابع أحدث التنبيهات
+                </p>
+              </div>
+              <i class="bi bi-chevron-left text-muted"></i>
+            </a>
+
+            <a
               href="https://wa.me/963936460067"
               data-wa-text="مرحباً، أحتاج مساعدة بخصوص حسابي في منصة المرشد الأكاديمي A+"
               target="_blank"
+              rel="noopener"
               class="svu-service-row svu-wa-link"
             >
               <span
@@ -440,11 +846,75 @@
       </div>
     </main>
 
+    <!-- نافذة تخصيص ألوان المنصة (احتياطية) -->
+    <div class="modal fade" id="profileThemePickerModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="modal-header bg-primary text-white border-0 py-3">
+            <h6 class="modal-title fw-bold mb-0">
+              <i class="bi bi-palette-fill text-warning me-2"></i> تخصيص ألوان
+              المنصة
+            </h6>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div id="profileThemePickerBody" class="modal-body p-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة محادثة الاستشارة المباشرة مع المشرف -->
+    <div class="modal fade" id="studentConsultChatModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="modal-header bg-success text-white border-0 py-3">
+            <h6 id="stuConsultChatTitle" class="modal-title fw-bold mb-0">
+              محادثة الاستشارة
+            </h6>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body p-3">
+            <div
+              id="stuConsultChatStream"
+              class="d-flex flex-column gap-2 p-2 bg-light border rounded-3 mb-2"
+              style="height: 270px; overflow-y: auto"
+            ></div>
+            <div class="input-group input-group-sm">
+              <input
+                type="text"
+                id="stuConsultChatInput"
+                class="form-control"
+                placeholder="اكتب رسالتك للمشرف..."
+              />
+              <button
+                type="button"
+                id="stuConsultChatSendBtn"
+                class="btn btn-success fw-bold px-3"
+              >
+                إرسال
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 4. شريط التنقل السفلي الثابت للموبايل (تبويب «حسابي» مفعّل) -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
         <i class="bi bi-house-door-fill"></i>
         <span>الرئيسية</span>
+      </a>
+      <a href="index.html#academic-tools" class="svu-bottom-item">
+        <i class="bi bi-tools"></i>
+        <span>الأدوات</span>
       </a>
       <a href="order-request.html" class="svu-bottom-item">
         <i class="bi bi-plus-square-fill"></i>
@@ -474,11 +944,21 @@
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <!-- ملفات المنصة -->
     <script src="assets/js/data.js"></script>
+    <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
 
     <script>
+      let _activeStuConsultId = null;
+
+      function isProfFeatOn(key) {
+        return typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
+          ? SVU_FEATURES.isEnabled(key)
+          : true;
+      }
+
       function syncProfileThemeUI() {
         const isDark = document.body.classList.contains("dark-mode");
         document
@@ -515,11 +995,532 @@
         syncProfileThemeUI();
       }
 
+      function openProfileThemePicker() {
+        if (
+          window.SVU_EFFECTS &&
+          typeof window.SVU_EFFECTS.openThemePicker === "function"
+        ) {
+          window.SVU_EFFECTS.openThemePicker();
+          return;
+        }
+
+        const body = document.getElementById("profileThemePickerBody");
+        const modalEl = document.getElementById("profileThemePickerModal");
+        if (!body || !modalEl) return;
+        const current = window.SVU_EFFECTS?.getTheme
+          ? window.SVU_EFFECTS.getTheme()
+          : "default";
+        const themes = [
+          {
+            id: "default",
+            name: "الأصيل الكحلي والذهبي",
+            c1: "#0f2942",
+            c2: "#f59e0b",
+          },
+          {
+            id: "emerald",
+            name: "الأخضر الزمردي الهادئ",
+            c1: "#0c5947",
+            c2: "#10b981",
+          },
+          {
+            id: "royal",
+            name: "البنفسجي الملكي",
+            c1: "#451a6e",
+            c2: "#9333ea",
+          },
+          {
+            id: "warm_read",
+            name: "الغروب الدافئ (وضع القراءة)",
+            c1: "#5c2812",
+            c2: "#d97706",
+          },
+          {
+            id: "midnight",
+            name: "الليلي العميق (السماوي)",
+            c1: "#13233b",
+            c2: "#0ea5e9",
+          },
+        ];
+        body.innerHTML =
+          '<div class="d-flex flex-column gap-2">' +
+          themes
+            .map(function (t) {
+              return (
+                '<div class="svu-theme-swatch ' +
+                (current === t.id ? "is-active" : "") +
+                '" data-pick-prof-theme="' +
+                t.id +
+                '">' +
+                '<div class="d-flex align-items-center gap-2">' +
+                '<span style="width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,' +
+                t.c1 +
+                "," +
+                t.c2 +
+                ');display:inline-block;"></span>' +
+                '<span class="fw-bold small">' +
+                escapeHtml(t.name) +
+                "</span></div>" +
+                (current === t.id
+                  ? '<i class="bi bi-check-circle-fill text-success"></i>'
+                  : "") +
+                "</div>"
+              );
+            })
+            .join("") +
+          "</div>";
+
+        body.querySelectorAll("[data-pick-prof-theme]").forEach(function (el) {
+          el.addEventListener("click", function () {
+            window.SVU_EFFECTS?.applyTheme?.(
+              el.getAttribute("data-pick-prof-theme"),
+              true,
+            );
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            if (typeof showToast === "function") {
+              showToast("تم تطبيق طابع الألوان الجديد بنجاح!", "success");
+            }
+          });
+        });
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+
+      function renderProfileWallet(student) {
+        const sec = document.getElementById("profileWalletSection");
+        if (!sec) return;
+        const show = isProfFeatOn("studentWallet");
+        sec.classList.toggle("d-none", !show);
+        if (!show) return;
+
+        const bal = Math.max(0, Number(student.walletBalance || 0));
+        document.getElementById("profWalletBalanceVal").textContent =
+          formatPrice(bal);
+        const usdEl = document.getElementById("profWalletUsdHint");
+        if (usdEl) {
+          const usd =
+            SVU_CONFIG.exchangeRateEnabled && bal > 0
+              ? convertSypToUsd(bal)
+              : 0;
+          usdEl.textContent = usd > 0 ? "≈ " + formatUsdPrice(usd) : "";
+        }
+
+        const history = Array.isArray(student.walletHistory)
+          ? student.walletHistory
+          : [];
+        document.getElementById("profWalletTxCount").textContent =
+          history.length + " حركة";
+
+        const wrap = document.getElementById("profWalletHistoryWrap");
+        if (!wrap) return;
+        if (history.length === 0) {
+          wrap.innerHTML =
+            '<div class="text-center text-muted small py-3">لا توجد حركات مسجلة في محفظتك بعد — اربح رصيداً من دعوة أصدقائك أو عجلة الحظ!</div>';
+          return;
+        }
+        wrap.innerHTML = history
+          .slice(0, 25)
+          .map(function (h) {
+            const isPlus = Number(h.amount || 0) >= 0;
+            return (
+              '<div class="p-2 px-3 bg-light border rounded-3 d-flex justify-content-between align-items-center gap-2 small">' +
+              '<div><div class="fw-semibold">' +
+              escapeHtml(h.reason || "حركة محفظة") +
+              '</div><div class="text-muted" style="font-size:0.72rem;">' +
+              formatArabicDateTime(h.at) +
+              "</div></div>" +
+              '<span class="badge ' +
+              (isPlus ? "bg-success" : "bg-danger") +
+              ' text-nowrap" dir="ltr">' +
+              (isPlus ? "+" : "") +
+              formatPrice(h.amount) +
+              "</span></div>"
+            );
+          })
+          .join("");
+      }
+
+      function renderProfileLoyalty(student) {
+        const sec = document.getElementById("profileLoyaltySection");
+        if (!sec) return;
+        const show =
+          isProfFeatOn("loyaltyRanks") &&
+          typeof getStudentLoyaltyRank === "function";
+        sec.classList.toggle("d-none", !show);
+        if (!show) return;
+
+        const info = getStudentLoyaltyRank(student);
+        if (!info || !info.tier) return;
+
+        document.getElementById("profLoyaltyTierTitle").textContent =
+          info.tier.name || "مستجد";
+        const disc = Number(info.tier.discountPercent || 0);
+        document.getElementById("profLoyaltyDiscountPill").textContent =
+          disc > 0 ? "خصم تلقائي " + disc + "%" : "ابدأ رحلتك الآن";
+
+        const pct = Math.min(100, Math.max(8, Number(info.progressPct || 0)));
+        document.getElementById("profLoyaltyProgressBar").style.width =
+          pct + "%";
+
+        const hintEl = document.getElementById("profLoyaltyNextHint");
+        if (hintEl) {
+          if (info.nextTier) {
+            const need = Math.max(
+              1,
+              Number(info.nextTier.minOrders || 0) -
+                Number(info.completedOrders || 0),
+            );
+            hintEl.textContent =
+              "متبقي " +
+              need +
+              " طلب مكتمل للوصول إلى رتبة «" +
+              info.nextTier.name +
+              "» (خصم " +
+              Number(info.nextTier.discountPercent || 0) +
+              "%)";
+          } else {
+            hintEl.textContent =
+              "أنت في أعلى رتبة ولاء بالمنصة! تستمتع بأعلى خصم دائم تلقائياً.";
+          }
+        }
+      }
+
+      function renderProfileReferral(student) {
+        const sec = document.getElementById("profileReferralSection");
+        if (!sec) return;
+        const show =
+          isProfFeatOn("referralProgram") &&
+          typeof SVU_AUTH.getStudentReferralCode === "function";
+        sec.classList.toggle("d-none", !show);
+        if (!show) return;
+
+        const code = SVU_AUTH.getStudentReferralCode(student);
+        const refLink =
+          window.location.origin +
+          window.location.pathname.replace(/[^/]*$/, "auth.html") +
+          "?tab=register&ref=" +
+          encodeURIComponent(code);
+
+        const val = Number(SVU_CONFIG.referralRewardValue || 25000);
+        const rewardTxt =
+          SVU_CONFIG.referralRewardType === "percent"
+            ? val + "% مكافأة"
+            : formatPrice(val);
+        document.getElementById("profReferralRewardDesc").textContent =
+          "عند تسجيل صديقك بكودك وإتمام أول طلب له، تحصل أنت على " +
+          rewardTxt +
+          " تلقائياً في محفظتك!";
+
+        document.getElementById("profRefCodeReadonly").value = code;
+        document.getElementById("profCopyRefCodeBtn").onclick = function () {
+          svuCopyText(code, "تم نسخ كود الدعوة: " + code);
+        };
+        document.getElementById("profCopyRefLinkBtn").onclick = function () {
+          svuCopyText(refLink, "تم نسخ رابط الدعوة المباشر!");
+        };
+        const waMsg =
+          "سجّل بحسابك في منصة " +
+          (SVU_CONFIG.brandName || "المرشد الأكاديمي A+") +
+          " لخدمات طلاب الجامعة الافتراضية باستخدام كود الدعوة (" +
+          code +
+          "):\n" +
+          refLink;
+        document.getElementById("profShareRefWaBtn").href =
+          "https://wa.me/?text=" + encodeURIComponent(waMsg);
+      }
+
+      function getStudentPlanSummary(student) {
+        const progKey = student.program || "tic";
+        const plan =
+          typeof SVU_V2_MANAGER !== "undefined"
+            ? SVU_V2_MANAGER.getContent().studyPlans?.[progKey] || []
+            : [];
+        let completed = [];
+        if (
+          student.completedCourses &&
+          Array.isArray(student.completedCourses[progKey])
+        ) {
+          completed = student.completedCourses[progKey];
+        } else {
+          try {
+            const raw = localStorage.getItem(
+              "svu_completed_courses_" + student.id + "_" + progKey,
+            );
+            completed = raw ? JSON.parse(raw) : [];
+          } catch (e) {}
+        }
+        const total = plan.length;
+        const doneCount = Array.isArray(completed) ? completed.length : 0;
+        const pct =
+          total > 0 ? Math.min(100, Math.round((doneCount / total) * 100)) : 0;
+        return { total: total, done: doneCount, pct: pct };
+      }
+
+      function downloadStudentHarvestCard(student) {
+        const planInfo = getStudentPlanSummary(student);
+        const progName = SVU_PROGRAMS[student.program]?.name || student.program;
+        const studyHrs = (Number(student.studyMinutesTotal || 0) / 60).toFixed(
+          1,
+        );
+        const orders = SVU_DB.getOrdersByStudent(student);
+        const doneOrders = orders.filter(function (o) {
+          return o.status === "done";
+        }).length;
+        const rank =
+          typeof getStudentLoyaltyRank === "function"
+            ? getStudentLoyaltyRank(student)?.tier?.name || "مستجد"
+            : "طالب A+";
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 720;
+        canvas.height = 460;
+        const ctx = canvas.getContext("2d");
+
+        const grd = ctx.createLinearGradient(0, 0, 720, 460);
+        grd.addColorStop(0, "#0f2942");
+        grd.addColorStop(0.55, "#1e3a8a");
+        grd.addColorStop(1, "#312e81");
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, 720, 460);
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(0, 0, 720, 10);
+
+        ctx.direction = "rtl";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 26px Tahoma, Arial, sans-serif";
+        ctx.fillText(
+          "بطاقة مشواري نحو التخرج — " + (SVU_CONFIG.brandName || "A+"),
+          360,
+          58,
+        );
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 32px Tahoma, Arial, sans-serif";
+        ctx.fillText(student.fullName || "طالب SVU", 360, 114);
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "19px Tahoma, Arial, sans-serif";
+        ctx.fillText(progName + "  •  رتبة الولاء: " + rank, 360, 152);
+
+        const stats = [
+          { lbl: "مواد منجزة", val: String(planInfo.done) },
+          { lbl: "تقدّم الخطة", val: planInfo.pct + "%" },
+          { lbl: "ساعات التركيز", val: studyHrs + " س" },
+          { lbl: "طلبات مكتملة", val: String(doneOrders) },
+        ];
+        stats.forEach(function (st, idx) {
+          const x = 52 + idx * 158;
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.fillRect(x, 200, 142, 115);
+          ctx.fillStyle = "#f59e0b";
+          ctx.font = "bold 30px Tahoma, Arial, sans-serif";
+          ctx.fillText(st.val, x + 71, 255);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "16px Tahoma, Arial, sans-serif";
+          ctx.fillText(st.lbl, x + 71, 292);
+        });
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "16px Tahoma, Arial, sans-serif";
+        ctx.fillText(
+          "منصة المرشد الأكاديمي A+ لطلاب الجامعة الافتراضية السورية (SVU)",
+          360,
+          415,
+        );
+
+        const a = document.createElement("a");
+        a.download = "SVU_Harvest_" + (student.studentId || "Card") + ".png";
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (typeof playNotificationSound === "function") {
+          playNotificationSound("success");
+        }
+        if (typeof showToast === "function") {
+          showToast("تم حفظ بطاقة مشوارك الأكاديمي كصورة بنجاح!", "success");
+        }
+      }
+
+      function renderProfileGraduationCard(student) {
+        const sec = document.getElementById("profileGraduationSection");
+        if (!sec) return;
+        const show =
+          isProfFeatOn("graduationCard") || isProfFeatOn("semesterWrapped");
+        sec.classList.toggle("d-none", !show);
+        if (!show) return;
+
+        const info = getStudentPlanSummary(student);
+        const studyHrs = (Number(student.studyMinutesTotal || 0) / 60).toFixed(
+          1,
+        );
+
+        document.getElementById("gradCompletedCoursesVal").textContent = String(
+          info.done,
+        );
+        document.getElementById("gradStudyHoursVal").textContent =
+          studyHrs + " س";
+        document.getElementById("gradPlanPctVal").textContent = info.pct + "%";
+        document.getElementById("gradPlanProgressBar").style.width =
+          info.pct + "%";
+        document.getElementById("gradPlanSubText").textContent =
+          info.total > 0
+            ? "أنجزت " +
+              info.done +
+              " من أصل " +
+              info.total +
+              " مادة في خطة فرعك"
+            : "حدّد موادك المنجزة من خريطة الخطة الدراسية";
+
+        document.getElementById("btnDownloadHarvestCard").onclick =
+          function () {
+            downloadStudentHarvestCard(student);
+          };
+      }
+
+      function renderStudentConsultChatStream() {
+        if (!_activeStuConsultId || typeof SVU_V2_MANAGER === "undefined")
+          return;
+        const item = (SVU_V2_MANAGER.getCommunity().consultations || []).find(
+          function (c) {
+            return c.id === _activeStuConsultId;
+          },
+        );
+        if (!item) return;
+
+        document.getElementById("stuConsultChatTitle").textContent =
+          "استشارة: " + item.topic;
+        const stream = document.getElementById("stuConsultChatStream");
+        const msgs = Array.isArray(item.messages) ? item.messages : [];
+        if (msgs.length === 0) {
+          stream.innerHTML =
+            '<div class="text-center text-muted small py-4">اكتب سؤالك هنا وسيرد عليك المشرف مباشرة.</div>';
+          return;
+        }
+        stream.innerHTML = msgs
+          .map(function (m) {
+            const isStu = m.senderType === "student";
+            return (
+              '<div class="p-2 px-3 rounded-3 small ' +
+              (isStu
+                ? "ms-auto bg-success text-white"
+                : "me-auto bg-white border") +
+              '" style="max-width:85%;">' +
+              '<div class="fw-bold mb-1" style="font-size:0.7rem;opacity:0.85;">' +
+              escapeHtml(m.senderName || (isStu ? "أنت" : "المشرف")) +
+              "</div><div>" +
+              escapeHtml(m.text) +
+              "</div></div>"
+            );
+          })
+          .join("");
+        stream.scrollTop = stream.scrollHeight;
+      }
+
+      function openStudentConsultChat(consultId) {
+        _activeStuConsultId = consultId;
+        renderStudentConsultChatStream();
+        bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("studentConsultChatModal"),
+        ).show();
+      }
+
+      function renderProfileConsultations(student) {
+        const sec = document.getElementById("profileConsultationsSection");
+        if (!sec || typeof SVU_V2_MANAGER === "undefined") return;
+        const show = isProfFeatOn("consultations");
+        sec.classList.toggle("d-none", !show);
+        if (!show) return;
+
+        const slots = (
+          SVU_V2_MANAGER.getContent().consultationSlots || []
+        ).filter(function (s) {
+          return s.active !== false;
+        });
+        const sel = document.getElementById("stuConsultSlotSelect");
+        if (sel) {
+          sel.innerHTML =
+            slots.length === 0
+              ? '<option value="تنسيق موعد عبر الدردشة">تنسيق موعد عبر الدردشة</option>'
+              : slots
+                  .map(function (s) {
+                    const lbl = s.day + " — " + s.time;
+                    return (
+                      '<option value="' +
+                      escapeHtml(lbl) +
+                      '">' +
+                      escapeHtml(lbl) +
+                      "</option>"
+                    );
+                  })
+                  .join("");
+        }
+
+        const mine = (SVU_V2_MANAGER.getCommunity().consultations || []).filter(
+          function (c) {
+            return c.studentAccountId === student.id;
+          },
+        );
+        const listEl = document.getElementById("stuMyConsultationsList");
+        if (!listEl) return;
+
+        if (mine.length === 0) {
+          listEl.innerHTML =
+            '<div class="text-muted small text-center py-2">لم تحجز أي استشارة بعد.</div>';
+          return;
+        }
+
+        const stMap = {
+          pending: { lbl: "بانتظار الموافقة", cls: "bg-warning text-dark" },
+          approved: { lbl: "مقبولة — الشات مفتوح", cls: "bg-success" },
+          completed: { lbl: "مكتملة", cls: "bg-secondary" },
+          rejected: { lbl: "معتذر عنها", cls: "bg-danger" },
+        };
+
+        listEl.innerHTML = mine
+          .map(function (c) {
+            const st = stMap[c.status] || stMap.pending;
+            return (
+              '<div class="p-2 px-3 bg-light border rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">' +
+              '<div><div class="fw-bold">' +
+              escapeHtml(c.topic) +
+              '</div><div class="text-muted" style="font-size:0.74rem;">الموعد: ' +
+              escapeHtml(c.slotLabel) +
+              "</div></div>" +
+              '<div class="d-flex align-items-center gap-1">' +
+              '<span class="badge ' +
+              st.cls +
+              ' rounded-pill">' +
+              st.lbl +
+              "</span>" +
+              (c.status === "approved"
+                ? '<button type="button" class="btn btn-sm btn-success py-0 px-2" onclick="openStudentConsultChat(\'' +
+                  escapeHtml(c.id) +
+                  '\')"><i class="bi bi-chat-dots me-1"></i>فتح الشات</button>'
+                : "") +
+              "</div></div>"
+            );
+          })
+          .join("");
+      }
+
       function renderStudentProfilePage() {
         const guard = document.getElementById("profileAuthGuard");
         const main = document.getElementById("profileMainContent");
         const student =
           typeof SVU_AUTH !== "undefined" ? SVU_AUTH.getCurrentStudent() : null;
+
+        if (window.SVU_EFFECTS?.renderSkyHeader) {
+          window.SVU_EFFECTS.renderSkyHeader("profileSkyHeaderWrap", {
+            name: student ? student.fullName : "",
+          });
+        }
+
+        const themeRowBtn = document.getElementById("profileThemePickerRowBtn");
+        if (themeRowBtn) {
+          themeRowBtn.classList.toggle("d-none", !isProfFeatOn("customThemes"));
+        }
 
         if (!student) {
           if (guard) guard.classList.remove("d-none");
@@ -574,15 +1575,143 @@
               return o.status === "done";
             }).length;
         }
+
+        renderProfileWallet(student);
+        renderProfileLoyalty(student);
+        renderProfileReferral(student);
+        renderProfileGraduationCard(student);
+        renderProfileConsultations(student);
+        if (typeof syncProfilePageAvatarAndExtras === "function") {
+          syncProfilePageAvatarAndExtras();
+        }
+        if (_activeStuConsultId) renderStudentConsultChatStream();
       }
 
       document.addEventListener("DOMContentLoaded", async function () {
+        try {
+          const savedDark =
+            localStorage.getItem("svu_dark_mode") === "1" ||
+            localStorage.getItem("svu_theme") === "dark";
+          if (savedDark) document.body.classList.add("dark-mode");
+        } catch (e) {}
         syncProfileThemeUI();
 
         if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
           await SVU_CLOUD.ready;
         }
         renderStudentProfilePage();
+
+        document
+          .getElementById("profileThemePickerRowBtn")
+          ?.addEventListener("click", openProfileThemePicker);
+
+        // حجز استشارة جديدة
+        document
+          .getElementById("studentBookConsultForm")
+          ?.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const stu = SVU_AUTH.getCurrentStudent();
+            if (!stu || typeof SVU_V2_MANAGER === "undefined") return;
+            const slotLabel =
+              document.getElementById("stuConsultSlotSelect")?.value || "";
+            const topic = document
+              .getElementById("stuConsultTopicInput")
+              ?.value.trim();
+            const notes =
+              document.getElementById("stuConsultNotesInput")?.value.trim() ||
+              "";
+            if (!topic) return;
+
+            const list = JSON.parse(
+              JSON.stringify(SVU_V2_MANAGER.getCommunity().consultations || []),
+            );
+            list.unshift({
+              id: "CNS-" + Date.now().toString(36),
+              studentAccountId: stu.id,
+              studentName: stu.fullName,
+              studentId: stu.studentId,
+              slotLabel: slotLabel,
+              topic: topic,
+              notes: notes,
+              status: "pending",
+              messages: [],
+              createdAt: new Date().toISOString(),
+            });
+            await SVU_V2_MANAGER.saveCommunity({ consultations: list });
+
+            if (typeof SVU_NOTIFICATIONS !== "undefined") {
+              SVU_NOTIFICATIONS.addAdminLog({
+                category: "consultation",
+                title: "طلب حجز استشارة جديدة",
+                message:
+                  "طلب الطالب " +
+                  stu.fullName +
+                  " استشارة (" +
+                  topic +
+                  ") في موعد: " +
+                  slotLabel,
+                studentAccountId: stu.id,
+              });
+            }
+
+            e.target.reset();
+            if (typeof playNotificationSound === "function") {
+              playNotificationSound("success");
+            }
+            if (typeof showToast === "function") {
+              showToast(
+                "تم إرسال طلب حجز الاستشارة بنجاح! سيصلك إشعار فور الموافقة.",
+                "success",
+              );
+            }
+            renderStudentProfilePage();
+          });
+
+        // إرسال رسالة في محادثة الاستشارة
+        const sendConsultReply = async function () {
+          const inp = document.getElementById("stuConsultChatInput");
+          const txt = inp ? inp.value.trim() : "";
+          if (!_activeStuConsultId || !txt) return;
+          if (typeof SVU_V2_MANAGER.addConsultationMessage === "function") {
+            await SVU_V2_MANAGER.addConsultationMessage(
+              _activeStuConsultId,
+              txt,
+              "student",
+            );
+          } else {
+            const stu = SVU_AUTH.getCurrentStudent();
+            const list = JSON.parse(
+              JSON.stringify(SVU_V2_MANAGER.getCommunity().consultations || []),
+            );
+            const target = list.find(function (c) {
+              return c.id === _activeStuConsultId;
+            });
+            if (target) {
+              if (!Array.isArray(target.messages)) target.messages = [];
+              target.messages.push({
+                senderType: "student",
+                senderName: stu ? stu.fullName : "الطالب",
+                text: txt,
+                at: new Date().toISOString(),
+              });
+              await SVU_V2_MANAGER.saveCommunity({ consultations: list });
+            }
+          }
+          if (inp) inp.value = "";
+          renderStudentConsultChatStream();
+        };
+
+        document
+          .getElementById("stuConsultChatSendBtn")
+          ?.addEventListener("click", sendConsultReply);
+        document
+          .getElementById("stuConsultChatInput")
+          ?.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              sendConsultReply();
+            }
+          });
 
         const editBtn = document.getElementById("profileEditBtn");
         if (editBtn) {
@@ -653,15 +1782,23 @@
               confirmed = confirm("هل تريد تسجيل الخروج من حسابك الحالي؟");
             }
             if (confirmed && typeof SVU_AUTH !== "undefined") {
-              SVU_AUTH.logout();
+              await SVU_AUTH.logout();
               window.location.href = "index.html";
             }
           });
         }
       });
 
-      window.addEventListener("svu:students-updated", renderStudentProfilePage);
-      window.addEventListener("svu:orders-updated", renderStudentProfilePage);
+      [
+        "svu:students-updated",
+        "svu:orders-updated",
+        "svu:catalog-updated",
+        "svu:v2-content-updated",
+        "svu:v2-community-updated",
+        "svu:auth-state-ready",
+      ].forEach(function (evt) {
+        window.addEventListener(evt, renderStudentProfilePage);
+      });
     </script>
   </body>
 </html>

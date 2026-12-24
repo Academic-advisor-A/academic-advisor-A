@@ -6,6 +6,7 @@
     <!-- إعدادات تطبيق الطلاب المستقل (Student PWA) -->
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0f2942" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -34,12 +35,13 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-    <!-- Custom CSS -->
+    <!-- Custom CSS + محرك الأجواء والتفاعل -->
     <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/svu-effects.css" />
 
     <style>
       /* =========================================================
-         تنسيقات صفحة الدخول والتسجيل — ستايل الأصيل المبسط (نهاري + ليلي)
+         تنسيقات صفحة الدخول والتسجيل — ستايل الأصيل المبسط v2.0 (نهاري + ليلي)
          ========================================================= */
       .auth-surface-card {
         background-color: var(--surface);
@@ -168,10 +170,10 @@
       }
     </style>
   </head>
-  <body class="has-bottom-nav">
+  <body class="has-bottom-nav" data-svu-page="student">
     <!-- =========================================================
-1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
-       ========================================================= -->
+         1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
+         ========================================================= -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
         <span class="svu-app-brand-badge">A+</span>
@@ -207,8 +209,8 @@
     </header>
 
     <!-- =========================================================
-2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
-       ========================================================= -->
+         2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
+         ========================================================= -->
     <nav
       class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
     >
@@ -230,6 +232,11 @@
           <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
             <li class="nav-item">
               <a class="nav-link" href="index.html">الرئيسية</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html#academic-tools"
+                >الأدوات الأكاديمية</a
+              >
             </li>
             <li class="nav-item">
               <a class="nav-link" href="index.html#services">الخدمات</a>
@@ -263,8 +270,8 @@
     </nav>
 
     <!-- =========================================================
-3. ترويسة الديسكتوب (مخفية على الموبايل لفتح بطاقة الدخول فوراً)
-       ========================================================= -->
+         3. ترويسة الديسكتوب (مخفية على الموبايل لفتح بطاقة الدخول فوراً)
+         ========================================================= -->
     <section class="hero-section py-4 d-none d-lg-block">
       <div class="container text-center">
         <span
@@ -282,12 +289,15 @@
     </section>
 
     <!-- =========================================================
-4. بطاقة الدخول والتسجيل (مع شعاع الإطار الذهبي الدوّار)
-       ========================================================= -->
+         4. بطاقة الدخول والتسجيل (مع شعاع الإطار الذهبي الدوّار)
+         ========================================================= -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
         <div class="row justify-content-center">
           <div class="col-md-10 col-lg-7 col-xl-6">
+            <!-- ترويسة السماء المتفاعلة -->
+            <div id="authSkyHeaderWrap" class="mb-3"></div>
+
             <!-- تنبيه يظهر عند التحويل من صفحة محمية -->
             <div id="authRedirectNotice" class="auth-notice-box d-none mb-3">
               <i class="bi bi-shield-exclamation me-1"></i>
@@ -297,7 +307,7 @@
             </div>
 
             <div class="svu-beam-shell" id="authBeamCardShell">
-              <div class="auth-surface-card p-3 p-md-4 p-lg-5">
+              <div class="auth-surface-card svu-snow-edge p-3 p-md-4 p-lg-5">
                 <!-- تعريف مختصر يظهر على الموبايل داخل البطاقة -->
                 <div class="text-center mb-3 d-lg-none">
                   <div class="auth-mobile-logo mb-2">A+</div>
@@ -631,8 +641,8 @@
     </main>
 
     <!-- =========================================================
-    نافذة التحقق من البريد الإلكتروني عبر الكود (OTP Modal)
-       ========================================================= -->
+         نافذة التحقق من البريد الإلكتروني عبر الكود (OTP Modal)
+         ========================================================= -->
     <div
       class="modal fade"
       id="otpVerifyModal"
@@ -739,8 +749,8 @@
     </div>
 
     <!-- =========================================================
-    نافذة استعادة كلمة المرور عبر البريد الإلكتروني (Forgot Password Modal)
-       ========================================================= -->
+         نافذة استعادة كلمة المرور عبر البريد الإلكتروني (Forgot Password Modal)
+         ========================================================= -->
     <div
       class="modal fade"
       id="forgotPassModal"
@@ -789,6 +799,7 @@
                 id="forgotNoEmailWaBtn"
                 href="#"
                 target="_blank"
+                rel="noopener"
                 class="btn btn-success btn-sm fw-bold px-4 py-2 rounded-3"
               >
                 <i class="bi bi-whatsapp me-1"></i> تواصل مع الدعم عبر واتساب
@@ -825,7 +836,7 @@
                   id="forgotSendCodeBtn"
                   class="btn btn-accent btn-lg py-2 rounded-3 fw-bold shadow-sm"
                 >
-                  <i class="bi bi-send-fill me-1"></i> إرسال رمز الاستعادة
+                  <i class="bi bi-send-fill me-1"></i> إرسال رابط الاستعادة
                 </button>
               </div>
             </form>
@@ -960,8 +971,8 @@
     </div>
 
     <!-- =========================================================
-5. الفوتر (للشاشات الكبيرة فقط)
-       ========================================================= -->
+         5. الفوتر (للشاشات الكبيرة فقط)
+         ========================================================= -->
     <footer class="footer-custom pt-5 pb-4 mt-4 d-none d-lg-block">
       <div class="container">
         <div class="row g-4 mb-4">
@@ -990,6 +1001,7 @@
                 <a
                   href="https://wa.me/963936460067"
                   target="_blank"
+                  rel="noopener"
                   class="d-flex align-items-center gap-2 svu-wa-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
@@ -1001,10 +1013,22 @@
                 <a
                   href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
                   target="_blank"
+                  rel="noopener"
                   class="d-flex align-items-center gap-2 svu-channel-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
                   <span>قناة الواتساب الرسمية</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.facebook.com/share/g/1KqQm6WAJ7/"
+                  target="_blank"
+                  rel="noopener"
+                  class="d-flex align-items-center gap-2 svu-facebook-link"
+                >
+                  <i class="bi bi-facebook text-primary fs-5"></i>
+                  <span>كروب فيسبوك الرسمي</span>
                 </a>
               </li>
             </ul>
@@ -1024,6 +1048,7 @@
       href="https://wa.me/963936460067"
       data-wa-text="مرحباً، أحتاج مساعدة في حسابي على منصة المرشد الأكاديمي A+"
       target="_blank"
+      rel="noopener"
       class="floating-whatsapp svu-wa-link"
       title="تواصل معنا عبر واتساب"
     >
@@ -1032,12 +1057,16 @@
     </a>
 
     <!-- =========================================================
-6. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
-       ========================================================= -->
+         6. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+         ========================================================= -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
         <i class="bi bi-house-door-fill"></i>
         <span>الرئيسية</span>
+      </a>
+      <a href="index.html#academic-tools" class="svu-bottom-item">
+        <i class="bi bi-tools"></i>
+        <span>الأدوات</span>
       </a>
       <a href="order-request.html" class="svu-bottom-item">
         <i class="bi bi-plus-square-fill"></i>
@@ -1067,11 +1096,13 @@
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <!-- ملفات المنصة -->
     <script src="assets/js/data.js"></script>
+    <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
 
-    <!-- ربط الوضع الليلي + الشريط السفلي -->
+    <!-- ربط الوضع الليلي + ترويسة السماء + الشريط السفلي -->
     <script>
       function syncStudentThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
@@ -1105,6 +1136,9 @@
           if (savedDark) document.body.classList.add("dark-mode");
         } catch (e) {}
         syncStudentThemeIcons();
+        if (window.SVU_EFFECTS?.renderSkyHeader) {
+          window.SVU_EFFECTS.renderSkyHeader("authSkyHeaderWrap");
+        }
       });
     </script>
   </body>

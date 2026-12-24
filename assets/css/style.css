@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap");
 
 /* =========================================================
-   1. متغيرات التصميم (النهاري والليلي) - ستايل الأصيل المبسط الموحّد
+   1. متغيرات التصميم (النهاري والليلي + ثيمات الألوان v2.0)
    ========================================================= */
 :root {
   --primary-color: #0f2942;
@@ -23,6 +23,37 @@
   --bottom-nav-height: 68px;
 }
 
+/* ثيمات الألوان الإضافية (تعمل في الوضعين النهاري والليلي) */
+body[data-svu-theme="emerald"] {
+  --primary-color: #064e3b;
+  --secondary-color: #0f766e;
+  --accent-color: #10b981;
+  --accent-hover: #059669;
+}
+
+body[data-svu-theme="royal"] {
+  --primary-color: #3b0764;
+  --secondary-color: #6d28d9;
+  --accent-color: #a855f7;
+  --accent-hover: #9333ea;
+}
+
+body[data-svu-theme="warm_read"] {
+  --primary-color: #431407;
+  --secondary-color: #9a3412;
+  --accent-color: #ea580c;
+  --accent-hover: #c2410c;
+  --app-bg: #faf5ef;
+  --light-bg: #faf5ef;
+}
+
+body[data-svu-theme="midnight"] {
+  --primary-color: #0f172a;
+  --secondary-color: #0284c7;
+  --accent-color: #38bdf8;
+  --accent-hover: #0ea5e9;
+}
+
 body.dark-mode {
   --app-bg: #0b1120;
   --light-bg: #0b1120;
@@ -35,7 +66,16 @@ body.dark-mode {
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-* {
+body.dark-mode[data-svu-theme="warm_read"] {
+  --app-bg: #17110d;
+  --surface: #221914;
+  --surface-alt: #2e221b;
+  --border-color: #443328;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -253,7 +293,6 @@ body.dark-mode .svu-bottom-item.active::before {
   animation: svuPulseDot 1.8s infinite;
 }
 
-/* مساحة سفلية تلقائية لتطبيق الطلاب على جميع الشاشات */
 body.has-bottom-nav {
   padding-bottom: calc(
     var(--bottom-nav-height) + 20px + env(safe-area-inset-bottom, 0px)
@@ -422,7 +461,6 @@ body.dark-mode .svu-price-chip {
   color: #fcd34d;
 }
 
-/* بطاقة الطلب المضغوطة ذات الشريط العلوي الملوّن حسب الحالة */
 .svu-order-card {
   background-color: var(--surface);
   border: 1px solid var(--border-color);
@@ -703,7 +741,6 @@ body.dark-mode .faq-accordion .accordion-button:not(.collapsed) {
   font-size: 1.35rem;
 }
 
-/* فوتر نظيف متناسق مع ستايل الأصيل المبسط في الوضعين النهاري والليلي */
 .footer-custom {
   background-color: var(--surface);
   color: var(--text-muted);
@@ -1061,10 +1098,7 @@ body.dark-mode .svu-live-badge {
 
 /* =========================================================
    8. توحيد ستايل «الأصيل المبسط» على الموبايل واللابتوب معاً
-      (تطبيق الطلاب + لوحة التحكم)
    ========================================================= */
-
-/* --- أ) تطبيق الطلاب الموحّد على اللابتوب والشاشات الكبيرة --- */
 body.has-bottom-nav .navbar-custom {
   display: none !important;
 }
@@ -1088,12 +1122,10 @@ body.has-bottom-nav .hero-desktop-only {
   display: none !important;
 }
 
-/* إخفاء البانر الأزرق القديم في صفحات طلباتي والطلب والدخول */
 body.has-bottom-nav section.hero-section.d-lg-block {
   display: none !important;
 }
 
-/* توحيد عناوين الأقسام بستايل الأصيل المبسط */
 body.has-bottom-nav .svu-section-head.d-lg-none {
   display: flex !important;
 }
@@ -1104,7 +1136,6 @@ body.has-bottom-nav #faq > .container > .text-center.d-lg-block {
   display: none !important;
 }
 
-/* توحيد قائمة الخدمات الأفقية على كل الشاشات (عمود للموبايل + عمودان للابتوب) */
 body.has-bottom-nav #homeServicesGrid > .d-lg-none {
   display: block !important;
 }
@@ -1121,18 +1152,15 @@ body.has-bottom-nav #homeServicesGrid > .d-lg-block {
   }
 }
 
-/* إظهار شعار A+ المبسط داخل بطاقة الدخول على اللابتوب أيضاً */
 body.has-bottom-nav .auth-surface-card .d-lg-none {
   display: block !important;
 }
 
-/* ضبط عرض محتوى تطبيق الطلاب على اللابتوب ليكون متوازناً وأنيقاً */
 @media (min-width: 992px) {
   body.has-bottom-nav:not(:has(#adminDashboardApp)) .container {
     max-width: 1000px;
   }
 
-  /* شريط تنقل سفلي عائم أنيق في منتصف أسفل الشاشة على اللابتوب */
   body.has-bottom-nav .svu-bottom-nav {
     display: grid !important;
     width: min(500px, calc(100% - 32px));
@@ -1160,7 +1188,6 @@ body.has-bottom-nav .auth-surface-card .d-lg-none {
   }
 }
 
-/* --- ب) لوحة التحكم (admin.html) بستايل الأصيل المبسط على اللابتوب والموبايل --- */
 body #adminDashboardApp .admin-sidebar,
 body #adminDashboardApp #adminMobileSidebar {
   background-color: var(--surface) !important;
@@ -1230,7 +1257,6 @@ body:not(.dark-mode) #adminMobileSidebar .btn-close-white {
   filter: none !important;
 }
 
-/* على اللابتوب: لوحة التحكم تستخدم القائمة الجانبية النظيفة والتوب بار بدون تكرار الشريط السفلي */
 @media (min-width: 992px) {
   body.has-bottom-nav #adminDashboardApp .svu-app-header {
     display: none !important;
@@ -1442,11 +1468,10 @@ body.dark-mode .svu-revenue-filter-box {
     padding: 5px 11px;
   }
 }
-/* =========================================================
-   الستايل الاحترافي الموحّد لشاشات الدخول (الشعاع الذهبي + التوهج + الزر المتحوّل + الزجاج الضبابي)
-   ========================================================= */
 
-/* 1. شعاع الإطار الذهبي الدوّار لبطاقة دخول الطلاب */
+/* =========================================================
+   11. الستايل الاحترافي لشاشات الدخول (الشعاع + التوهج + الزر المتحوّل + الزجاج)
+   ========================================================= */
 .svu-beam-shell {
   position: relative;
   border-radius: 22px;
@@ -1520,7 +1545,6 @@ body.dark-mode .svu-beam-shell {
   }
 }
 
-/* 2. توهّج التحقق المباشر للحقول (Live Validation Glow) */
 .svu-glow-group {
   border-radius: 12px;
   transition:
@@ -1577,7 +1601,6 @@ body.dark-mode .svu-beam-shell {
   box-shadow: 0 0 0 3.5px rgba(239, 68, 68, 0.22) !important;
 }
 
-/* 3. الزر المتحوّل فيزيائياً (Morphing Submit Button) */
 .svu-morph-wrap {
   display: flex;
   justify-content: center;
@@ -1676,7 +1699,6 @@ body.dark-mode .svu-beam-shell {
   animation: svuShakeX 0.4s ease;
 }
 
-/* 4. الزجاج الضبابي المتدرج لشاشة قفل لوحة التحكم (Frosted Aurora Glass) */
 .svu-aurora-lock {
   position: relative;
   overflow: hidden;
@@ -1785,6 +1807,46 @@ body.dark-mode .svu-beam-shell {
   .svu-aurora-lock::before,
   .svu-aurora-lock::after {
     animation: none !important;
+  }
+}
+
+/* =========================================================
+   12. تنسيق طباعة التقرير الأسبوعي (PDF / Print)
+   ========================================================= */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding-bottom: 0 !important;
+  }
+
+  body > *:not(#weeklyReportModal) {
+    display: none !important;
+  }
+
+  #weeklyReportModal,
+  #weeklyReportModal .modal-dialog,
+  #weeklyReportModal .modal-content {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  #weeklyReportModal .modal-header,
+  #weeklyReportModal .modal-footer,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  #weeklyReportBody {
+    padding: 16px !important;
   }
 }
 /* === نهاية ملف style.css === */

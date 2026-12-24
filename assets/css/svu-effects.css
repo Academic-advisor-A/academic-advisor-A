@@ -1,0 +1,1062 @@
+/* =========================================================
+   منصة المرشد الأكاديمي A+ (SVU) — محرك الأجواء والثيمات الشاملة
+   الملف: assets/css/svu-effects.css (v2.3 - إصلاح التباين والشفافية + الساعة الحية)
+   يعمل على: الواجهة الرئيسية + لوحة الطالب + صفحة التنزيل + لوحة التحكم
+   ========================================================= */
+
+:root {
+  --svu-fx-primary: #0f2942;
+  --svu-fx-primary-rgb: 15, 41, 66;
+  --svu-fx-secondary: #163a5f;
+  --svu-fx-accent: #f59e0b;
+  --svu-fx-accent-rgb: 245, 158, 11;
+  --svu-fx-accent-hover: #d97706;
+  --svu-fx-accent-text: #0f172a;
+  --svu-fx-glow: rgba(245, 158, 11, 0.2);
+  --svu-fx-bg-glow: rgba(15, 41, 66, 0.06);
+  --svu-fx-bg: #f3f6fa;
+  --svu-fx-bg-alt: #eaf0f7;
+  --svu-fx-surface: #ffffff;
+  --svu-fx-border: rgba(15, 41, 66, 0.11);
+  --svu-fx-nav-grad: linear-gradient(
+    135deg,
+    #0b192c 0%,
+    #0f2942 55%,
+    #163a5f 100%
+  );
+  --svu-fx-hero-grad: linear-gradient(
+    135deg,
+    #091727 0%,
+    #0f2942 52%,
+    #134e6f 100%
+  );
+  --svu-fx-aurora-1: rgba(14, 165, 233, 0.24);
+  --svu-fx-aurora-2: rgba(245, 158, 11, 0.18);
+  --svu-fx-aurora-3: rgba(99, 102, 241, 0.22);
+}
+
+/* =========================================================
+1. ثيمات الألوان الشاملة الهادئة (خلفية body + ناف بار + فوتر + سايد بار + أزرار)
+   ========================================================= */
+
+/* 1.1 الزمردي الأكاديمي (Emerald — هادئ ومريح للعين) */
+[data-svu-theme="emerald"] {
+  --svu-fx-primary: #0c5947;
+  --svu-fx-primary-rgb: 12, 89, 71;
+  --svu-fx-secondary: #11755d;
+  --svu-fx-accent: #10b981;
+  --svu-fx-accent-rgb: 16, 185, 129;
+  --svu-fx-accent-hover: #059669;
+  --svu-fx-accent-text: #ffffff;
+  --svu-fx-glow: rgba(16, 185, 129, 0.2);
+  --svu-fx-bg-glow: rgba(16, 185, 129, 0.08);
+  --svu-fx-bg: #eef5f2;
+  --svu-fx-bg-alt: #e4efe9;
+  --svu-fx-surface: #ffffff;
+  --svu-fx-border: rgba(12, 89, 71, 0.13);
+  --svu-fx-nav-grad: linear-gradient(
+    135deg,
+    #052e25 0%,
+    #0b4d3e 55%,
+    #116b56 100%
+  );
+  --svu-fx-hero-grad: linear-gradient(
+    135deg,
+    #052e25 0%,
+    #0d5948 52%,
+    #127462 100%
+  );
+  --svu-fx-aurora-1: rgba(16, 185, 129, 0.24);
+  --svu-fx-aurora-2: rgba(52, 211, 153, 0.18);
+  --svu-fx-aurora-3: rgba(20, 184, 166, 0.2);
+  --svu-primary: #0c5947;
+  --svu-accent: #10b981;
+  --bs-primary: #0c5947;
+  --bs-primary-rgb: 12, 89, 71;
+}
+
+[data-svu-theme="emerald"] body.dark-mode,
+body.dark-mode[data-svu-theme="emerald"] {
+  --svu-fx-bg: #071612;
+  --svu-fx-bg-alt: #0a1e18;
+  --svu-fx-surface: #0e2720;
+  --svu-fx-border: rgba(16, 185, 129, 0.2);
+  --svu-fx-bg-glow: rgba(16, 185, 129, 0.1);
+}
+
+/* 1.2 البنفسجي الملكي (Royal — لافندر هادئ غير فاقع) */
+[data-svu-theme="royal"] {
+  --svu-fx-primary: #451a6e;
+  --svu-fx-primary-rgb: 69, 26, 110;
+  --svu-fx-secondary: #632b96;
+  --svu-fx-accent: #9333ea;
+  --svu-fx-accent-rgb: 147, 51, 234;
+  --svu-fx-accent-hover: #7e22ce;
+  --svu-fx-accent-text: #ffffff;
+  --svu-fx-glow: rgba(147, 51, 234, 0.2);
+  --svu-fx-bg-glow: rgba(139, 92, 246, 0.08);
+  --svu-fx-bg: #f3f0f8;
+  --svu-fx-bg-alt: #eae4f3;
+  --svu-fx-surface: #ffffff;
+  --svu-fx-border: rgba(69, 26, 110, 0.13);
+  --svu-fx-nav-grad: linear-gradient(
+    135deg,
+    #210a3b 0%,
+    #3d1666 55%,
+    #5b258d 100%
+  );
+  --svu-fx-hero-grad: linear-gradient(
+    135deg,
+    #1d0833 0%,
+    #481c75 52%,
+    #6d28a8 100%
+  );
+  --svu-fx-aurora-1: rgba(147, 51, 234, 0.24);
+  --svu-fx-aurora-2: rgba(192, 132, 252, 0.18);
+  --svu-fx-aurora-3: rgba(99, 102, 241, 0.22);
+  --svu-primary: #451a6e;
+  --svu-accent: #9333ea;
+  --bs-primary: #522082;
+  --bs-primary-rgb: 82, 32, 130;
+}
+
+[data-svu-theme="royal"] body.dark-mode,
+body.dark-mode[data-svu-theme="royal"] {
+  --svu-fx-bg: #10091b;
+  --svu-fx-bg-alt: #160e24;
+  --svu-fx-surface: #1d1330;
+  --svu-fx-border: rgba(168, 85, 247, 0.22);
+  --svu-fx-bg-glow: rgba(147, 51, 234, 0.11);
+}
+
+/* 1.3 وضع القراءة الدافئ (Warm Read — ورقي دافئ مريح) */
+[data-svu-theme="warm_read"] {
+  --svu-fx-primary: #5c2812;
+  --svu-fx-primary-rgb: 92, 40, 18;
+  --svu-fx-secondary: #873a18;
+  --svu-fx-accent: #d97706;
+  --svu-fx-accent-rgb: 217, 119, 6;
+  --svu-fx-accent-hover: #b45309;
+  --svu-fx-accent-text: #ffffff;
+  --svu-fx-glow: rgba(217, 119, 6, 0.2);
+  --svu-fx-bg-glow: rgba(180, 83, 9, 0.07);
+  --svu-fx-bg: #f6f1ea;
+  --svu-fx-bg-alt: #ede5da;
+  --svu-fx-surface: #fffdf9;
+  --svu-fx-border: rgba(92, 40, 18, 0.13);
+  --svu-fx-nav-grad: linear-gradient(
+    135deg,
+    #2b1207 0%,
+    #52220f 55%,
+    #7c3518 100%
+  );
+  --svu-fx-hero-grad: linear-gradient(
+    135deg,
+    #2b1207 0%,
+    #682c12 52%,
+    #9a4718 100%
+  );
+  --svu-fx-aurora-1: rgba(217, 119, 6, 0.22);
+  --svu-fx-aurora-2: rgba(234, 88, 12, 0.16);
+  --svu-fx-aurora-3: rgba(180, 83, 9, 0.18);
+  --svu-primary: #5c2812;
+  --svu-accent: #d97706;
+  --bs-primary: #6e3015;
+  --bs-primary-rgb: 110, 48, 21;
+}
+
+[data-svu-theme="warm_read"] body.dark-mode,
+body.dark-mode[data-svu-theme="warm_read"] {
+  --svu-fx-bg: #160f0b;
+  --svu-fx-bg-alt: #1e1510;
+  --svu-fx-surface: #261b14;
+  --svu-fx-border: rgba(217, 119, 6, 0.22);
+  --svu-fx-bg-glow: rgba(217, 119, 6, 0.09);
+}
+
+/* 1.4 الليلي العميق / السماوي (Midnight — رمادي مائل للسماوي الهادئ) */
+[data-svu-theme="midnight"] {
+  --svu-fx-primary: #13233b;
+  --svu-fx-primary-rgb: 19, 35, 59;
+  --svu-fx-secondary: #1e3a5f;
+  --svu-fx-accent: #0ea5e9;
+  --svu-fx-accent-rgb: 14, 165, 233;
+  --svu-fx-accent-hover: #0284c7;
+  --svu-fx-accent-text: #ffffff;
+  --svu-fx-glow: rgba(14, 165, 233, 0.22);
+  --svu-fx-bg-glow: rgba(14, 165, 233, 0.08);
+  --svu-fx-bg: #edf2f8;
+  --svu-fx-bg-alt: #e3ebf5;
+  --svu-fx-surface: #ffffff;
+  --svu-fx-border: rgba(19, 35, 59, 0.14);
+  --svu-fx-nav-grad: linear-gradient(
+    135deg,
+    #060d1c 0%,
+    #101f38 55%,
+    #1b365d 100%
+  );
+  --svu-fx-hero-grad: linear-gradient(
+    135deg,
+    #060d1c 0%,
+    #122645 48%,
+    #0c4a6e 100%
+  );
+  --svu-fx-aurora-1: rgba(56, 189, 248, 0.25);
+  --svu-fx-aurora-2: rgba(14, 165, 233, 0.19);
+  --svu-fx-aurora-3: rgba(99, 102, 241, 0.2);
+  --svu-primary: #13233b;
+  --svu-accent: #0ea5e9;
+  --bs-primary: #0c4a6e;
+  --bs-primary-rgb: 12, 74, 110;
+}
+
+[data-svu-theme="midnight"] body.dark-mode,
+body.dark-mode[data-svu-theme="midnight"] {
+  --svu-fx-bg: #070e1d;
+  --svu-fx-bg-alt: #0c1529;
+  --svu-fx-surface: #121f38;
+  --svu-fx-border: rgba(56, 189, 248, 0.22);
+  --svu-fx-bg-glow: rgba(56, 189, 248, 0.1);
+}
+
+/* --- تطبيق ألوان الثيم المختار بسلاسة على كامل المنصة --- */
+body,
+main,
+section,
+footer,
+.navbar,
+.svu-app-header,
+.hero-section,
+.admin-sidebar,
+.admin-topbar {
+  transition:
+    background 0.32s ease,
+    background-color 0.32s ease,
+    border-color 0.32s ease,
+    color 0.25s ease;
+}
+
+/* خلفية الـ body بالكامل (هادئة ومتناسقة مع الثيم) */
+html[data-svu-theme]:not([data-svu-theme="default"]),
+[data-svu-theme]:not([data-svu-theme="default"]) body,
+body[data-svu-theme]:not([data-svu-theme="default"]) {
+  background-color: var(--svu-fx-bg) !important;
+  background-image: radial-gradient(
+    950px circle at 85% -5%,
+    var(--svu-fx-bg-glow),
+    transparent 60%
+  ) !important;
+  background-attachment: fixed;
+}
+
+/* تناسق الأقسام الفاتحة داخل الصفحة مع خلفية الـ body */
+[data-svu-theme]:not([data-svu-theme="default"]) section.bg-light,
+[data-svu-theme]:not([data-svu-theme="default"]) .bg-body-tertiary {
+  background-color: var(--svu-fx-bg-alt) !important;
+}
+
+/* الناف بار + الهيدر بالموبايل + السايد بار + شاشة قفل الأدمن */
+[data-svu-theme]:not([data-svu-theme="default"]) .navbar,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-app-header,
+[data-svu-theme]:not([data-svu-theme="default"]) .admin-sidebar,
+[data-svu-theme]:not([data-svu-theme="default"]) #adminMobileSidebar,
+[data-svu-theme]:not([data-svu-theme="default"]) #adminLockScreen,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-floating-summary {
+  background: var(--svu-fx-nav-grad) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* الشريط السفلي (Footer معلومات التواصل والروابط وحقوق المنصة) */
+[data-svu-theme]:not([data-svu-theme="default"])
+  footer:not(.blockquote-footer):not(.card-footer),
+[data-svu-theme]:not([data-svu-theme="default"]) .site-footer,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-footer {
+  background: var(--svu-fx-nav-grad) !important;
+  border-top: 2px solid var(--svu-fx-accent) !important;
+  color: rgba(241, 245, 249, 0.92) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  footer:not(.blockquote-footer):not(.card-footer)
+  .text-warning,
+[data-svu-theme]:not([data-svu-theme="default"]) .site-footer .text-warning,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-footer .text-warning {
+  color: var(--svu-fx-accent) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  footer:not(.blockquote-footer):not(.card-footer)
+  a:not(.btn):hover,
+[data-svu-theme]:not([data-svu-theme="default"]) .site-footer a:not(.btn):hover,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-footer a:not(.btn):hover {
+  color: var(--svu-fx-accent) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  footer:not(.blockquote-footer):not(.card-footer)
+  .text-muted,
+[data-svu-theme]:not([data-svu-theme="default"])
+  footer:not(.blockquote-footer):not(.card-footer)
+  .text-secondary {
+  color: rgba(226, 232, 240, 0.78) !important;
+}
+
+/* قسم الهيرو وشريط الترحيب العلوي */
+[data-svu-theme]:not([data-svu-theme="default"]) .hero-section,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-hero-band,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-auth-hero {
+  background: var(--svu-fx-hero-grad) !important;
+}
+
+/* أزرار التمييز والأزرار الأساسية (مع ضمان وضوح النص دائماً) */
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-accent {
+  background-color: var(--svu-fx-accent) !important;
+  border-color: var(--svu-fx-accent) !important;
+  color: var(--svu-fx-accent-text) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-accent:hover,
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-accent:focus {
+  background-color: var(--svu-fx-accent-hover) !important;
+  border-color: var(--svu-fx-accent-hover) !important;
+  color: var(--svu-fx-accent-text) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-primary {
+  background-color: var(--svu-fx-primary) !important;
+  border-color: var(--svu-fx-primary) !important;
+  color: #ffffff !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-primary:hover {
+  background-color: var(--svu-fx-secondary) !important;
+  border-color: var(--svu-fx-secondary) !important;
+  color: #ffffff !important;
+}
+
+/* احترام شفافية bg-opacity-10 / 25 / 50 لكي لا يختفي النص أبداً (مثل كود الدعوة وزر لوحتي) */
+[data-svu-theme]:not([data-svu-theme="default"]) .bg-primary {
+  background-color: rgba(
+    var(--svu-fx-primary-rgb),
+    var(--bs-bg-opacity, 1)
+  ) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  .bg-primary:not([class*="bg-opacity-"]) {
+  color: #ffffff;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .bg-primary.bg-opacity-10 {
+  background-color: rgba(var(--svu-fx-primary-rgb), 0.1) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .bg-primary.bg-opacity-25 {
+  background-color: rgba(var(--svu-fx-primary-rgb), 0.2) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .border-primary {
+  border-color: rgba(
+    var(--svu-fx-primary-rgb),
+    var(--bs-border-opacity, 1)
+  ) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-outline-primary {
+  color: var(--svu-fx-primary) !important;
+  border-color: var(--svu-fx-primary) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .btn-outline-primary:hover {
+  background-color: var(--svu-fx-primary) !important;
+  color: #ffffff !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .text-primary {
+  color: var(--svu-fx-primary) !important;
+}
+
+/* تباين واضح للشارات والنصوص في الوضع الليلي */
+[data-svu-theme]:not([data-svu-theme="default"]) body.dark-mode .text-primary,
+body.dark-mode[data-svu-theme]:not([data-svu-theme="default"]) .text-primary,
+[data-svu-theme]:not([data-svu-theme="default"])
+  body.dark-mode
+  .btn-outline-primary,
+body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
+  .btn-outline-primary {
+  color: var(--svu-fx-accent) !important;
+  border-color: var(--svu-fx-accent) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  body.dark-mode
+  .bg-primary.bg-opacity-10,
+body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
+  .bg-primary.bg-opacity-10 {
+  background-color: rgba(var(--svu-fx-accent-rgb), 0.16) !important;
+  border-color: rgba(var(--svu-fx-accent-rgb), 0.38) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  body.dark-mode
+  .bg-primary.bg-opacity-25,
+body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
+  .bg-primary.bg-opacity-25 {
+  background-color: rgba(var(--svu-fx-accent-rgb), 0.24) !important;
+}
+
+/* البطاقات والأسطح وحدودها */
+[data-svu-theme]:not([data-svu-theme="default"]) .card,
+[data-svu-theme]:not([data-svu-theme="default"]) .admin-card,
+[data-svu-theme]:not([data-svu-theme="default"]) .dash-surface-card,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-order-card,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-service-list,
+[data-svu-theme]:not([data-svu-theme="default"]) .admin-topbar {
+  background-color: var(--svu-fx-surface) !important;
+  border-color: var(--svu-fx-border) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .service-card .icon-box,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-service-row-icon {
+  background: rgba(var(--svu-fx-primary-rgb), 0.1) !important;
+  color: var(--svu-fx-primary) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  body.dark-mode
+  .service-card
+  .icon-box,
+[data-svu-theme]:not([data-svu-theme="default"])
+  body.dark-mode
+  .svu-service-row-icon,
+body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
+  .service-card
+  .icon-box,
+body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
+  .svu-service-row-icon {
+  background: var(--svu-fx-glow) !important;
+  color: var(--svu-fx-accent) !important;
+}
+
+/* العناصر النشطة في القائمة الجانبية للإدارة والشريط السفلي للتنقل بالموبايل */
+[data-svu-theme]:not([data-svu-theme="default"]) .admin-nav-btn.active {
+  background: var(--svu-fx-accent) !important;
+  color: var(--svu-fx-accent-text) !important;
+  box-shadow: 0 6px 16px var(--svu-fx-glow) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-bottom-nav,
+[data-svu-theme]:not([data-svu-theme="default"]) .bottom-nav {
+  background-color: var(--svu-fx-surface) !important;
+  border-top: 1px solid var(--svu-fx-border) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"])
+  .svu-bottom-nav
+  .nav-item.active,
+[data-svu-theme]:not([data-svu-theme="default"]) .svu-bottom-nav a.active,
+[data-svu-theme]:not([data-svu-theme="default"]) .bottom-nav a.active {
+  color: var(--svu-fx-accent) !important;
+}
+
+[data-svu-theme]:not([data-svu-theme="default"]) .progress-bar.bg-primary {
+  background-color: var(--svu-fx-accent) !important;
+}
+
+/* مؤشر لون الثيم على زر المنتقي الموحّد */
+.svu-theme-swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  flex-shrink: 0;
+}
+
+/* =========================================================
+2. طبقة محرك الأجواء والمواسم الحيّة (Canvas + زينة المواسم)
+   ========================================================= */
+#svuSeasonCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9980;
+  transition: opacity 0.45s ease;
+}
+
+#svuConfettiCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 10050;
+}
+
+/* زينة أعلى الشاشة (رمضان / الأعياد / التخرج) */
+#svuSeasonDecorTop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  pointer-events: none;
+  z-index: 9975;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  overflow: hidden;
+  opacity: 0.92;
+}
+
+.svu-decor-hang {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+  animation: svuHangSway 4.2s ease-in-out infinite;
+}
+
+.svu-decor-hang:nth-child(even) {
+  animation-duration: 5.1s;
+  animation-delay: -1.4s;
+}
+
+.svu-decor-string {
+  width: 1.5px;
+  height: 22px;
+  background: linear-gradient(
+    to bottom,
+    rgba(245, 158, 11, 0.75),
+    rgba(245, 158, 11, 0.2)
+  );
+}
+
+.svu-decor-icon {
+  font-size: 1.35rem;
+  color: #fbbf24;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.75));
+  line-height: 1;
+}
+
+@keyframes svuHangSway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* تراكم ثلج خفيف وأنيق على حواف البطاقات عند تفعيل موسم الثلج */
+body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge {
+  position: relative;
+}
+
+body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.78) 18%,
+    rgba(224, 242, 254, 0.95) 50%,
+    rgba(255, 255, 255, 0.78) 82%,
+    transparent 100%
+  );
+  filter: blur(0.4px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* زر «تخفيف الحركة / إيقاف المؤثرات» العائم للمستخدم */
+#svuMotionToggleBtn {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  z-index: 9985;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(var(--svu-fx-primary-rgb), 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--svu-fx-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    opacity 0.2s ease;
+}
+
+#svuMotionToggleBtn:hover {
+  transform: scale(1.08);
+  background: var(--svu-fx-primary);
+}
+
+#svuMotionToggleBtn.is-paused {
+  color: #94a3b8;
+  opacity: 0.78;
+}
+
+/* =========================================================
+3. خلفية الشفق المتموجة (Animated Aurora) لصفحة التنزيل وغيرها
+   ========================================================= */
+.svu-aurora-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.svu-aurora-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.7;
+  will-change: transform;
+  animation: svuAuroraDrift 16s ease-in-out infinite alternate;
+}
+
+.svu-aurora-blob.blob-1 {
+  width: 440px;
+  height: 440px;
+  top: -120px;
+  right: -90px;
+  background: var(--svu-fx-aurora-1);
+}
+
+.svu-aurora-blob.blob-2 {
+  width: 390px;
+  height: 390px;
+  bottom: -110px;
+  left: -80px;
+  background: var(--svu-fx-aurora-2);
+  animation-duration: 21s;
+  animation-delay: -4s;
+}
+
+.svu-aurora-blob.blob-3 {
+  width: 340px;
+  height: 340px;
+  top: 38%;
+  left: 42%;
+  background: var(--svu-fx-aurora-3);
+  animation-duration: 25s;
+  animation-delay: -9s;
+}
+
+@keyframes svuAuroraDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-34px, 28px, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(28px, -24px, 0) scale(0.95);
+  }
+}
+
+/* =========================================================
+4. ترويسة السماء المتفاعلة + الساعة الحيّة والتاريخ (Sky Header)
+   ========================================================= */
+.svu-sky-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 12px 16px;
+  color: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+}
+
+.svu-sky-clock-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-variant-numeric: tabular-nums;
+}
+
+.svu-sky-banner.sky-morning {
+  background: linear-gradient(125deg, #0284c7 0%, #38bdf8 55%, #fbbf24 125%);
+}
+
+.svu-sky-banner.sky-noon {
+  background: linear-gradient(125deg, #0369a1 0%, #0ea5e9 60%, #7dd3fc 115%);
+}
+
+.svu-sky-banner.sky-sunset {
+  background: linear-gradient(125deg, #1e1b4b 0%, #9a3412 52%, #f59e0b 115%);
+}
+
+.svu-sky-banner.sky-night {
+  background: linear-gradient(125deg, #020617 0%, #0f2942 58%, #1e1b4b 110%);
+}
+
+.svu-sky-banner.sky-winter {
+  background: linear-gradient(125deg, #0f2942 0%, #334155 58%, #0284c7 120%);
+}
+
+.svu-sky-banner.sky-summer {
+  background: linear-gradient(125deg, #0f766e 0%, #0ea5e9 55%, #f59e0b 120%);
+}
+
+.svu-sky-orb {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.45);
+  animation: svuSkyFloat 4.5s ease-in-out infinite;
+}
+
+.svu-sky-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 18% 28%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(
+      1.5px 1.5px at 42% 65%,
+      rgba(255, 255, 255, 0.7),
+      transparent
+    ),
+    radial-gradient(2px 2px at 72% 24%, rgba(253, 224, 71, 0.8), transparent),
+    radial-gradient(
+      1.5px 1.5px at 86% 72%,
+      rgba(255, 255, 255, 0.65),
+      transparent
+    );
+  pointer-events: none;
+  animation: svuTwinkle 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes svuSkyFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes svuTwinkle {
+  0% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0.95;
+  }
+}
+
+/* =========================================================
+5. الأزرار الحيّة (Shimmer + Ripple + Micro-Bounce)
+   ========================================================= */
+.svu-btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.svu-btn-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  animation: svuShimmerSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes svuShimmerSweep {
+  0%,
+  55% {
+    left: -130%;
+  }
+  100% {
+    left: 155%;
+  }
+}
+
+.svu-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.svu-ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: rgba(255, 255, 255, 0.36);
+  pointer-events: none;
+  animation: svuRippleAnim 0.58s ease-out forwards;
+}
+
+@keyframes svuRippleAnim {
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* =========================================================
+6. البطاقات التفاعلية (Spotlight + Glass Tilt 3D + Live Glow)
+   ========================================================= */
+.svu-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.svu-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    320px circle at var(--svu-mx, 50%) var(--svu-my, 50%),
+    var(--svu-fx-glow),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.svu-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.svu-3d-tilt {
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.svu-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.svu-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: rgba(34, 197, 94, 0.45);
+  animation: svuPulseRing 1.7s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes svuPulseRing {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.svu-incoming-glow {
+  animation: svuIncomingGlow 1.6s ease-in-out 3;
+}
+
+@keyframes svuIncomingGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--svu-fx-glow);
+  }
+}
+
+/* =========================================================
+7. الأيقونات الحيّة (جرس يهتز + نبض + صح)
+   ========================================================= */
+.svu-bell-ringing {
+  display: inline-block;
+  transform-origin: top center;
+  animation: svuBellRing 1.9s ease-in-out infinite;
+}
+
+@keyframes svuBellRing {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  66% {
+    transform: rotate(15deg);
+  }
+  72% {
+    transform: rotate(-14deg);
+  }
+  78% {
+    transform: rotate(10deg);
+  }
+  84% {
+    transform: rotate(-8deg);
+  }
+  90% {
+    transform: rotate(4deg);
+  }
+}
+
+/* =========================================================
+8. شريط الأخبار والثقة المتواصل (Smooth Marquee - RTL)
+   ========================================================= */
+.svu-marquee-wrap {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.svu-marquee-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 32px;
+  white-space: nowrap;
+  will-change: transform;
+  animation: svuMarqueeRtl var(--svu-marquee-speed, 26s) linear infinite;
+}
+
+.svu-marquee-wrap:hover .svu-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes svuMarqueeRtl {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* =========================================================
+9. الظهور التدريجي وهياكل التحميل المتموجة (Scroll Reveal & Skeleton)
+   ========================================================= */
+.svu-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.52s ease,
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.svu-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.svu-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.16) 25%,
+    rgba(226, 232, 240, 0.34) 50%,
+    rgba(148, 163, 184, 0.16) 75%
+  );
+  background-size: 200% 100%;
+  animation: svuSkeletonShimmer 1.4s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+@keyframes svuSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* =========================================================
+10. احترام تفضيل تخفيف الحركة (للمستخدم أو للنظام)
+   ========================================================= */
+body.svu-reduced-motion #svuSeasonCanvas,
+body.svu-reduced-motion #svuSeasonDecorTop {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+body.svu-reduced-motion .svu-aurora-blob,
+body.svu-reduced-motion .svu-btn-shimmer::after,
+body.svu-reduced-motion .svu-marquee-track,
+body.svu-reduced-motion .svu-bell-ringing {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svu-aurora-blob,
+  .svu-btn-shimmer::after,
+  .svu-decor-hang {
+    animation: none !important;
+  }
+}

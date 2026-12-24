@@ -6,6 +6,7 @@
     <!-- إعدادات تطبيق الطلاب المستقل (Student PWA) -->
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0f2942" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -34,8 +35,9 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-    <!-- Custom CSS -->
+    <!-- Custom CSS + محرك الأجواء والتفاعل -->
     <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/svu-effects.css" />
 
     <style>
       .dash-surface-card {
@@ -90,7 +92,7 @@
       }
     </style>
   </head>
-  <body class="has-bottom-nav">
+  <body class="has-bottom-nav" data-svu-page="student">
     <!-- 1. ترويسة الموبايل (الأصيل المبسط) -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
@@ -141,6 +143,11 @@
           <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
             <li class="nav-item">
               <a class="nav-link" href="index.html">الرئيسية</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html#academic-tools"
+                >الأدوات الأكاديمية</a
+              >
             </li>
             <li class="nav-item">
               <a class="nav-link" href="index.html#services">الخدمات</a>
@@ -195,10 +202,15 @@
     <!-- 4. المحتوى الرئيسي -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
+        <!-- ترويسة السماء المتفاعلة -->
+        <div id="dashSkyHeaderWrap" class="mb-3"></div>
+
         <!-- شاشة الحماية للزائر غير المسجل -->
         <div id="dashboardAuthGuard" class="row justify-content-center d-none">
           <div class="col-md-9 col-lg-6">
-            <div class="dash-surface-card p-4 p-md-5 text-center mt-2">
+            <div
+              class="dash-surface-card svu-snow-edge p-4 p-md-5 text-center mt-2"
+            >
               <div
                 class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center"
                 style="
@@ -235,7 +247,7 @@
         <!-- لوحة متابعة الطلبات للطالب المسجّل -->
         <div id="dashboardMainContent" class="d-none">
           <!-- شريط ترحيب خفيف + أدوات البحث والفلترة المتجاوبة -->
-          <div class="dash-surface-card p-3 p-md-4 mb-3">
+          <div class="dash-surface-card svu-snow-edge p-3 p-md-4 mb-3">
             <div
               class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom"
             >
@@ -245,12 +257,20 @@
                   الرقم الجامعي: --- • الفرع: ---
                 </div>
               </div>
-              <a
-                href="order-request.html"
-                class="btn btn-accent btn-sm fw-bold px-3 py-2 rounded-3 flex-shrink-0"
-              >
-                <i class="bi bi-plus-circle-fill me-1"></i> طلب جديد
-              </a>
+              <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                <a
+                  href="profile.html#profileConsultationsSection"
+                  class="btn btn-outline-success btn-sm fw-semibold px-3 py-2 rounded-3"
+                >
+                  <i class="bi bi-headset me-1"></i> استشارة
+                </a>
+                <a
+                  href="order-request.html"
+                  class="btn btn-accent btn-sm fw-bold px-3 py-2 rounded-3"
+                >
+                  <i class="bi bi-plus-circle-fill me-1"></i> طلب جديد
+                </a>
+              </div>
             </div>
 
             <!-- شريط البحث المتجاوب (قائمة الفلتر + خانة البحث بدون تداخل) -->
@@ -283,7 +303,7 @@
           <!-- عداد سريع لحالة طلبات الطالب -->
           <div class="row g-2 g-md-3 mb-3 mb-md-4">
             <div class="col-6 col-md-3">
-              <div class="dash-stat-card">
+              <div class="dash-stat-card svu-spotlight-card">
                 <div
                   class="d-flex align-items-center justify-content-between mb-1"
                 >
@@ -301,7 +321,7 @@
             </div>
 
             <div class="col-6 col-md-3">
-              <div class="dash-stat-card">
+              <div class="dash-stat-card svu-spotlight-card">
                 <div
                   class="d-flex align-items-center justify-content-between mb-1"
                 >
@@ -319,7 +339,7 @@
             </div>
 
             <div class="col-6 col-md-3">
-              <div class="dash-stat-card">
+              <div class="dash-stat-card svu-spotlight-card">
                 <div
                   class="d-flex align-items-center justify-content-between mb-1"
                 >
@@ -335,7 +355,7 @@
             </div>
 
             <div class="col-6 col-md-3">
-              <div class="dash-stat-card">
+              <div class="dash-stat-card svu-spotlight-card">
                 <div
                   class="d-flex align-items-center justify-content-between mb-1"
                 >
@@ -360,7 +380,69 @@
           </div>
 
           <!-- قائمة بطاقات الطلبات -->
-          <div id="studentOrdersContainer" class="row g-3 g-md-4"></div>
+          <div id="studentOrdersContainer" class="row g-3 g-md-4 mb-4"></div>
+
+          <!-- منظّم مواعيد الامتحانات والتنبيهات (v2.0) -->
+          <section id="dashExamRemindersSection" class="mb-4 d-none">
+            <div class="dash-surface-card p-3 p-md-4">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom"
+              >
+                <div>
+                  <h5 class="fw-bold mb-0 text-primary">
+                    <i class="bi bi-calendar2-event-fill text-warning me-1"></i>
+                    منظّم مواعيد الامتحانات
+                  </h5>
+                  <div class="text-muted small">
+                    أضف مواعيد امتحاناتك لتصلك تنبيهات العدّ التنازلي وإضافتها
+                    لتقويم هاتفك
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm rounded-3 fw-semibold"
+                  onclick="
+                    window.SVU_TOOLS && window.SVU_TOOLS.openPassCalculator()
+                  "
+                >
+                  <i class="bi bi-calculator me-1"></i> حاسبة النجاح
+                </button>
+              </div>
+
+              <form id="dashExamReminderForm" class="row g-2 mb-3">
+                <div class="col-md-4">
+                  <input
+                    type="text"
+                    id="examRemCourse"
+                    class="form-control form-control-sm"
+                    placeholder="رمز أو اسم المادة (مثال: IWB101)"
+                    required
+                  />
+                </div>
+                <div class="col-md-4">
+                  <input
+                    type="date"
+                    id="examRemDate"
+                    class="form-control form-control-sm"
+                    required
+                  />
+                </div>
+                <div class="col-md-4 d-grid">
+                  <button
+                    type="submit"
+                    class="btn btn-primary btn-sm fw-bold rounded-3"
+                  >
+                    <i class="bi bi-plus-circle me-1"></i> إضافة موعد امتحان
+                  </button>
+                </div>
+              </form>
+
+              <div
+                id="dashExamRemindersList"
+                class="d-flex flex-column gap-2"
+              ></div>
+            </div>
+          </section>
         </div>
       </div>
     </main>
@@ -455,6 +537,7 @@
                 <a
                   href="https://wa.me/963936460067"
                   target="_blank"
+                  rel="noopener"
                   class="d-flex align-items-center gap-2 svu-wa-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
@@ -466,10 +549,22 @@
                 <a
                   href="https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04"
                   target="_blank"
+                  rel="noopener"
                   class="d-flex align-items-center gap-2 svu-channel-link"
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
                   <span>قناة الواتساب الرسمية</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.facebook.com/share/g/1KqQm6WAJ7/"
+                  target="_blank"
+                  rel="noopener"
+                  class="d-flex align-items-center gap-2 svu-facebook-link"
+                >
+                  <i class="bi bi-facebook text-primary fs-5"></i>
+                  <span>كروب فيسبوك الرسمي</span>
                 </a>
               </li>
             </ul>
@@ -489,6 +584,7 @@
       href="https://wa.me/963936460067"
       data-wa-text="مرحباً، أرغب بالاستفسار عن حالة طلبي في منصة المرشد الأكاديمي A+"
       target="_blank"
+      rel="noopener"
       class="floating-whatsapp svu-wa-link"
       title="تواصل معنا عبر واتساب"
     >
@@ -496,11 +592,37 @@
       <span class="d-none d-sm-inline">تواصل معنا</span>
     </a>
 
+    <!-- النافذة الموحّدة للأدوات عند استدعائها من اللوحة -->
+    <div class="modal fade" id="svuToolHostModal" tabindex="-1">
+      <div
+        id="svuToolHostDialog"
+        class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"
+      >
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="modal-header bg-primary text-white border-0 py-3">
+            <h5 id="svuToolHostTitle" class="modal-title fw-bold mb-0">
+              أداة أكاديمية
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div id="svuToolHostBody" class="modal-body p-3 p-md-4"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 7. شريط التنقل السفلي الثابت للموبايل -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
         <i class="bi bi-house-door-fill"></i>
         <span>الرئيسية</span>
+      </a>
+      <a href="index.html#academic-tools" class="svu-bottom-item">
+        <i class="bi bi-tools"></i>
+        <span>الأدوات</span>
       </a>
       <a href="order-request.html" class="svu-bottom-item">
         <i class="bi bi-plus-square-fill"></i>
@@ -526,9 +648,12 @@
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <!-- ملفات المنصة -->
     <script src="assets/js/data.js"></script>
+    <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
+    <script src="assets/js/svu-tools.js"></script>
 
     <script>
       function syncStudentThemeIcons() {
@@ -555,6 +680,115 @@
         syncStudentThemeIcons();
       }
 
+      function getLocalExamReminders(student) {
+        if (student && Array.isArray(student.examReminders)) {
+          return student.examReminders.slice();
+        }
+        try {
+          const raw = localStorage.getItem(
+            "svu_exam_reminders_" + (student ? student.id : "guest"),
+          );
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function saveExamReminders(student, list) {
+        const clean = (list || []).slice(0, 40);
+        try {
+          localStorage.setItem(
+            "svu_exam_reminders_" + (student ? student.id : "guest"),
+            JSON.stringify(clean),
+          );
+        } catch (e) {}
+        if (
+          student &&
+          typeof SVU_AUTH !== "undefined" &&
+          typeof SVU_AUTH.patchStudentFields === "function"
+        ) {
+          await SVU_AUTH.patchStudentFields(student.id, {
+            examReminders: clean,
+          });
+        }
+      }
+
+      function renderExamRemindersWidget(student) {
+        const sec = document.getElementById("dashExamRemindersSection");
+        const listEl = document.getElementById("dashExamRemindersList");
+        if (!sec || !listEl) return;
+
+        const enabled =
+          typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
+            ? SVU_FEATURES.isEnabled("examReminders")
+            : true;
+        sec.classList.toggle("d-none", !enabled || !student);
+        if (!enabled || !student) return;
+
+        const reminders = getLocalExamReminders(student).sort(function (a, b) {
+          return new Date(a.date || 0) - new Date(b.date || 0);
+        });
+
+        if (reminders.length === 0) {
+          listEl.innerHTML =
+            '<div class="text-center text-muted small py-3 bg-light rounded-3 border">لم تضف مواعيد امتحانات بعد.</div>';
+          return;
+        }
+
+        listEl.innerHTML = reminders
+          .map(function (r) {
+            const days =
+              typeof getDaysRemaining === "function"
+                ? getDaysRemaining(r.date)
+                : 0;
+            const badgeCls =
+              days < 0
+                ? "bg-secondary"
+                : days <= 3
+                  ? "bg-danger"
+                  : days <= 7
+                    ? "bg-warning text-dark"
+                    : "bg-primary";
+            const badgeTxt =
+              days < 0
+                ? "انتهى"
+                : days === 0
+                  ? "اليوم!"
+                  : "بعد " + days + " يوم";
+            return (
+              '<div class="p-2 px-3 bg-light border rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">' +
+              "<div><strong>" +
+              escapeHtml(r.course || "مادة") +
+              '</strong> <span class="text-muted ms-2">' +
+              formatArabicDate(r.date) +
+              "</span></div>" +
+              '<div class="d-flex align-items-center gap-2">' +
+              '<span class="badge ' +
+              badgeCls +
+              ' rounded-pill">' +
+              badgeTxt +
+              "</span>" +
+              '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-rem-id="' +
+              escapeHtml(r.id) +
+              '"><i class="bi bi-trash"></i></button>' +
+              "</div></div>"
+            );
+          })
+          .join("");
+
+        listEl.querySelectorAll("[data-rem-id]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-rem-id");
+            const next = reminders.filter(function (x) {
+              return x.id !== id;
+            });
+            await saveExamReminders(student, next);
+            renderExamRemindersWidget(student);
+          });
+        });
+      }
+
       function syncDashboardMobileShell() {
         const student =
           typeof SVU_AUTH !== "undefined" ? SVU_AUTH.getCurrentStudent() : null;
@@ -562,18 +796,68 @@
         const accLink = document.getElementById("bottomNavAccountLink");
         const accLbl = document.getElementById("bottomNavAccountLabel");
 
+        if (window.SVU_EFFECTS?.renderSkyHeader) {
+          window.SVU_EFFECTS.renderSkyHeader("dashSkyHeaderWrap", {
+            name: student ? student.fullName : "",
+          });
+        }
+
         if (student) {
           if (headerSub) headerSub.textContent = student.fullName;
           if (accLink) accLink.href = "profile.html";
           if (accLbl) accLbl.textContent = "حسابي";
         } else {
+          if (headerSub) headerSub.textContent = "التتبع المباشر لحالة الطلبات";
           if (accLink) accLink.href = "auth.html?redirect=profile.html";
           if (accLbl) accLbl.textContent = "دخول";
         }
+
+        renderExamRemindersWidget(student);
       }
 
       document.addEventListener("DOMContentLoaded", async function () {
+        try {
+          const savedDark =
+            localStorage.getItem("svu_dark_mode") === "1" ||
+            localStorage.getItem("svu_theme") === "dark";
+          if (savedDark) document.body.classList.add("dark-mode");
+        } catch (e) {}
         syncStudentThemeIcons();
+
+        const dateInp = document.getElementById("examRemDate");
+        if (dateInp) {
+          dateInp.min = new Date().toISOString().split("T")[0];
+        }
+
+        document
+          .getElementById("dashExamReminderForm")
+          ?.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const stu =
+              typeof SVU_AUTH !== "undefined"
+                ? SVU_AUTH.getCurrentStudent()
+                : null;
+            if (!stu) return;
+            const course = document
+              .getElementById("examRemCourse")
+              ?.value.trim();
+            const date = document.getElementById("examRemDate")?.value;
+            if (!course || !date) return;
+
+            const current = getLocalExamReminders(stu);
+            current.push({
+              id: "REM-" + Date.now().toString(36),
+              course: course,
+              date: date,
+            });
+            await saveExamReminders(stu, current);
+            e.target.reset();
+            if (typeof showToast === "function") {
+              showToast("تمت إضافة موعد الامتحان بنجاح!", "success");
+            }
+            renderExamRemindersWidget(stu);
+          });
+
         if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {
           await SVU_CLOUD.ready;
         }
@@ -581,6 +865,9 @@
       });
 
       window.addEventListener("svu:orders-updated", syncDashboardMobileShell);
+      window.addEventListener("svu:students-updated", syncDashboardMobileShell);
+      window.addEventListener("svu:catalog-updated", syncDashboardMobileShell);
+      window.addEventListener("svu:auth-state-ready", syncDashboardMobileShell);
     </script>
   </body>
 </html>
