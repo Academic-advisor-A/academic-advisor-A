@@ -164,9 +164,15 @@ function ensureAdminAppStatsStrip() {
           <span class="badge bg-primary bg-opacity-10 text-primary p-2 rounded-3"><i class="bi bi-phone-fill fs-5"></i></span>
           <div>
             <div class="fw-bold small">إحصائيات صفحة تحميل التطبيق</div>
-            <div class="text-muted" style="font-size:0.74rem;">
-              الإصدار المنشور: <strong id="adminAppVersionLabel" class="text-primary">v2.0</strong>
-              <span id="adminTopExchangeBadge" class="ms-2"></span>
+            <div
+              class="text-muted d-flex flex-wrap align-items-center column-gap-2 row-gap-1"
+              style="font-size:0.74rem;"
+            >
+              <span class="text-nowrap">
+                الإصدار المنشور:
+                <strong id="adminAppVersionLabel" class="text-primary">v2.0</strong>
+              </span>
+              <span id="adminTopExchangeBadge" class="d-inline-block text-nowrap"></span>
             </div>
           </div>
         </div>

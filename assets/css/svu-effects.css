@@ -1059,10 +1059,32 @@ body.svu-reduced-motion .svu-bell-ringing {
   .svu-decor-hang {
     animation: none !important;
   }
-}
-/* =========================================================
+} /* =========================================================
 11. ضبط تناسق الهيدر العلوي (واجهة الطلاب + لوحة التحكم) ومكان زر المؤثرات
    ========================================================= */
+
+/* حذف زر الألوان المكرّر بجانب زر «تحديث» في الإحصائيات العامة */
+#section-overview button:has(.svu-theme-swatch-dot) {
+  display: none !important;
+}
+
+/* جعل زينة الموسم خلف البطاقات في لوحة التحكم بعد فتحها (لا تغطي العناوين) */
+body[data-svu-page="admin"]:has(#adminDashboardApp:not(.d-none))
+  #svuSeasonDecorTop {
+  top: 62px !important;
+  z-index: 0 !important;
+  opacity: 0.65 !important;
+}
+
+body[data-svu-page="admin"] #adminSkyHeaderWrap,
+body[data-svu-page="admin"] .svu-sky-banner,
+body[data-svu-page="admin"] .admin-card,
+body[data-svu-page="admin"] .kpi-card,
+body[data-svu-page="admin"] .admin-revenue-card,
+body[data-svu-page="admin"] main .card {
+  position: relative;
+  z-index: 2;
+}
 
 /* سطح المكتب فقط */
 @media (min-width: 992px) {
@@ -1075,7 +1097,6 @@ body.svu-reduced-motion .svu-bell-ringing {
 
 /* الموبايل والتابلت فقط */
 @media (max-width: 991.98px) {
-  /* ضمان بقاء الترويسة فوق زينة الموسم وعدم تغطية أيقوناتها */
   .svu-app-header {
     padding: 8px 10px !important;
     gap: 6px !important;
@@ -1084,22 +1105,31 @@ body.svu-reduced-motion .svu-bell-ringing {
     z-index: 1030;
   }
 
-  /* إنزال زينة الموسم لتتدلّى أسفل الشريط العلوي بدون تغطية الأزرار أو الاسم */
-  body.has-bottom-nav:not(:has(#adminLockScreen:not(.d-none)))
-    #svuSeasonDecorTop {
+  /* إنزال زينة الموسم أسفل الهيدر في واجهة الطلاب */
+  body.has-bottom-nav:not([data-svu-page="admin"]) #svuSeasonDecorTop {
     top: 52px !important;
     z-index: 990 !important;
     height: 54px;
     opacity: 0.85;
   }
 
-  .svu-app-header .svu-app-brand {
+  /* في لوحة التحكم المفتوحة: إنزالها خلف البطاقات أسفل السطرين */
+  body[data-svu-page="admin"]:has(#adminDashboardApp:not(.d-none))
+    #svuSeasonDecorTop {
+    top: 102px !important;
+    z-index: 0 !important;
+    height: 54px;
+    opacity: 0.55 !important;
+  }
+
+  /* --- واجهة الطلاب: سطر واحد واسم «المرشد الأكاديمي A+» كامل --- */
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand {
     flex: 1 1 0 !important;
     min-width: 0 !important;
     gap: 7px !important;
   }
 
-  .svu-app-header .svu-app-brand-badge {
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand-badge {
     width: 34px !important;
     height: 34px !important;
     min-width: 34px !important;
@@ -1107,7 +1137,6 @@ body.svu-reduced-motion .svu-bell-ringing {
     border-radius: 10px !important;
   }
 
-  /* واجهة الطلاب: إظهار اسم «المرشد الأكاديمي A+» كاملاً بدون قصّ */
   body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand > div {
     overflow: visible !important;
     text-overflow: clip !important;
@@ -1123,59 +1152,12 @@ body.svu-reduced-motion .svu-bell-ringing {
     line-height: 1.25 !important;
   }
 
-  /* لوحة التحكم (Admin): منع أي تداخل مع الأزرار الخمسة وإخفاء الشارة المكررة */
-  body[data-svu-page="admin"] .svu-app-header .svu-app-brand,
-  body[data-svu-page="admin"] .svu-app-header .svu-app-brand > div {
-    overflow: hidden !important;
-    min-width: 0 !important;
-  }
-
-  body[data-svu-page="admin"] .svu-app-header .svu-app-brand .fw-bold {
-    display: block !important;
-    font-size: 0.8rem !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    line-height: 1.25 !important;
-  }
-
-  body[data-svu-page="admin"] .svu-app-header .current-admin-role-badge {
-    display: none !important;
-  }
-
-  body[data-svu-page="admin"] .svu-app-header img {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-  }
-
-  body[data-svu-page="admin"] .svu-app-header .svu-header-actions {
-    gap: 3px !important;
-  }
-
-  body[data-svu-page="admin"] .svu-app-header .svu-icon-btn {
-    width: 30px !important;
-    height: 30px !important;
-    min-width: 30px !important;
-    font-size: 0.84rem !important;
-  }
-
-  .svu-app-header #mobileHeaderSubtitle,
-  .svu-app-header .svu-app-brand .text-muted {
-    font-size: 0.64rem !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
-  .svu-app-header .svu-header-actions {
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-header-actions {
     gap: 4px !important;
     flex-shrink: 0 !important;
-    position: relative;
-    z-index: 2;
   }
 
-  .svu-app-header .svu-icon-btn {
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-icon-btn {
     width: 32px !important;
     height: 32px !important;
     min-width: 32px !important;
@@ -1184,7 +1166,78 @@ body.svu-reduced-motion .svu-bell-ringing {
     padding: 0 !important;
   }
 
-  /* رفع زر إيقاف المؤثرات فوق زر الواتساب بمسافة أمان واضحة */
+  /* --- لوحة التحكم (Admin): الشريط العلوي سطرين مرتّبين بدون حذف أي زر --- */
+  body[data-svu-page="admin"] .svu-app-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 9px 12px 8px !important;
+    gap: 8px !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand {
+    width: 100% !important;
+    flex: none !important;
+    gap: 9px !important;
+    overflow: visible !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand .fw-bold {
+    font-size: 0.88rem !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.3 !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .current-admin-role-badge {
+    display: none !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header img,
+  body[data-svu-page="admin"] .svu-app-header .svu-app-brand-badge {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-header-actions {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding-top: 7px !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
+  }
+
+  body[data-svu-page="admin"] .svu-app-header .svu-icon-btn {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    font-size: 0.96rem !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+  }
+
+  .svu-app-header #mobileHeaderSubtitle,
+  .svu-app-header .svu-app-brand .text-muted {
+    font-size: 0.68rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* واجهة الطلاب: زر إيقاف المؤثرات فوق الواتساب */
   body.has-bottom-nav:not([data-svu-page="admin"]) #svuMotionToggleBtn {
     bottom: 150px !important;
     left: 22px !important;
@@ -1193,23 +1246,26 @@ body.svu-reduced-motion .svu-bell-ringing {
     font-size: 0.98rem !important;
   }
 
-  /* لوحة الأدمن (لا يوجد زر واتساب عائم) */
-  body[data-svu-page="admin"].has-bottom-nav #svuMotionToggleBtn {
-    bottom: 84px !important;
-    left: 16px !important;
-    width: 38px !important;
-    height: 38px !important;
+  /* لوحة التحكم (بعد الدخول): إخفاء الزر العائم من الزاوية لأننا نقلناه لقائمة «المزيد» */
+  body[data-svu-page="admin"]:has(#adminDashboardApp:not(.d-none))
+    #svuMotionToggleBtn {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    bottom: -60px !important;
   }
 }
 
 @media (max-width: 380px) {
-  .svu-app-header .svu-brand-name,
-  .svu-app-header .svu-app-brand .fw-bold {
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-brand-name,
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand .fw-bold {
     font-size: 0.75rem !important;
   }
 
-  .svu-app-header .svu-app-brand-badge,
-  .svu-app-header .svu-icon-btn {
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-app-brand-badge,
+  body:not([data-svu-page="admin"]) .svu-app-header .svu-icon-btn {
     width: 28px !important;
     height: 28px !important;
     min-width: 28px !important;

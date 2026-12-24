@@ -5823,7 +5823,22 @@
           <i class="bi bi-people-fill"></i>
           <span>الطلاب</span>
         </button>
-
+        <button
+          type="button"
+          id="adminSidebarMotionBtn"
+          class="btn btn-outline-info btn-sm w-100 mb-1 rounded-3"
+          onclick="
+            const btn = document.getElementById('svuMotionToggleBtn');
+            if (btn) btn.click();
+            const isOff =
+              document.body.classList.contains('svu-reduced-motion');
+            this.innerHTML = isOff
+              ? '<i class=&quot;bi bi-snow2 me-1&quot;></i> تشغيل المؤثرات والأجواء'
+              : '<i class=&quot;bi bi-pause-circle me-1&quot;></i> إيقاف المؤثرات والأجواء';
+          "
+        >
+          <i class="bi bi-snow2 me-1"></i> تشغيل / إيقاف المؤثرات
+        </button>
         <button
           type="button"
           class="svu-bottom-item"
