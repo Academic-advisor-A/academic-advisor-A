@@ -7274,44 +7274,190 @@ function svuPrompt(options) {
 }
 
 /* =========================================================
-   محرك الصوت (Web Audio API) - بدون ملفات خارجية
+   محرك الصوت والنغمات والتنبيه اللحظي داخل التطبيق (Web Audio API)
+   يعمل في المتصفح وتطبيق APK حتى لو كانت إشعارات النظام محظورة
    ========================================================= */
-function playNotificationSound(type) {
+let _svuAudioCtx = null;
+let _svuLastAlertStamp = 0;
+
+function _getSvuAudioCtx() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!_svuAudioCtx) {
+    _svuAudioCtx = new AudioCtx();
+  }
+  if (_svuAudioCtx.state === "suspended") {
+    _svuAudioCtx.resume().catch(function () {});
+  }
+  return _svuAudioCtx;
+}
+
+function _unlockSvuAudio() {
+  try {
+    const ctx = _getSvuAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === "suspended") ctx.resume().catch(function () {});
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch (e) {}
+}
+
+// فك قفل الصوت تلقائياً مع أول لمسة أو نقرة للمستخدم داخل التطبيق
+["pointerdown", "touchstart", "click", "keydown"].forEach(function (evtName) {
+  window.addEventListener(evtName, _unlockSvuAudio, {
+    once: true,
+    passive: true,
+  });
+});
+
+const SVU_SOUND_ALERTS = {
+  KEY: "svu_sound_alerts_v1",
+  isEnabled() {
+    try {
+      return localStorage.getItem(this.KEY) !== "0";
+    } catch (e) {
+      return true;
+    }
+  },
+  setEnabled(val) {
+    try {
+      localStorage.setItem(this.KEY, val ? "1" : "0");
+    } catch (e) {}
+  },
+  enableAndTest() {
+    this.setEnabled(true);
+    _unlockSvuAudio();
+    svuVibrate([60, 40, 90]);
+    playNotificationSound("notif", true);
+  },
+};
+
+function playNotificationSound(type, forcePlay) {
+  if (!forcePlay && !SVU_SOUND_ALERTS.isEnabled()) return;
   const soundType = type || "status";
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
+    const ctx = _getSvuAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.02;
 
-    const playTone = function (freq, startTime, duration, volume) {
-      const vol = typeof volume === "number" ? volume : 0.12;
+    const playNote = function (freq, startOffset, duration, volume, wave) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, startTime);
-      gain.gain.setValueAtTime(vol, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.type = wave || "triangle";
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+
+      const peak = typeof volume === "number" ? volume : 0.32;
+      gain.gain.setValueAtTime(0.0001, now + startOffset);
+      gain.gain.linearRampToValueAtTime(peak, now + startOffset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        now + startOffset + duration,
+      );
+
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + duration);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
     };
 
-    if (soundType === "status") {
-      playTone(587.33, now, 0.14);
-      playTone(880.0, now + 0.12, 0.22);
+    if (soundType === "order") {
+      // نغمة رنين واضحة ومميزة للطلبات الجديدة (للإدارة)
+      playNote(880, 0.0, 0.14, 0.36, "triangle");
+      playNote(1174.66, 0.13, 0.16, 0.36, "triangle");
+      playNote(1318.51, 0.27, 0.24, 0.38, "sine");
+      playNote(880, 0.55, 0.14, 0.34, "triangle");
+      playNote(1318.51, 0.69, 0.28, 0.38, "sine");
+    } else if (soundType === "notif" || soundType === "status") {
+      // نغمة إشعار حديثة صافية (تعمل للطالب عند أي إشعار أو تحديث حالة)
+      playNote(659.25, 0.0, 0.16, 0.34, "triangle");
+      playNote(987.77, 0.12, 0.26, 0.36, "sine");
+      playNote(1318.51, 0.24, 0.32, 0.24, "sine");
     } else if (soundType === "success") {
-      playTone(523.25, now, 0.12);
-      playTone(659.25, now + 0.1, 0.12);
-      playTone(783.99, now + 0.2, 0.25);
+      // نغمة نجاح مبهجة (تأكيد طلب / جهوزية حل)
+      playNote(523.25, 0.0, 0.14, 0.32, "triangle");
+      playNote(659.25, 0.11, 0.14, 0.34, "triangle");
+      playNote(783.99, 0.22, 0.16, 0.36, "sine");
+      playNote(1046.5, 0.34, 0.32, 0.36, "sine");
     } else if (soundType === "error") {
-      playTone(260, now, 0.18, 0.15);
-      playTone(210, now + 0.15, 0.22, 0.15);
+      playNote(280, 0.0, 0.18, 0.3, "sawtooth");
+      playNote(210, 0.16, 0.24, 0.28, "sawtooth");
     }
   } catch (e) {}
 }
 
+// مستمع لحظي عام يشغّل النغمة والاهتزاز والبانر تلقائياً عند وصول أي إشعار أو تحديث طلب
+function _initRealtimeInAppAlerts() {
+  if (window._svuRealtimeAlertsBound) return;
+  window._svuRealtimeAlertsBound = true;
+
+  window.addEventListener("svu:student-notifications-updated", function (e) {
+    const added = (e && e.detail && e.detail.added) || [];
+    if (!added.length) return;
+    const stu = SVU_AUTH.getCurrentStudent();
+    if (!stu) return;
+
+    const myNotifs = SVU_NOTIFICATIONS.getNotificationsForStudent(stu);
+    const mineNew = added.filter(function (n) {
+      return myNotifs.some(function (m) {
+        return m.id === n.id;
+      });
+    });
+    if (!mineNew.length) return;
+
+    const latest = mineNew[0];
+    if (Date.now() - _svuLastAlertStamp > 1200) {
+      _svuLastAlertStamp = Date.now();
+      svuVibrate([90, 50, 120]);
+      playNotificationSound("notif");
+      showToast(latest.message || "", "info", latest.title || "إشعار جديد");
+      SVU_PUSH.sendSystemNotification(
+        latest.title || "إشعار جديد",
+        latest.message || "",
+        latest.url || "./student-dashboard.html",
+        false,
+      );
+    }
+  });
+
+  window.addEventListener("svu:orders-updated", function (e) {
+    const d = (e && e.detail) || {};
+    if (d.isLocal) return;
+
+    const adm = SVU_ADMIN_AUTH.getCurrentAdmin();
+    if (adm && Array.isArray(d.addedOrders) && d.addedOrders.length > 0) {
+      const ord = d.addedOrders[0];
+      _svuLastAlertStamp = Date.now();
+      svuVibrate([130, 70, 130, 70, 180]);
+      playNotificationSound("order");
+      showToast(
+        "طلب جديد " + ord.id + " من " + (ord.studentName || "طالب"),
+        "warning",
+        "وصل طلب جديد!",
+      );
+      SVU_PUSH.sendSystemNotification(
+        "وصل طلب جديد " + ord.id,
+        (ord.studentName || "") + " — " + (ord.courseCode || ""),
+        "./admin.html",
+        true,
+      );
+      return;
+    }
+
+    const stu = SVU_AUTH.getCurrentStudent();
+    if (stu && Array.isArray(d.statusChanges) && d.statusChanges.length > 0) {
+      const ch = d.statusChanges[0];
+      if (Date.now() - _svuLastAlertStamp > 1200) {
+        _svuLastAlertStamp = Date.now();
+        showStatusPopupNotification(ch.newStatus, ch.order.id);
+      }
+    }
+  });
+}
+
+_initRealtimeInAppAlerts();
 /* =========================================================
    نظام الإشعارات الداخلية المنبثقة (Toast + إشعارات مخصّصة حسب حالة الطلب)
    ========================================================= */

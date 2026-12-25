@@ -1769,34 +1769,37 @@
             }
           });
         }
-
         const notifBtn = document.getElementById("profileNotifBtn");
         if (notifBtn) {
           notifBtn.addEventListener("click", async function () {
-            if (!("Notification" in window)) {
-              if (typeof showToast === "function") {
-                showToast("متصفحك الحالي لا يدعم إشعارات الجهاز.", "warning");
-              }
-              return;
+            if (typeof SVU_SOUND_ALERTS !== "undefined") {
+              SVU_SOUND_ALERTS.enableAndTest();
+            } else if (typeof playNotificationSound === "function") {
+              playNotificationSound("notif", true);
             }
-            if (typeof SVU_PUSH !== "undefined") {
+
+            if (
+              "Notification" in window &&
+              Notification.permission === "default" &&
+              typeof SVU_PUSH !== "undefined"
+            ) {
               await SVU_PUSH.requestPermission();
             }
+
             if (typeof showToast === "function") {
-              if (Notification.permission === "granted") {
-                showToast("تم تفعيل إشعارات التطبيق بنجاح!", "success");
-              } else if (Notification.permission === "denied") {
-                showToast(
-                  "الإشعارات محظورة من إعدادات المتصفح — اسمح بها من إعدادات الموقع لتصلك التنبيهات.",
-                  "warning",
-                );
-              } else {
-                showToast("لم يتم منح إذن الإشعارات بعد.", "info");
-              }
+              const sysOn =
+                "Notification" in window &&
+                Notification.permission === "granted";
+              showToast(
+                sysOn
+                  ? "تم تفعيل النغمة والتنبيهات الفورية وإشعارات الجهاز بنجاح!"
+                  : "تم تفعيل النغمة والاهتزاز والتنبيهات الفورية داخل التطبيق بنجاح!",
+                "success",
+                "التنبيهات مفعّلة",
+              );
             }
           });
         }
-
         const shareBtn = document.getElementById("profileShareBtn");
         if (shareBtn) {
           shareBtn.addEventListener("click", function () {
