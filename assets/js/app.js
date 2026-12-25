@@ -3855,9 +3855,14 @@ function openLuckyWheelModal() {
       ctx.translate(cx, cy);
       ctx.rotate(start + sliceArc / 2);
       ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
       ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
-      ctx.fillText(String(seg.label || "").slice(0, 18), r - 12, 4);
+      const label = String(seg.label || "").trim();
+      const maxTextW = r - 38;
+      ctx.font =
+        (label.length > 14 ? "bold 10.5px" : "bold 12px") +
+        " Tahoma, Arial, sans-serif";
+      ctx.fillText(label, r - 12, 0, maxTextW);
       ctx.restore();
     });
 
