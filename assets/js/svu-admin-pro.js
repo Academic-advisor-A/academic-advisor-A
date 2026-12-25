@@ -569,7 +569,6 @@
       .join("");
     stream.scrollTop = stream.scrollHeight;
   }
-
   function syncOrderDetailsExtras(order) {
     if (!order) return;
 
@@ -1199,7 +1198,6 @@
     );
     renderWheelSegmentsEditor();
   }
-
   function collectMasterFeaturesIntoConfig() {
     if (!SVU_CONFIG.features) SVU_CONFIG.features = {};
     document.querySelectorAll(".mc-feature-toggle").forEach((el) => {
@@ -1366,6 +1364,58 @@
     SVU_CONFIG.wheelTitle =
       document.getElementById("mcWheelTitleInput")?.value.trim() || "";
     SVU_CONFIG.wheelSegments = _wheelSegmentsDraft;
+    const loyDiscChk = document.getElementById(
+      "mcLoyaltyDiscountsEnabledCheck",
+    );
+    if (loyDiscChk) {
+      SVU_CONFIG.loyaltyDiscountsEnabled = Boolean(loyDiscChk.checked);
+    }
+    if (document.getElementById("mcLoyName_0")) {
+      SVU_CONFIG.loyaltyTiers = (
+        SVU_CONFIG.loyaltyTiers || DEFAULT_SVU_CONFIG.loyaltyTiers
+      ).map((t, idx) => {
+        const name =
+          document.getElementById("mcLoyName_" + idx)?.value.trim() || t.name;
+        const rawMin = document.getElementById("mcLoyMin_" + idx)?.value;
+        const minOrders =
+          rawMin === "" || isNaN(Number(rawMin))
+            ? 0
+            : Math.max(0, Number(rawMin));
+        const rawDisc = document.getElementById("mcLoyDisc_" + idx)?.value;
+        const discountPercent =
+          rawDisc === "" || isNaN(Number(rawDisc))
+            ? 0
+            : Math.min(50, Math.max(0, Number(rawDisc)));
+        return Object.assign({}, t, { name, minOrders, discountPercent });
+      });
+    }
+    if (document.getElementById("mcGrpMem_0")) {
+      const grpSrvChks = document.querySelectorAll(".mc-grp-srv-chk");
+      if (grpSrvChks.length) {
+        SVU_CONFIG.groupOrderAllowedServices = Array.from(grpSrvChks)
+          .filter((c) => c.checked)
+          .map((c) => c.value);
+      }
+      SVU_CONFIG.groupOrderTiers = (
+        SVU_CONFIG.groupOrderTiers || DEFAULT_SVU_CONFIG.groupOrderTiers
+      ).map((g, idx) => {
+        const rawMem = document.getElementById("mcGrpMem_" + idx)?.value;
+        const members =
+          rawMem === "" || isNaN(Number(rawMem))
+            ? 2
+            : Math.max(2, Number(rawMem));
+        const rawDisc = document.getElementById("mcGrpDisc_" + idx)?.value;
+        const discountPercent =
+          rawDisc === "" || isNaN(Number(rawDisc))
+            ? 0
+            : Math.min(60, Math.max(0, Number(rawDisc)));
+        return {
+          members,
+          discountPercent,
+          label: `${members} طلاب فأكثر (خصم ${discountPercent}%)`,
+        };
+      });
+    }
   }
 
   function initMasterControlHandlers() {
@@ -2240,7 +2290,6 @@
         renderV2ContentSection();
       });
   }
-
   /* =========================================================
      9. نافذة البحث والأوامر الخاطفة (Ctrl + K)
      ========================================================= */
@@ -3103,9 +3152,20 @@
           <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
             <i class="bi bi-trophy-fill text-warning me-1"></i> تخصيص رتب الولاء (VIP Levels)
           </h6>
+          <div class="perm-box mb-3">
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" id="mcLoyaltyDiscountsEnabledCheck" />
+              <label class="form-check-label small fw-bold" for="mcLoyaltyDiscountsEnabledCheck">
+                تفعيل خصومات رتب الولاء تلقائياً على الطلبات
+              </label>
+            </div>
+            <div class="text-muted" style="font-size:0.74rem;">
+              عند الإيقاف (الافتراضي) تبقى الرتب للتميّز فقط بدون خصم تلقائي على الأسعار؛ فعّله متى شئت.
+            </div>
+          </div>
           <div id="mcLoyaltyTiersEditor" class="d-flex flex-column gap-2 mb-3"></div>
           <button type="button" id="mcSaveLoyaltyTiersBtn" class="btn btn-primary btn-sm fw-bold rounded-3 px-4">
-            <i class="bi bi-save me-1"></i> حفظ رتب الولاء
+            <i class="bi bi-save me-1"></i> حفظ رتب الولاء وإعداد الخصم
           </button>
         </div>
 
@@ -3129,26 +3189,36 @@
     document
       .getElementById("mcSaveLoyaltyTiersBtn")
       ?.addEventListener("click", async () => {
-        const nextTiers = (SVU_CONFIG.loyaltyTiers || []).map((t, idx) => {
+        const discountsEnabled = Boolean(
+          document.getElementById("mcLoyaltyDiscountsEnabledCheck")?.checked,
+        );
+        const nextTiers = (
+          SVU_CONFIG.loyaltyTiers || DEFAULT_SVU_CONFIG.loyaltyTiers
+        ).map((t, idx) => {
           const name =
             document.getElementById("mcLoyName_" + idx)?.value.trim() || t.name;
-          const minOrders = Math.max(
-            0,
-            Number(document.getElementById("mcLoyMin_" + idx)?.value || 0),
-          );
-          const discountPercent = Math.min(
-            50,
-            Math.max(
-              0,
-              Number(document.getElementById("mcLoyDisc_" + idx)?.value || 0),
-            ),
-          );
+          const rawMin = document.getElementById("mcLoyMin_" + idx)?.value;
+          const minOrders =
+            rawMin === "" || isNaN(Number(rawMin))
+              ? 0
+              : Math.max(0, Number(rawMin));
+          const rawDisc = document.getElementById("mcLoyDisc_" + idx)?.value;
+          const discountPercent =
+            rawDisc === "" || isNaN(Number(rawDisc))
+              ? 0
+              : Math.min(50, Math.max(0, Number(rawDisc)));
           return Object.assign({}, t, { name, minOrders, discountPercent });
         });
+        SVU_CONFIG.loyaltyDiscountsEnabled = discountsEnabled;
         SVU_CONFIG.loyaltyTiers = nextTiers;
         await SVU_CATALOG.saveAll();
         playNotificationSound("success");
-        showToast("تم حفظ رتب الولاء ونسب خصمها بنجاح!", "success");
+        showToast(
+          discountsEnabled
+            ? "تم حفظ رتب الولاء وتفعيل خصوماتها التلقائية!"
+            : "تم حفظ رتب الولاء (خصم الولاء التلقائي متوقف حالياً).",
+          "success",
+        );
       });
 
     document
@@ -3158,26 +3228,25 @@
           .filter((c) => c.checked)
           .map((c) => c.value);
 
-        const nextGroupTiers = (SVU_CONFIG.groupOrderTiers || []).map(
-          (g, idx) => {
-            const members = Math.max(
-              2,
-              Number(document.getElementById("mcGrpMem_" + idx)?.value || 2),
-            );
-            const discountPercent = Math.min(
-              60,
-              Math.max(
-                0,
-                Number(document.getElementById("mcGrpDisc_" + idx)?.value || 0),
-              ),
-            );
-            return {
-              members,
-              discountPercent,
-              label: `${members} طلاب فأكثر (خصم ${discountPercent}%)`,
-            };
-          },
-        );
+        const nextGroupTiers = (
+          SVU_CONFIG.groupOrderTiers || DEFAULT_SVU_CONFIG.groupOrderTiers
+        ).map((g, idx) => {
+          const rawMem = document.getElementById("mcGrpMem_" + idx)?.value;
+          const members =
+            rawMem === "" || isNaN(Number(rawMem))
+              ? 2
+              : Math.max(2, Number(rawMem));
+          const rawDisc = document.getElementById("mcGrpDisc_" + idx)?.value;
+          const discountPercent =
+            rawDisc === "" || isNaN(Number(rawDisc))
+              ? 0
+              : Math.min(60, Math.max(0, Number(rawDisc)));
+          return {
+            members,
+            discountPercent,
+            label: `${members} طلاب فأكثر (خصم ${discountPercent}%)`,
+          };
+        });
 
         SVU_CONFIG.groupOrderAllowedServices = allowed;
         SVU_CONFIG.groupOrderTiers = nextGroupTiers;
@@ -3190,6 +3259,13 @@
   function renderGrowthExtraEditors() {
     ensureGrowthExtraEditors();
 
+    const loyDiscChk = document.getElementById(
+      "mcLoyaltyDiscountsEnabledCheck",
+    );
+    if (loyDiscChk) {
+      loyDiscChk.checked = Boolean(SVU_CONFIG.loyaltyDiscountsEnabled);
+    }
+
     const loyWrap = document.getElementById("mcLoyaltyTiersEditor");
     if (loyWrap) {
       const tiers = Array.isArray(SVU_CONFIG.loyaltyTiers)
@@ -3198,19 +3274,19 @@
       loyWrap.innerHTML = tiers
         .map(
           (t, idx) => `
-        <div class="p-2 bg-light border rounded-3 row g-1 align-items-center mx-0">
-          <div class="col-5">
+        <div class="p-2 bg-light border rounded-3 row g-2 align-items-center mx-0">
+          <div class="col-12 col-sm-5">
             <input type="text" id="mcLoyName_${idx}" class="form-control form-control-sm fw-bold" value="${esc(t.name)}" placeholder="اسم الرتبة" />
           </div>
-          <div class="col-4">
+          <div class="col-6 col-sm-4">
             <div class="input-group input-group-sm">
               <span class="input-group-text">طلبات</span>
-              <input type="number" id="mcLoyMin_${idx}" class="form-control" min="0" value="${Number(t.minOrders || 0)}" />
+              <input type="number" id="mcLoyMin_${idx}" class="form-control text-center fw-bold" dir="ltr" min="0" value="${Number(t.minOrders ?? 0)}" />
             </div>
           </div>
-          <div class="col-3">
+          <div class="col-6 col-sm-3">
             <div class="input-group input-group-sm">
-              <input type="number" id="mcLoyDisc_${idx}" class="form-control fw-bold text-success" min="0" max="50" value="${Number(t.discountPercent || 0)}" />
+              <input type="number" id="mcLoyDisc_${idx}" class="form-control text-center fw-bold text-success" dir="ltr" min="0" max="50" value="${Number(t.discountPercent ?? 0)}" />
               <span class="input-group-text">%</span>
             </div>
           </div>
@@ -3244,16 +3320,16 @@
         .map(
           (g, idx) => `
         <div class="p-2 bg-light border rounded-3 row g-2 align-items-center mx-0">
-          <div class="col-6">
+          <div class="col-12 col-sm-6">
             <div class="input-group input-group-sm">
               <span class="input-group-text">عدد أفراد الشلّة</span>
-              <input type="number" id="mcGrpMem_${idx}" class="form-control fw-bold" min="2" max="15" value="${Number(g.members || 2)}" />
+              <input type="number" id="mcGrpMem_${idx}" class="form-control text-center fw-bold" dir="ltr" min="2" max="15" value="${Number(g.members ?? 2)}" />
             </div>
           </div>
-          <div class="col-6">
+          <div class="col-12 col-sm-6">
             <div class="input-group input-group-sm">
               <span class="input-group-text">نسبة الخصم</span>
-              <input type="number" id="mcGrpDisc_${idx}" class="form-control fw-bold text-success" min="0" max="60" value="${Number(g.discountPercent || 10)}" />
+              <input type="number" id="mcGrpDisc_${idx}" class="form-control text-center fw-bold text-success" dir="ltr" min="0" max="60" value="${Number(g.discountPercent ?? 0)}" />
               <span class="input-group-text">%</span>
             </div>
           </div>

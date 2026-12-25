@@ -578,7 +578,6 @@
       window.SVU_EFFECTS.initScrollReveal();
     }
   }
-
   /* =========================================================
 2. الأداة 1: حاسبة العلامة النهائية والنجاح (SVU)
         المعادلة المعتمدة: (الوظيفة * 0.25) + (الامتحان * 0.75) = العلامة النهائية
@@ -986,23 +985,44 @@
 
   function openStudyPlanMap() {
     const stu = getStudent();
-    const progEntries = Object.entries(SVU_PROGRAMS || {});
-    const defaultProg =
-      (stu && stu.program && SVU_PROGRAMS[stu.program] && stu.program) ||
-      (progEntries[0] ? progEntries[0][0] : "tic");
+    if (!stu) {
+      openToolModal(
+        '<i class="bi bi-diagram-3-fill text-warning me-2"></i> خريطة الخطة الدراسية التفاعلية',
+        `<div class="text-center py-4 px-2">
+          <div class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center" style="width:68px;height:68px;background:rgba(99,102,241,0.12);">
+            <i class="bi bi-person-lock fs-1 text-primary"></i>
+          </div>
+          <h6 class="fw-bold mb-2">هذه الأداة مخصّصة للطلاب المسجّلين فقط</h6>
+          <p class="text-muted small mb-4">
+            سجّل دخولك بحسابك الطلابي لتظهر لك خريطة مواد فرعك الدراسي تلقائياً ويُحفظ تقدّمك نحو التخرج.
+          </p>
+          <div class="d-grid d-sm-flex justify-content-center gap-2">
+            <a href="auth.html?redirect=index.html" class="btn btn-accent fw-bold px-4 rounded-3">
+              <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل الدخول
+            </a>
+            <a href="auth.html?tab=register&redirect=index.html" class="btn btn-outline-primary fw-semibold px-4 rounded-3">
+              <i class="bi bi-person-plus-fill me-1"></i> إنشاء حساب جديد
+            </a>
+          </div>
+        </div>`,
+        "modal-md",
+      );
+      return;
+    }
 
-    const progOptions = progEntries
-      .map(
-        ([k, p]) =>
-          `<option value="${esc(k)}" ${k === defaultProg ? "selected" : ""}>${esc(p.name)}</option>`,
-      )
-      .join("");
+    const progEntries = Object.entries(SVU_PROGRAMS || {});
+    const lockedProg =
+      (stu.program && SVU_PROGRAMS[stu.program] && stu.program) ||
+      (progEntries[0] ? progEntries[0][0] : "tic");
+    const lockedProgName = SVU_PROGRAMS[lockedProg]?.name || lockedProg;
 
     const bodyHtml = `
-      <div class="row g-2 align-items-end p-3 bg-light rounded-4 border mb-3">
+      <div class="row g-2 align-items-center p-3 bg-light rounded-4 border mb-3">
         <div class="col-md-7">
-          <label for="toolPlanProgSelect" class="form-label small fw-bold mb-1">اختر فرعك الدراسي</label>
-          <select id="toolPlanProgSelect" class="form-select fw-bold">${progOptions}</select>
+          <div class="small text-muted fw-semibold mb-1">
+            <i class="bi bi-lock-fill text-primary me-1"></i> فرعك الدراسي المثبّت في حسابك
+          </div>
+          <div class="fw-bold text-primary">${esc(lockedProgName)}</div>
         </div>
         <div class="col-md-5 d-flex justify-content-md-end gap-2">
           <button type="button" id="toolPlanResetBtn" class="btn btn-outline-danger btn-sm rounded-3">
@@ -1028,8 +1048,7 @@
     );
 
     const renderPlan = () => {
-      const progKey =
-        document.getElementById("toolPlanProgSelect")?.value || defaultProg;
+      const progKey = lockedProg;
       const content = SVU_V2_MANAGER.getContent();
       const courses = Array.isArray(content.studyPlans?.[progKey])
         ? content.studyPlans[progKey]
@@ -1168,13 +1187,9 @@
     };
 
     document
-      .getElementById("toolPlanProgSelect")
-      ?.addEventListener("change", renderPlan);
-    document
       .getElementById("toolPlanResetBtn")
       ?.addEventListener("click", () => {
-        const progKey =
-          document.getElementById("toolPlanProgSelect")?.value || defaultProg;
+        const progKey = lockedProg;
         saveCompletedCourses(progKey, []);
         renderPlan();
         if (typeof showToast === "function") {
@@ -1184,7 +1199,6 @@
 
     renderPlan();
   }
-
   /* =========================================================
 5. الأداة 4: محاكي الامتحان الرسمي (Mock Exam Simulator)
      ========================================================= */
@@ -1636,7 +1650,6 @@
         }
       });
   }
-
   /* =========================================================
 7. الأداة 6: غرفة الدراسة والتركيز (Pomodoro + لوحة الشرف)
      ========================================================= */
@@ -1872,9 +1885,36 @@
      ========================================================= */
   function openPartnerFinder() {
     const stu = getStudent();
-    const progOptions = Object.entries(SVU_PROGRAMS || {})
-      .map(([k, p]) => `<option value="${esc(k)}">${esc(p.name)}</option>`)
-      .join("");
+    if (!stu) {
+      openToolModal(
+        '<i class="bi bi-people-fill text-warning me-2"></i> ساحة «دوّر على شريك» (SVU)',
+        `<div class="text-center py-4 px-2">
+          <div class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center" style="width:68px;height:68px;background:rgba(20,184,166,0.14);">
+            <i class="bi bi-person-lock fs-1 text-primary"></i>
+          </div>
+          <h6 class="fw-bold mb-2">ساحة الشركاء متاحة للطلاب المسجّلين فقط</h6>
+          <p class="text-muted small mb-4">
+            سجّل دخولك بحسابك الطلابي لتصفّح شركاء فرعك الدراسي أو نشر إعلان بحث عن شريك لوظائفك ومشاريعك.
+          </p>
+          <div class="d-grid d-sm-flex justify-content-center gap-2">
+            <a href="auth.html?redirect=index.html" class="btn btn-accent fw-bold px-4 rounded-3">
+              <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل الدخول
+            </a>
+            <a href="auth.html?tab=register&redirect=index.html" class="btn btn-outline-primary fw-semibold px-4 rounded-3">
+              <i class="bi bi-person-plus-fill me-1"></i> إنشاء حساب جديد
+            </a>
+          </div>
+        </div>`,
+        "modal-md",
+      );
+      return;
+    }
+
+    const lockedProg =
+      (stu.program && SVU_PROGRAMS[stu.program] && stu.program) ||
+      Object.keys(SVU_PROGRAMS || {})[0] ||
+      "tic";
+    const lockedProgName = SVU_PROGRAMS[lockedProg]?.name || lockedProg;
 
     const bodyHtml = `
       <div class="mb-3">
@@ -1893,14 +1933,14 @@
       </div>
 
       <div class="tab-content">
-        <!-- تبويب 1: تصفح الإعلانات -->
+        <!-- تبويب 1: تصفح الإعلانات (مقيّد بفرع الطالب فقط) -->
         <div class="tab-pane fade show active" id="pfTabBrowse">
-          <div class="row g-2 mb-3">
+          <div class="row g-2 mb-3 align-items-center">
             <div class="col-md-5">
-              <select id="pfFilterProg" class="form-select form-select-sm">
-                <option value="all">جميع الفروع الدراسية</option>
-                ${progOptions}
-              </select>
+              <div class="form-control form-control-sm bg-light fw-bold text-primary d-flex align-items-center gap-1" title="فرعك الدراسي المثبّت">
+                <i class="bi bi-lock-fill flex-shrink-0"></i>
+                <span class="text-truncate">${esc(lockedProgName)}</span>
+              </div>
             </div>
             <div class="col-md-7">
               <input type="text" id="pfFilterQuery" class="form-control form-control-sm" placeholder="ابحث برمز المادة (مثال: IPG203) أو نوع الوظيفة..." />
@@ -1909,52 +1949,45 @@
           <div id="pfPostsListWrap" class="d-flex flex-column gap-2" style="max-height:360px;overflow-y:auto;"></div>
         </div>
 
-        <!-- تبويب 2: نشر إعلان جديد -->
+        <!-- تبويب 2: نشر إعلان جديد (مقيّد بفرع الطالب فقط) -->
         <div class="tab-pane fade" id="pfTabPost">
-          ${
-            !stu
-              ? `<div class="alert alert-warning rounded-4 text-center small py-4">
-                  <i class="bi bi-person-lock fs-3 d-block mb-2"></i>
-                  يرجى <a href="auth.html" class="fw-bold text-dark">تسجيل الدخول بحسابك الطلابي</a> أولاً لنشر إعلان بحث عن شريك أو إرسال طلب شراكة.
-                </div>`
-              : `<form id="pfCreateForm" class="p-3 bg-light rounded-4 border">
-                  <div class="row g-2 mb-2">
-                    <div class="col-md-6">
-                      <label class="form-label small fw-bold mb-1">الفرع الدراسي</label>
-                      <select id="pfNewProg" class="form-select form-select-sm">${progOptions}</select>
-                    </div>
-                    <div class="col-md-6">
-                      <label class="form-label small fw-bold mb-1">رمز المادة <span class="text-danger">*</span></label>
-                      <input type="text" id="pfNewCourse" class="form-control form-control-sm text-uppercase" dir="ltr" placeholder="مثال: IWB101" required />
-                    </div>
-                    <div class="col-md-6">
-                      <label class="form-label small fw-bold mb-1">نوع العمل المطلوب</label>
-                      <select id="pfNewWorkType" class="form-select form-select-sm">
-                        <option value="وظيفة فصلية مشتركة">وظيفة فصلية مشتركة</option>
-                        <option value="حلقة بحث جماعية">حلقة بحث جماعية</option>
-                        <option value="مشروع تخرج">مشروع تخرج</option>
-                        <option value="شريك مذاكرة وامتحانات">شريك مذاكرة وامتحانات</option>
-                      </select>
-                    </div>
-                    <div class="col-md-6">
-                      <label class="form-label small fw-bold mb-1">خصوصية التواصل</label>
-                      <select id="pfNewPrivacy" class="form-select form-select-sm">
-                        <option value="request_only">طلب داخلي أولاً (إخفاء رقمي حتى أوافق)</option>
-                        <option value="whatsapp_direct">إظهار زر واتساب مباشر لزملائي</option>
-                      </select>
-                    </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-bold mb-1">تفاصيل إضافية (اختياري)</label>
-                      <textarea id="pfNewNote" class="form-control form-control-sm" rows="2" placeholder="مثال: أبحث عن شريك جاد لتقسيم العمل وإنهاء الوظيفة قبل الموعد..."></textarea>
-                    </div>
-                  </div>
-                  <div class="d-grid mt-3">
-                    <button type="submit" class="btn btn-accent fw-bold rounded-3">
-                      <i class="bi bi-megaphone-fill me-1"></i> نشر الإعلان في الساحة
-                    </button>
-                  </div>
-                </form>`
-          }
+          <form id="pfCreateForm" class="p-3 bg-light rounded-4 border">
+            <div class="row g-2 mb-2">
+              <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">الفرع الدراسي المثبّت</label>
+                <input type="text" class="form-control form-control-sm fw-bold bg-white text-primary" value="${esc(lockedProgName)}" readonly disabled />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">رمز المادة <span class="text-danger">*</span></label>
+                <input type="text" id="pfNewCourse" class="form-control form-control-sm text-uppercase" dir="ltr" placeholder="مثال: IWB101" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">نوع العمل المطلوب</label>
+                <select id="pfNewWorkType" class="form-select form-select-sm">
+                  <option value="وظيفة فصلية مشتركة">وظيفة فصلية مشتركة</option>
+                  <option value="حلقة بحث جماعية">حلقة بحث جماعية</option>
+                  <option value="مشروع تخرج">مشروع تخرج</option>
+                  <option value="شريك مذاكرة وامتحانات">شريك مذاكرة وامتحانات</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">خصوصية التواصل</label>
+                <select id="pfNewPrivacy" class="form-select form-select-sm">
+                  <option value="request_only">طلب داخلي أولاً (إخفاء رقمي حتى أوافق)</option>
+                  <option value="whatsapp_direct">إظهار زر واتساب مباشر لزملائي</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-bold mb-1">تفاصيل إضافية (اختياري)</label>
+                <textarea id="pfNewNote" class="form-control form-control-sm" rows="2" placeholder="مثال: أبحث عن شريك جاد لتقسيم العمل وإنهاء الوظيفة قبل الموعد..."></textarea>
+              </div>
+            </div>
+            <div class="d-grid mt-3">
+              <button type="submit" class="btn btn-accent fw-bold rounded-3">
+                <i class="bi bi-megaphone-fill me-1"></i> نشر الإعلان في الساحة
+              </button>
+            </div>
+          </form>
         </div>
       </div>`;
 
@@ -1963,15 +1996,10 @@
       bodyHtml,
     );
 
-    if (stu && stu.program && document.getElementById("pfNewProg")) {
-      document.getElementById("pfNewProg").value = stu.program;
-    }
-
     const renderPosts = () => {
       const listEl = document.getElementById("pfPostsListWrap");
       if (!listEl) return;
 
-      const progF = document.getElementById("pfFilterProg")?.value || "all";
       const q = (document.getElementById("pfFilterQuery")?.value || "")
         .trim()
         .toLowerCase();
@@ -1982,7 +2010,7 @@
         (p) => {
           const ts = new Date(p.createdAt || 0).getTime();
           if (ts && ts < cutoff) return false;
-          if (progF !== "all" && p.program !== progF) return false;
+          if (p.program !== lockedProg) return false;
           if (q) {
             const hay =
               `${p.courseCode} ${p.workType} ${p.note} ${p.studentName}`.toLowerCase();
@@ -2141,9 +2169,6 @@
     };
 
     document
-      .getElementById("pfFilterProg")
-      ?.addEventListener("change", renderPosts);
-    document
       .getElementById("pfFilterQuery")
       ?.addEventListener("input", renderPosts);
 
@@ -2152,8 +2177,7 @@
       ?.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!stu) return;
-        const program =
-          document.getElementById("pfNewProg")?.value || stu.program;
+        const program = lockedProg;
         const courseCode = document
           .getElementById("pfNewCourse")
           ?.value.trim()
@@ -2208,7 +2232,6 @@
 
     renderPosts();
   }
-
   /* =========================================================
 9. الأداة 8: نظام «كروب الشلّة» والطلبات الجماعية (Group Orders)
      ========================================================= */
@@ -2582,7 +2605,6 @@
 
     renderMyRooms();
   }
-
   /* =========================================================
 10. الأداة 9: الإسعاف السريع لطلاب الجامعة الافتراضية
      ========================================================= */

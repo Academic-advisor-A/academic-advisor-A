@@ -544,6 +544,7 @@
                 href="https://wa.me/963936460067"
                 data-wa-text="مرحباً، أرغب بالاستفسار عن خدماتكم الأكاديمية للجامعة الافتراضية"
                 target="_blank"
+                rel="noopener"
                 class="home-quick-btn btn-whatsapp-solid svu-wa-link svu-ripple-host"
               >
                 <i class="bi bi-whatsapp"></i>
@@ -611,6 +612,7 @@
                 href="https://wa.me/963936460067"
                 data-wa-text="مرحباً، أرغب بالاستفسار عن خدماتكم الأكاديمية للجامعة الافتراضية"
                 target="_blank"
+                rel="noopener"
                 class="btn btn-outline-light btn-lg px-4 py-3 rounded-3 svu-wa-link"
               >
                 <i class="bi bi-whatsapp text-success me-1"></i> تواصل فوراً
@@ -1276,6 +1278,22 @@
 
     <!-- ربط الترويسة السريعة + الوضع الليلي + طلباتي الأخيرة + كروب فيسبوك -->
     <script>
+      function safeEsc(str) {
+        if (typeof escapeHtml === "function") return escapeHtml(str);
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function isHomeFeatOn(key) {
+        return typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
+          ? SVU_FEATURES.isEnabled(key)
+          : true;
+      }
+
       function syncStudentThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
         document
@@ -1354,9 +1372,9 @@
           greetEl.innerHTML =
             avatarHtml +
             '<i class="bi ' +
-            g.icon +
+            safeEsc(g.icon) +
             ' text-warning"></i><span>' +
-            g.fullText +
+            safeEsc(g.fullText) +
             "</span>";
         }
 
@@ -1369,11 +1387,22 @@
           });
         }
 
-        // إظهار زر «جرّب كضيف» فقط للزائر غير المسجّل
-        const showGuest =
-          !student &&
-          typeof SVU_FEATURES !== "undefined" &&
-          SVU_FEATURES.isEnabled("guestPreview");
+        // مزامنة أزرار البحث السريع ومرشد الخدمة وجولة الضيف مع مفاتيح لوحة التحكم
+        const showSearch = isHomeFeatOn("unifiedSearch");
+        ["mobileUnifiedSearchBtn", "desktopUnifiedSearchBtn"].forEach(
+          function (id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle("d-none", !showSearch);
+          },
+        );
+
+        const showQuiz = isHomeFeatOn("serviceQuiz");
+        ["mobileQuizBtn", "desktopQuizBtn"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle("d-none", !showQuiz);
+        });
+
+        const showGuest = !student && isHomeFeatOn("guestPreview");
         ["mobileGuestPreviewBtn", "desktopGuestPreviewBtn"].forEach(
           function (id) {
             const el = document.getElementById(id);
@@ -1423,12 +1452,10 @@
           },
         );
 
-        const activeCount = myOrders.filter(function (o) {
-          return o.status !== "done" && o.status !== "cancelled";
-        }).length;
+        const activeCount = SVU_DB.getActiveStudentOrdersCount(student);
 
         if (badge) {
-          badge.textContent = activeCount > 9 ? "+9" : String(activeCount);
+          badge.textContent = activeCount > 9 ? "9+" : String(activeCount);
           badge.classList.toggle("d-none", activeCount === 0);
         }
 
@@ -1438,53 +1465,61 @@
         }
 
         sec.classList.remove("d-none");
-        const waNumber =
+        const waNumber = String(
           (typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.whatsappNumber) ||
-          "963936460067";
+            "963936460067",
+        ).replace(/[^\d]/g, "");
 
         grid.innerHTML = myOrders
           .slice(0, 4)
           .map(function (o) {
             const st = (typeof SVU_STATUSES !== "undefined" &&
               SVU_STATUSES[o.status]) || {
-              label: o.status,
+              label: o.status || "قيد المراجعة",
+              icon: "bi-hourglass-split",
             };
             const srvName =
               typeof SVU_SERVICES !== "undefined" && SVU_SERVICES[o.service]
                 ? SVU_SERVICES[o.service].name
-                : o.service;
-            const waText = encodeURIComponent(
+                : o.service || "";
+            const waRaw =
               "مرحباً، أستفسر عن طلبي رقم " +
-                o.id +
-                " (" +
-                (o.courseCode || "") +
-                ")",
-            );
+              (o.id || "") +
+              " (" +
+              (o.courseCode || "") +
+              ")";
+            const waText = encodeURIComponent(waRaw);
 
             return [
               '<div class="col-6 col-md-3">',
               '  <div class="svu-order-card status-' +
-                (o.status || "pending") +
+                safeEsc(o.status || "pending") +
                 '">',
               '    <div class="svu-order-card-head">',
               '      <span class="text-truncate">' +
-                (o.courseCode || o.id) +
+                safeEsc(o.courseCode || o.id) +
                 "</span>",
-              '      <span class="small opacity-75">' + o.id + "</span>",
+              '      <span class="small opacity-75">' +
+                safeEsc(o.id) +
+                "</span>",
               "    </div>",
               '    <div class="svu-order-card-body">',
               '      <div class="small fw-bold text-truncate">' +
-                srvName +
+                safeEsc(srvName) +
                 "</div>",
-              '      <div class="small text-muted"><i class="bi bi-hourglass-split me-1"></i>' +
-                st.label +
+              '      <div class="small text-muted"><i class="bi ' +
+                safeEsc(st.icon || "bi-hourglass-split") +
+                ' me-1"></i>' +
+                safeEsc(st.label) +
                 "</div>",
               '      <div class="mt-auto pt-1 d-grid gap-1">',
               '        <a href="https://wa.me/' +
                 waNumber +
                 "?text=" +
                 waText +
-                '" target="_blank" class="btn btn-whatsapp-solid btn-sm py-1" style="font-size:0.78rem;">',
+                '" data-wa-text="' +
+                safeEsc(waRaw) +
+                '" target="_blank" rel="noopener" class="btn btn-whatsapp-solid btn-sm py-1 svu-wa-link" style="font-size:0.78rem;">',
               '          <i class="bi bi-whatsapp me-1"></i> تواصل واتساب',
               "        </a>",
               "      </div>",
@@ -1515,7 +1550,7 @@
       window.addEventListener("svu:students-updated", renderHomeStudentWidgets);
       window.addEventListener("svu:auth-state-ready", renderHomeStudentWidgets);
       window.addEventListener("svu:catalog-updated", function () {
-        syncHomeFacebookLinks();
+        renderHomeStudentWidgets();
         const mobTitle = document.getElementById("homeServicesTitleMobile");
         if (
           mobTitle &&

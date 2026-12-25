@@ -90,6 +90,11 @@
         border-color: #334155;
       }
 
+      body.dark-mode #chamAmountDueNowBox {
+        background-color: var(--surface) !important;
+        border-color: #334155 !important;
+      }
+
       .order-policy-box {
         background-color: #fffbeb;
         border: 1px solid #fde68a;
@@ -158,7 +163,7 @@
   </head>
   <body class="has-bottom-nav" data-svu-page="student">
     <!-- =========================================================
-         1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
+1. ترويسة التطبيق للموبايل والتابلت (الأصيل المبسط)
          ========================================================= -->
     <header class="svu-app-header d-lg-none">
       <a href="index.html" class="svu-app-brand">
@@ -195,7 +200,7 @@
     </header>
 
     <!-- =========================================================
-         2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
+2. الهيدر الرئيسي للشاشات الكبيرة واللابتوب (Desktop Navbar)
          ========================================================= -->
     <nav
       class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3 d-none d-lg-flex"
@@ -259,7 +264,7 @@
     </nav>
 
     <!-- =========================================================
-         3. ترويسة الديسكتوب (مخفية على الموبايل لفتح النموذج مباشرة)
+3. ترويسة الديسكتوب (مخفية على الموبايل لفتح النموذج مباشرة)
          ========================================================= -->
     <section class="hero-section py-4 d-none d-lg-block">
       <div class="container text-center">
@@ -277,7 +282,7 @@
     </section>
 
     <!-- =========================================================
-         4. المحتوى الرئيسي
+4. المحتوى الرئيسي
          ========================================================= -->
     <main class="py-3 py-lg-5" style="min-height: 62vh">
       <div class="container">
@@ -353,7 +358,7 @@
                     >)
                   </div>
                 </div>
-                <span class="badge bg-primary rounded-pill">حساب موثّق</span>
+                <span class="badge bg-primary rounded-pill">حساب موثق</span>
               </div>
 
               <!-- القسم الأول: اختيار الخدمة والفرع -->
@@ -374,6 +379,9 @@
                       -- اختر الفرع الدراسي --
                     </option>
                   </select>
+                  <div class="form-text small">
+                    مثبّت تلقائياً حسب فرعك المسجّل (لتغييره من صفحة حسابي).
+                  </div>
                 </div>
 
                 <div class="col-md-6">
@@ -425,14 +433,14 @@
 
                 <div class="col-md-6">
                   <label for="studentPhone" class="form-label fw-semibold small"
-                    >رقم الواتساب للتواصل
-                    <span class="text-danger">*</span></label
+                    >رقم الواتساب للتواصل</label
                   >
                   <input
                     type="tel"
                     id="studentPhone"
-                    class="form-control"
+                    class="form-control bg-light"
                     dir="ltr"
+                    readonly
                     required
                   />
                 </div>
@@ -993,7 +1001,7 @@
     </main>
 
     <!-- =========================================================
-         5. نافذة تأكيد الطلب وزر الواتساب التلقائي
+5. نافذة تأكيد الطلب وزر الواتساب التلقائي
          ========================================================= -->
     <div
       class="modal fade"
@@ -1055,7 +1063,7 @@
     </div>
 
     <!-- =========================================================
-         6. الفوتر (للشاشات الكبيرة فقط)
+6. الفوتر (للشاشات الكبيرة فقط)
          ========================================================= -->
     <footer class="footer-custom pt-5 pb-4 mt-5 d-none d-lg-block">
       <div class="container">
@@ -1141,7 +1149,7 @@
     </a>
 
     <!-- =========================================================
-         7. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+7. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
          ========================================================= -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
@@ -1226,18 +1234,8 @@
           if (accLbl) accLbl.textContent = "حسابي";
 
           if (badge && typeof SVU_DB !== "undefined") {
-            const activeCount = SVU_DB.getOrders().filter(function (o) {
-              const isMine =
-                o.studentAccountId === student.id ||
-                String(o.studentId || "")
-                  .trim()
-                  .toLowerCase() ===
-                  String(student.studentId || "")
-                    .trim()
-                    .toLowerCase();
-              return isMine && o.status !== "done" && o.status !== "cancelled";
-            }).length;
-            badge.textContent = activeCount > 9 ? "+9" : String(activeCount);
+            const activeCount = SVU_DB.getActiveStudentOrdersCount(student);
+            badge.textContent = activeCount > 9 ? "9+" : String(activeCount);
             badge.classList.toggle("d-none", activeCount === 0);
           }
         } else {
@@ -1264,6 +1262,7 @@
 
       window.addEventListener("svu:orders-updated", syncOrderMobileShell);
       window.addEventListener("svu:students-updated", syncOrderMobileShell);
+      window.addEventListener("svu:auth-state-ready", syncOrderMobileShell);
     </script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأجواء والثيمات الشاملة
-   الملف: assets/css/svu-effects.css (v2.3.2 - فصل قواعد الموبايل والديسكتوب بالكامل)
+   الملف: assets/css/svu-effects.css (v2.3.7)
    يعمل على: الواجهة الرئيسية + لوحة الطالب + صفحة التنزيل + لوحة التحكم
    ========================================================= */
 
@@ -582,7 +582,7 @@ body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge::after {
   position: fixed;
   bottom: 18px;
   left: 18px;
-  z-index: 9985;
+  z-index: 1025;
   width: 40px;
   height: 40px;
   border-radius: 999px;
@@ -1059,7 +1059,9 @@ body.svu-reduced-motion .svu-bell-ringing {
   .svu-decor-hang {
     animation: none !important;
   }
-} /* =========================================================
+}
+
+/* =========================================================
 11. ضبط تناسق الهيدر العلوي (واجهة الطلاب + لوحة التحكم) ومكان زر المؤثرات
    ========================================================= */
 
@@ -1271,4 +1273,44 @@ body[data-svu-page="admin"] main .card {
     min-width: 28px !important;
     font-size: 0.8rem !important;
   }
+}
+
+/* =========================================================
+12. إخفاء زر المؤثرات تلقائياً داخل الأدوات والصفحات الداخلية + وضوح خانات الأرقام بالموبايل
+   ========================================================= */
+
+/* إخفاء زر المؤثرات تلقائياً فور فتح أي أداة أو نافذة منبثقة أو المساعد الذكي */
+body.modal-open #svuMotionToggleBtn,
+body:has(.modal.show) #svuMotionToggleBtn,
+body:has(.offcanvas.show) #svuMotionToggleBtn,
+body:has(#svuSmartBotPanel:not(.d-none)) #svuMotionToggleBtn {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: scale(0.8);
+}
+
+/* حصر زر المؤثرات بالواجهة الرئيسية فقط (يختفي في تقديم الطلب وحسابي وطلباتي والدخول) */
+body:has(#orderRequestForm) #svuMotionToggleBtn,
+body:has(#orderAuthGuard) #svuMotionToggleBtn,
+body:has(#profileMainContent) #svuMotionToggleBtn,
+body:has(#profileAuthGuard) #svuMotionToggleBtn,
+body:has(#dashboardMainContent) #svuMotionToggleBtn,
+body:has(#dashboardAuthGuard) #svuMotionToggleBtn,
+body:has(#studentLoginForm) #svuMotionToggleBtn {
+  display: none !important;
+}
+
+/* ضمان وضوح الأرقام داخل حقول رتب الولاء وشرائح طلب الشلّة على شاشات الموبايل */
+#mcLoyaltyTiersEditor input[type="number"],
+#mcGroupTiersEditor input[type="number"] {
+  min-width: 68px !important;
+  text-align: center !important;
+  padding-inline: 6px !important;
+}
+
+#mcGroupTiersEditor .input-group-text,
+#mcLoyaltyTiersEditor .input-group-text {
+  white-space: nowrap;
+  font-size: 0.78rem;
 }

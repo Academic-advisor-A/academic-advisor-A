@@ -139,7 +139,7 @@
           <i class="bi bi-mortarboard-fill text-warning me-1"></i>
           <span class="svu-brand-name">المرشد الأكاديمي A+</span>
         </a>
-        <div class="collapse navbar-collapse show" id="mainNavbar">
+        <div class="collapse navbar-collapse show">
           <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-2">
             <li class="nav-item">
               <a class="nav-link" href="index.html">الرئيسية</a>
@@ -259,6 +259,7 @@
               </div>
               <div class="d-flex flex-wrap gap-2 flex-shrink-0">
                 <a
+                  id="dashConsultBtn"
                   href="profile.html#profileConsultationsSection"
                   class="btn btn-outline-success btn-sm fw-semibold px-3 py-2 rounded-3"
                 >
@@ -400,6 +401,7 @@
                 </div>
                 <button
                   type="button"
+                  id="dashPassCalcBtn"
                   class="btn btn-outline-primary btn-sm rounded-3 fw-semibold"
                   onclick="
                     window.SVU_TOOLS && window.SVU_TOOLS.openPassCalculator()
@@ -430,6 +432,7 @@
                 <div class="col-md-4 d-grid">
                   <button
                     type="submit"
+                    id="dashExamRemSubmitBtn"
                     class="btn btn-primary btn-sm fw-bold rounded-3"
                   >
                     <i class="bi bi-plus-circle me-1"></i> إضافة موعد امتحان
@@ -656,6 +659,12 @@
     <script src="assets/js/svu-tools.js"></script>
 
     <script>
+      function isDashFeatOn(key) {
+        return typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
+          ? SVU_FEATURES.isEnabled(key)
+          : true;
+      }
+
       function syncStudentThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
         document
@@ -678,6 +687,45 @@
           } catch (e) {}
         }
         syncStudentThemeIcons();
+      }
+
+      function downloadExamReminderCalendar(rem) {
+        if (!rem || !rem.date) return;
+        if (typeof svuVibrate === "function") svuVibrate(25);
+        const dateClean = String(rem.date).replace(/-/g, "");
+        const nowStamp =
+          new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+        const safeId = String(rem.id || "exam").replace(/[^a-zA-Z0-9_-]/g, "");
+        const ics = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//SVU Academic Advisor//AR",
+          "BEGIN:VEVENT",
+          "UID:svu-exam-" + safeId + "@svu-advisor",
+          "DTSTAMP:" + nowStamp,
+          "DTSTART:" + dateClean + "T090000",
+          "DTEND:" + dateClean + "T103000",
+          "SUMMARY:امتحان " + (rem.course || "مادة SVU"),
+          "BEGIN:VALARM",
+          "TRIGGER:-P1D",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:تذكير موعد الامتحان غداً",
+          "END:VALARM",
+          "END:VEVENT",
+          "END:VCALENDAR",
+        ].join("\r\n");
+        const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "SVU_Exam_" + safeId + ".ics";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (typeof showToast === "function") {
+          showToast("تم تجهيز ملف التقويم (.ics) للامتحان!", "success");
+        }
       }
 
       function getLocalExamReminders(student) {
@@ -719,12 +767,14 @@
         const listEl = document.getElementById("dashExamRemindersList");
         if (!sec || !listEl) return;
 
-        const enabled =
-          typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
-            ? SVU_FEATURES.isEnabled("examReminders")
-            : true;
+        const enabled = isDashFeatOn("examReminders");
         sec.classList.toggle("d-none", !enabled || !student);
         if (!enabled || !student) return;
+
+        const calcBtn = document.getElementById("dashPassCalcBtn");
+        if (calcBtn) {
+          calcBtn.classList.toggle("d-none", !isDashFeatOn("passCalculator"));
+        }
 
         const reminders = getLocalExamReminders(student).sort(function (a, b) {
           return new Date(a.date || 0) - new Date(b.date || 0);
@@ -763,19 +813,32 @@
               '</strong> <span class="text-muted ms-2">' +
               formatArabicDate(r.date) +
               "</span></div>" +
-              '<div class="d-flex align-items-center gap-2">' +
+              '<div class="d-flex align-items-center gap-1">' +
               '<span class="badge ' +
               badgeCls +
-              ' rounded-pill">' +
+              ' rounded-pill me-1">' +
               badgeTxt +
               "</span>" +
+              '<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-cal-id="' +
+              escapeHtml(r.id) +
+              '" title="إضافة للتقويم"><i class="bi bi-calendar-plus"></i></button>' +
               '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-rem-id="' +
               escapeHtml(r.id) +
-              '"><i class="bi bi-trash"></i></button>' +
+              '" title="حذف"><i class="bi bi-trash"></i></button>' +
               "</div></div>"
             );
           })
           .join("");
+
+        listEl.querySelectorAll("[data-cal-id]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const id = btn.getAttribute("data-cal-id");
+            const rem = reminders.find(function (x) {
+              return x.id === id;
+            });
+            if (rem) downloadExamReminderCalendar(rem);
+          });
+        });
 
         listEl.querySelectorAll("[data-rem-id]").forEach(function (btn) {
           btn.addEventListener("click", async function () {
@@ -795,6 +858,12 @@
         const headerSub = document.getElementById("mobileDashHeaderSub");
         const accLink = document.getElementById("bottomNavAccountLink");
         const accLbl = document.getElementById("bottomNavAccountLabel");
+        const badge = document.getElementById("bottomNavOrdersBadge");
+        const consultBtn = document.getElementById("dashConsultBtn");
+
+        if (consultBtn) {
+          consultBtn.classList.toggle("d-none", !isDashFeatOn("consultations"));
+        }
 
         if (window.SVU_EFFECTS?.renderSkyHeader) {
           window.SVU_EFFECTS.renderSkyHeader("dashSkyHeaderWrap", {
@@ -806,10 +875,22 @@
           if (headerSub) headerSub.textContent = student.fullName;
           if (accLink) accLink.href = "profile.html";
           if (accLbl) accLbl.textContent = "حسابي";
+
+          if (
+            badge &&
+            typeof SVU_DB !== "undefined" &&
+            typeof SVU_DB.getActiveStudentOrdersCount === "function"
+          ) {
+            const activeCount = SVU_DB.getActiveStudentOrdersCount(student);
+            badge.textContent = activeCount > 9 ? "9+" : String(activeCount);
+            badge.classList.toggle("d-none", activeCount === 0);
+          }
         } else {
           if (headerSub) headerSub.textContent = "التتبع المباشر لحالة الطلبات";
-          if (accLink) accLink.href = "auth.html?redirect=profile.html";
+          if (accLink)
+            accLink.href = "auth.html?redirect=student-dashboard.html";
           if (accLbl) accLbl.textContent = "دخول";
+          if (badge) badge.classList.add("d-none");
         }
 
         renderExamRemindersWidget(student);
@@ -844,18 +925,33 @@
             const date = document.getElementById("examRemDate")?.value;
             if (!course || !date) return;
 
-            const current = getLocalExamReminders(stu);
-            current.push({
-              id: "REM-" + Date.now().toString(36),
-              course: course,
-              date: date,
-            });
-            await saveExamReminders(stu, current);
-            e.target.reset();
-            if (typeof showToast === "function") {
-              showToast("تمت إضافة موعد الامتحان بنجاح!", "success");
+            const submitBtn = document.getElementById("dashExamRemSubmitBtn");
+            const origHtml = submitBtn ? submitBtn.innerHTML : "";
+            if (submitBtn) {
+              submitBtn.disabled = true;
+              submitBtn.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-1"></span> جاري الحفظ...';
             }
-            renderExamRemindersWidget(stu);
+
+            try {
+              const current = getLocalExamReminders(stu);
+              current.push({
+                id: "REM-" + Date.now().toString(36),
+                course: course,
+                date: date,
+              });
+              await saveExamReminders(stu, current);
+              e.target.reset();
+              if (typeof showToast === "function") {
+                showToast("تمت إضافة موعد الامتحان بنجاح!", "success");
+              }
+              renderExamRemindersWidget(stu);
+            } finally {
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origHtml;
+              }
+            }
           });
 
         if (typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready) {

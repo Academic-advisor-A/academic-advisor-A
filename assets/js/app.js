@@ -620,7 +620,6 @@ function compareAppVersions(v1, v2) {
   }
   return 0;
 }
-
 function checkAndRenderAppUpdateBanner() {
   if (typeof SVU_CONFIG === "undefined") return;
   const remoteVer = String(SVU_CONFIG.appVersion || "2.0").trim();
@@ -1996,7 +1995,6 @@ function initAuthPage() {
     }
   });
 }
-
 /* ---------------------------------------------------------
 5. صفحة تقديم الطلب + الضغط العالي + المواصفات الذكية + الولاء + المحفظة + الباقات
    --------------------------------------------------------- */
@@ -2362,8 +2360,15 @@ function initOrderRequestPage() {
     syncOrderBusyBanner();
     syncCouponAndDepositVisibility();
 
+    const lockedProgVal =
+      (activeStu && activeStu.program && SVU_PROGRAMS[activeStu.program]
+        ? activeStu.program
+        : programSelect.value) || "";
+    if (lockedProgVal && programSelect.value !== lockedProgVal) {
+      programSelect.value = lockedProgVal;
+    }
     const result = calculateOrderPrice(
-      programSelect.value,
+      lockedProgVal,
       serviceSelect.value,
       deadlineInput.value,
       {
@@ -2607,14 +2612,17 @@ function initOrderRequestPage() {
       netDueNow: netDueNow,
     });
   };
-
   useWalletChk?.addEventListener("change", updateCalculator);
 
   applyCouponBtn?.addEventListener("click", function () {
     const activeStu = SVU_AUTH.getCurrentStudent() || currentStudent;
     const rawCode = couponInput ? couponInput.value.trim().toUpperCase() : "";
+    const lockedProgVal =
+      (activeStu && activeStu.program && SVU_PROGRAMS[activeStu.program]
+        ? activeStu.program
+        : programSelect.value) || "";
     const pre = calculateOrderPrice(
-      programSelect.value,
+      lockedProgVal,
       serviceSelect.value,
       deadlineInput.value,
       { student: activeStu },
@@ -2688,11 +2696,16 @@ function initOrderRequestPage() {
 
   const saveOrderDraft = function () {
     try {
+      const stuNow = SVU_AUTH.getCurrentStudent() || currentStudent;
+      const lockedProg =
+        stuNow && stuNow.program && SVU_PROGRAMS[stuNow.program]
+          ? stuNow.program
+          : programSelect.value;
       localStorage.setItem(
         SVU_ORDER_DRAFT_KEY,
         JSON.stringify({
           studentAccountId: currentStudent.id,
-          program: programSelect.value,
+          program: lockedProg,
           service: serviceSelect.value,
           courseCode: courseCodeInput?.value || "",
           deadline: deadlineInput.value,
@@ -2712,6 +2725,7 @@ function initOrderRequestPage() {
   };
 
   const populateOrderDropdowns = function () {
+    const stuNow = SVU_AUTH.getCurrentStudent() || currentStudent;
     const prevProg = programSelect.value;
     const prevSrv = serviceSelect.value;
     programSelect.innerHTML =
@@ -2732,7 +2746,12 @@ function initOrderRequestPage() {
         entry[1].name + " (" + formatPrice(entry[1].basePrice) + ")";
       serviceSelect.appendChild(opt);
     });
-    if (prevProg && SVU_PROGRAMS[prevProg]) programSelect.value = prevProg;
+    if (stuNow && stuNow.program && SVU_PROGRAMS[stuNow.program]) {
+      programSelect.value = stuNow.program;
+      programSelect.disabled = true;
+    } else if (prevProg && SVU_PROGRAMS[prevProg]) {
+      programSelect.value = prevProg;
+    }
     if (
       prevSrv &&
       SVU_SERVICES[prevSrv] &&
@@ -2756,19 +2775,49 @@ function initOrderRequestPage() {
     if (avEl) avEl.innerHTML = getStudentAvatarHtml(stu, 34);
     document.getElementById("bannerStudentName").textContent = stu.fullName;
     document.getElementById("bannerStudentId").textContent = stu.studentId;
-    document.getElementById("studentName").value = stu.fullName;
-    document.getElementById("studentId").value = stu.studentId;
-    document.getElementById("studentPhone").value = stu.phone;
+
+    const nameEl = document.getElementById("studentName");
+    const idEl = document.getElementById("studentId");
+    const phoneEl = document.getElementById("studentPhone");
+
+    if (nameEl) {
+      nameEl.value = stu.fullName || "";
+      nameEl.readOnly = true;
+      nameEl.classList.add("bg-light");
+    }
+    if (idEl) {
+      idEl.value = stu.studentId || "";
+      idEl.readOnly = true;
+      idEl.classList.add("bg-light");
+    }
+    if (phoneEl) {
+      phoneEl.value = stu.phone || "";
+      phoneEl.readOnly = true;
+      phoneEl.classList.add("bg-light");
+    }
     if (stu.program && SVU_PROGRAMS[stu.program]) {
       programSelect.value = stu.program;
+      programSelect.disabled = true;
+      programSelect.classList.add("bg-light");
+      programSelect.title = "الفرع الدراسي مثبّت حسب ملفك الشخصي";
+    } else {
+      programSelect.disabled = false;
+      programSelect.classList.remove("bg-light");
     }
   };
   fillStudentInfo();
 
   deadlineInput.setAttribute("min", new Date().toISOString().split("T")[0]);
+  const hasLockedStudentProgram = Boolean(
+    currentStudent.program && SVU_PROGRAMS[currentStudent.program],
+  );
   const preselectedService = urlQuery.get("service");
   const preselectedProgram = urlQuery.get("program");
-  if (preselectedProgram && SVU_PROGRAMS[preselectedProgram]) {
+  if (
+    !hasLockedStudentProgram &&
+    preselectedProgram &&
+    SVU_PROGRAMS[preselectedProgram]
+  ) {
     programSelect.value = preselectedProgram;
   }
   if (
@@ -2827,7 +2876,12 @@ function initOrderRequestPage() {
       draft.studentAccountId === currentStudent.id &&
       (draft.service || draft.courseCode || draft.details || draft.paymentRef)
     ) {
-      if (!preselectedProgram && draft.program && SVU_PROGRAMS[draft.program]) {
+      if (
+        !hasLockedStudentProgram &&
+        !preselectedProgram &&
+        draft.program &&
+        SVU_PROGRAMS[draft.program]
+      ) {
         programSelect.value = draft.program;
       }
       if (
@@ -2889,6 +2943,7 @@ function initOrderRequestPage() {
 
   window.addEventListener("svu:catalog-updated", function () {
     populateOrderDropdowns();
+    fillStudentInfo();
     renderSmartBriefBuilder();
     updateCalculator();
   });
@@ -2968,15 +3023,21 @@ function initOrderRequestPage() {
       const taskFileName = taskFileEl.files[0]
         ? taskFileEl.files[0].name
         : "لم يُرفق ملف (سيُرسل عبر واتساب)";
+      const lockedProgram =
+        activeStudent.program && SVU_PROGRAMS[activeStudent.program]
+          ? activeStudent.program
+          : programSelect.value;
 
       const orderPayload = {
         studentAccountId: activeStudent.id,
         studentAuthUid: authUid,
         studentName: activeStudent.fullName,
         studentId: activeStudent.studentId,
-        phone: document.getElementById("studentPhone").value.trim(),
+        phone:
+          activeStudent.phone ||
+          document.getElementById("studentPhone").value.trim(),
         email: activeStudent.email || "",
-        program: programSelect.value,
+        program: lockedProgram,
         service: serviceSelect.value,
         courseCode: courseCodeInput.value.trim(),
         details: orderDetailsInput.value.trim(),
@@ -3741,7 +3802,6 @@ function openEditOrderModal(orderId) {
   document.getElementById("editOrdDetails").value = order.details || "";
   bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
-
 function openStudentTeaserZoomModal(imgSrc, caption) {
   let modalEl = document.getElementById("svuTeaserZoomModal");
   if (!modalEl) {
@@ -4253,7 +4313,6 @@ function downloadOrderCalendarEvent(order) {
   playNotificationSound("success");
   showToast("تم تجهيز ملف التقويم (.ics) بنجاح!", "success");
 }
-
 function buildStudentOrderCard(order) {
   const statusInfo = SVU_STATUSES[order.status] || SVU_STATUSES.pending;
   const currentStep = statusInfo.step;
@@ -4799,7 +4858,6 @@ function downloadOrderReceiptImage(order) {
   playNotificationSound("success");
   showToast("تم حفظ إيصال الطلب كصورة بنجاح!", "success");
 }
-
 /* ---------------------------------------------------------
 7. نافذة تعديل بيانات الطالب والصورة وتوثيق البريد الإلكتروني (Firebase Auth)
    --------------------------------------------------------- */

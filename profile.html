@@ -280,7 +280,7 @@
             class="profile-surface-card svu-snow-edge svu-spotlight-card p-3 p-md-4 mb-3"
           >
             <div class="d-flex align-items-center gap-3 mb-3">
-              <div class="profile-avatar-lg">
+              <div id="profileAvatarBox" class="profile-avatar-lg">
                 <i class="bi bi-person-fill"></i>
               </div>
               <div class="flex-grow-1" style="min-width: 0">
@@ -463,7 +463,7 @@
                 <div
                   id="profLoyaltyProgressBar"
                   class="progress-bar bg-warning"
-                  style="width: 10%"
+                  style="width: 0%"
                 ></div>
               </div>
               <div id="profLoyaltyNextHint" class="small opacity-75"></div>
@@ -481,7 +481,7 @@
                   <i class="bi bi-gift-fill"></i>
                 </span>
                 <div>
-                  <h6 class="fw-bold mb-0">ادعُ صديقك واربح رصيداً فورياً!</h6>
+                  <h6 class="fw-bold mb-0">ادعُ صديقك واربح مكافأة فورية!</h6>
                   <div
                     id="profReferralRewardDesc"
                     class="text-muted"
@@ -663,6 +663,7 @@
                 <div class="col-12 d-grid mt-1">
                   <button
                     type="submit"
+                    id="stuBookConsultSubmitBtn"
                     class="btn btn-success btn-sm fw-bold rounded-3 py-2"
                   >
                     <i class="bi bi-calendar-check-fill me-1"></i> إرسال طلب حجز
@@ -1151,13 +1152,19 @@
         const info = getStudentLoyaltyRank(student);
         if (!info || !info.tier) return;
 
+        const discountsOn = Boolean(SVU_CONFIG.loyaltyDiscountsEnabled);
         document.getElementById("profLoyaltyTierTitle").textContent =
           info.tier.name || "مستجد";
-        const disc = Number(info.tier.discountPercent || 0);
+        const disc = discountsOn ? Number(info.tier.discountPercent || 0) : 0;
+        const completedCount = Number(info.completedOrders || 0);
         document.getElementById("profLoyaltyDiscountPill").textContent =
-          disc > 0 ? "خصم تلقائي " + disc + "%" : "ابدأ رحلتك الآن";
+          disc > 0
+            ? "خصم تلقائي " + disc + "%"
+            : completedCount > 0
+              ? completedCount + " طلب منجز"
+              : "ابدأ رحلتك الآن";
 
-        const pct = Math.min(100, Math.max(8, Number(info.progressPct || 0)));
+        const pct = Math.min(100, Math.max(0, Number(info.progressPct || 0)));
         document.getElementById("profLoyaltyProgressBar").style.width =
           pct + "%";
 
@@ -1166,20 +1173,26 @@
           if (info.nextTier) {
             const need = Math.max(
               1,
-              Number(info.nextTier.minOrders || 0) -
-                Number(info.completedOrders || 0),
+              Number(
+                info.remainingForNext ||
+                  Number(info.nextTier.minOrders || 0) - completedCount,
+              ),
             );
+            const nextDisc = discountsOn
+              ? Number(info.nextTier.discountPercent || 0)
+              : 0;
             hintEl.textContent =
               "متبقي " +
               need +
               " طلب مكتمل للوصول إلى رتبة «" +
               info.nextTier.name +
-              "» (خصم " +
-              Number(info.nextTier.discountPercent || 0) +
-              "%)";
+              "»" +
+              (nextDisc > 0 ? " (خصم " + nextDisc + "%)" : "");
           } else {
             hintEl.textContent =
-              "أنت في أعلى رتبة ولاء بالمنصة! تستمتع بأعلى خصم دائم تلقائياً.";
+              discountsOn && disc > 0
+                ? "أنت في أعلى رتبة ولاء بالمنصة! تستمتع بأعلى خصم دائم تلقائياً."
+                : "أنت في أعلى رتبة ولاء بالمنصة! فخورون بتميّزك الدائم معنا.";
           }
         }
       }
@@ -1203,12 +1216,14 @@
         const val = Number(SVU_CONFIG.referralRewardValue || 25000);
         const rewardTxt =
           SVU_CONFIG.referralRewardType === "percent"
-            ? val + "% مكافأة"
+            ? val + "%"
             : formatPrice(val);
+        const rewardDest =
+          SVU_CONFIG.referralRewardMode === "coupon"
+            ? "حسم تلقائي (" + rewardTxt + ") على طلبك القادم!"
+            : rewardTxt + " تلقائياً في محفظتك!";
         document.getElementById("profReferralRewardDesc").textContent =
-          "عند تسجيل صديقك بكودك وإتمام أول طلب له، تحصل أنت على " +
-          rewardTxt +
-          " تلقائياً في محفظتك!";
+          "عند تسجيل صديقك بكودك وإتمام أول طلب له، تحصل أنت على " + rewardDest;
 
         document.getElementById("profRefCodeReadonly").value = code;
         document.getElementById("profCopyRefCodeBtn").onclick = function () {
@@ -1405,7 +1420,7 @@
               '<div class="p-2 px-3 rounded-3 small ' +
               (isStu
                 ? "ms-auto bg-success text-white"
-                : "me-auto bg-white border") +
+                : "me-auto bg-white border text-dark") +
               '" style="max-width:85%;">' +
               '<div class="fw-bold mb-1" style="font-size:0.7rem;opacity:0.85;">' +
               escapeHtml(m.senderName || (isStu ? "أنت" : "المشرف")) +
@@ -1440,6 +1455,7 @@
         });
         const sel = document.getElementById("stuConsultSlotSelect");
         if (sel) {
+          const prevSlot = sel.value;
           sel.innerHTML =
             slots.length === 0
               ? '<option value="تنسيق موعد عبر الدردشة">تنسيق موعد عبر الدردشة</option>'
@@ -1455,6 +1471,14 @@
                     );
                   })
                   .join("");
+          if (
+            prevSlot &&
+            Array.from(sel.options).some(function (o) {
+              return o.value === prevSlot;
+            })
+          ) {
+            sel.value = prevSlot;
+          }
         }
 
         const mine = (SVU_V2_MANAGER.getCommunity().consultations || []).filter(
@@ -1605,7 +1629,7 @@
           .getElementById("profileThemePickerRowBtn")
           ?.addEventListener("click", openProfileThemePicker);
 
-        // حجز استشارة جديدة
+        // حجز استشارة جديدة عبر SVU_V2_MANAGER.bookConsultation مع منع التكرار
         document
           .getElementById("studentBookConsultForm")
           ?.addEventListener("submit", async function (e) {
@@ -1622,83 +1646,99 @@
               "";
             if (!topic) return;
 
-            const list = JSON.parse(
-              JSON.stringify(SVU_V2_MANAGER.getCommunity().consultations || []),
+            const submitBtn = document.getElementById(
+              "stuBookConsultSubmitBtn",
             );
-            list.unshift({
-              id: "CNS-" + Date.now().toString(36),
-              studentAccountId: stu.id,
-              studentName: stu.fullName,
-              studentId: stu.studentId,
-              slotLabel: slotLabel,
-              topic: topic,
-              notes: notes,
-              status: "pending",
-              messages: [],
-              createdAt: new Date().toISOString(),
-            });
-            await SVU_V2_MANAGER.saveCommunity({ consultations: list });
-
-            if (typeof SVU_NOTIFICATIONS !== "undefined") {
-              SVU_NOTIFICATIONS.addAdminLog({
-                category: "consultation",
-                title: "طلب حجز استشارة جديدة",
-                message:
-                  "طلب الطالب " +
-                  stu.fullName +
-                  " استشارة (" +
-                  topic +
-                  ") في موعد: " +
-                  slotLabel,
-                studentAccountId: stu.id,
-              });
+            const origHtml = submitBtn ? submitBtn.innerHTML : "";
+            if (submitBtn) {
+              submitBtn.disabled = true;
+              submitBtn.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-1"></span> جاري الحجز...';
             }
 
-            e.target.reset();
-            if (typeof playNotificationSound === "function") {
-              playNotificationSound("success");
+            try {
+              const res =
+                typeof SVU_V2_MANAGER.bookConsultation === "function"
+                  ? await SVU_V2_MANAGER.bookConsultation(
+                      { topic: topic, slotLabel: slotLabel, notes: notes },
+                      stu,
+                    )
+                  : {
+                      ok: false,
+                      error: "خدمة حجز الاستشارات غير متاحة حالياً.",
+                    };
+
+              if (!res || !res.ok) {
+                if (typeof playNotificationSound === "function") {
+                  playNotificationSound("error");
+                }
+                if (typeof showToast === "function") {
+                  showToast(
+                    (res && res.error) || "تعذر إرسال طلب حجز الاستشارة.",
+                    "danger",
+                  );
+                }
+                return;
+              }
+
+              e.target.reset();
+              if (typeof playNotificationSound === "function") {
+                playNotificationSound("success");
+              }
+              if (typeof showToast === "function") {
+                showToast(
+                  "تم إرسال طلب حجز الاستشارة بنجاح! سيصلك إشعار فور الموافقة.",
+                  "success",
+                );
+              }
+              renderStudentProfilePage();
+            } catch (err) {
+              console.error("Book consultation failed:", err);
+              if (typeof showToast === "function") {
+                showToast(
+                  "حدث خطأ أثناء حجز الاستشارة، حاول مجدداً.",
+                  "danger",
+                );
+              }
+            } finally {
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origHtml;
+              }
             }
-            if (typeof showToast === "function") {
-              showToast(
-                "تم إرسال طلب حجز الاستشارة بنجاح! سيصلك إشعار فور الموافقة.",
-                "success",
-              );
-            }
-            renderStudentProfilePage();
           });
 
         // إرسال رسالة في محادثة الاستشارة
         const sendConsultReply = async function () {
           const inp = document.getElementById("stuConsultChatInput");
+          const sendBtn = document.getElementById("stuConsultChatSendBtn");
           const txt = inp ? inp.value.trim() : "";
-          if (!_activeStuConsultId || !txt) return;
-          if (typeof SVU_V2_MANAGER.addConsultationMessage === "function") {
-            await SVU_V2_MANAGER.addConsultationMessage(
-              _activeStuConsultId,
-              txt,
-              "student",
-            );
-          } else {
-            const stu = SVU_AUTH.getCurrentStudent();
-            const list = JSON.parse(
-              JSON.stringify(SVU_V2_MANAGER.getCommunity().consultations || []),
-            );
-            const target = list.find(function (c) {
-              return c.id === _activeStuConsultId;
-            });
-            if (target) {
-              if (!Array.isArray(target.messages)) target.messages = [];
-              target.messages.push({
-                senderType: "student",
-                senderName: stu ? stu.fullName : "الطالب",
-                text: txt,
-                at: new Date().toISOString(),
-              });
-              await SVU_V2_MANAGER.saveCommunity({ consultations: list });
+          const stu = SVU_AUTH.getCurrentStudent();
+          if (!_activeStuConsultId || !txt || !stu) return;
+
+          if (sendBtn) sendBtn.disabled = true;
+          try {
+            const res =
+              typeof SVU_V2_MANAGER.addConsultationMessage === "function"
+                ? await SVU_V2_MANAGER.addConsultationMessage(
+                    _activeStuConsultId,
+                    txt,
+                    "student",
+                    stu,
+                  )
+                : { ok: false, error: "تعذر إرسال الرسالة حالياً." };
+
+            if (res && !res.ok) {
+              if (typeof showToast === "function") {
+                showToast(res.error || "تعذر إرسال الرسالة.", "warning");
+              }
+              return;
             }
+            if (inp) inp.value = "";
+            renderStudentConsultChatStream();
+          } finally {
+            if (sendBtn) sendBtn.disabled = false;
           }
-          if (inp) inp.value = "";
-          renderStudentConsultChatStream();
         };
 
         document
@@ -1732,12 +1772,27 @@
 
         const notifBtn = document.getElementById("profileNotifBtn");
         if (notifBtn) {
-          notifBtn.addEventListener("click", function () {
+          notifBtn.addEventListener("click", async function () {
+            if (!("Notification" in window)) {
+              if (typeof showToast === "function") {
+                showToast("متصفحك الحالي لا يدعم إشعارات الجهاز.", "warning");
+              }
+              return;
+            }
             if (typeof SVU_PUSH !== "undefined") {
-              SVU_PUSH.requestPermission();
+              await SVU_PUSH.requestPermission();
             }
             if (typeof showToast === "function") {
-              showToast("تم التحقق من إعدادات الإشعارات وتفعيلها.", "success");
+              if (Notification.permission === "granted") {
+                showToast("تم تفعيل إشعارات التطبيق بنجاح!", "success");
+              } else if (Notification.permission === "denied") {
+                showToast(
+                  "الإشعارات محظورة من إعدادات المتصفح — اسمح بها من إعدادات الموقع لتصلك التنبيهات.",
+                  "warning",
+                );
+              } else {
+                showToast("لم يتم منح إذن الإشعارات بعد.", "info");
+              }
             }
           });
         }

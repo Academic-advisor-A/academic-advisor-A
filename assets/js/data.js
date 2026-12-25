@@ -187,6 +187,7 @@ const DEFAULT_SVU_CONFIG = {
   // =========================================================
   // 7. إعدادات رتب الولاء (VIP Levels)
   // =========================================================
+  loyaltyDiscountsEnabled: false,
   loyaltyTiers: [
     {
       id: "freshman",
@@ -4126,13 +4127,15 @@ const SVU_AUTH = {
   async updateStudentCompletedCourses(accountId, programKey, codesArr) {
     const stu = this.getStudentById(accountId);
     if (!stu || !programKey) return { ok: false };
+    const targetProgram =
+      stu.program && SVU_PROGRAMS[stu.program] ? stu.program : programKey;
     const existingMap =
       stu.completedCourses &&
       typeof stu.completedCourses === "object" &&
       !Array.isArray(stu.completedCourses)
         ? Object.assign({}, stu.completedCourses)
         : {};
-    existingMap[programKey] = Array.from(
+    existingMap[targetProgram] = Array.from(
       new Set(
         (codesArr || []).map(function (c) {
           return String(c).toUpperCase();
@@ -5622,6 +5625,17 @@ const SVU_V2_MANAGER = {
   async createGroupOrder(data, creatorStudent) {
     if (!creatorStudent)
       return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
+    const allowedGroupServices = Array.isArray(
+      SVU_CONFIG.groupOrderAllowedServices,
+    )
+      ? SVU_CONFIG.groupOrderAllowedServices
+      : [];
+    if (!allowedGroupServices.includes(data.service)) {
+      return {
+        ok: false,
+        error: "هذه الخدمة غير مفعّلة ضمن نظام طلب الشلّة حالياً.",
+      };
+    }
     const targetMembers = Math.max(
       2,
       Math.min(10, Number(data.targetMembers || 2)),
@@ -6743,7 +6757,11 @@ function calculateOrderPrice(programKey, serviceKey, deadlineStr, options) {
 
   let loyaltyDiscount = 0;
   let loyaltyTierName = "";
-  if (student && SVU_FEATURES.isEnabled("loyaltyRanks")) {
+  if (
+    student &&
+    SVU_FEATURES.isEnabled("loyaltyRanks") &&
+    SVU_CONFIG.loyaltyDiscountsEnabled === true
+  ) {
     const rank = getStudentLoyaltyRank(student);
     if (rank && rank.tier && Number(rank.tier.discountPercent || 0) > 0) {
       loyaltyTierName = rank.tier.name;
