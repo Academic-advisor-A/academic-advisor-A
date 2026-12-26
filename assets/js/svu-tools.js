@@ -1,9 +1,7 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأدوات الأكاديمية والتفاعل
-   الملف: assets/js/svu-tools.js (v2.2 المحسّن والمزامَن لحظياً)
-   يشمل: أقسام الرئيسية الديناميكية + عدّاد المقاعد الدقيق (0%..100%) +
-   بوابة الأدوات + حاسبة العلامة + رادار المفاضلة + الخطة الدراسية (مزامنة فورية) +
-   محاكي الامتحان + دمج PDF + غرفة التركيز + الشركاء + الشلّة + المساعد الذكي
+   الملف: assets/js/svu-tools.js (v2.3 — السنوات + المجموعات الاختيارية)
+   الجزء 1 من 4: التهيئة + الأدوات المساعدة + أقسام الرئيسية الديناميكية
    ========================================================= */
 
 (function () {
@@ -21,6 +19,12 @@
   const _planInFlight = {};
   const _planNeedsResave = {};
   const _planDirtyUntil = {};
+
+  // حالة مزامنة المجموعة الاختيارية المختارة لكل فرع
+  const _planGroupWorking = {};
+  const _planGroupInFlight = {};
+  const _planGroupNeedsResave = {};
+  const _planGroupDirtyUntil = {};
 
   /* =========================================================
      أدوات مساعدة مشتركة
@@ -636,7 +640,7 @@
       window.SVU_EFFECTS.initScrollReveal();
     }
   }
-
+  /* === نهاية الجزء 1 من 4 لملف svu-tools.js === */
   /* =========================================================
      2. الأداة 1: حاسبة العلامة النهائية والنجاح (SVU)
         المعادلة المعتمدة: (الوظيفة * 0.25) + (الامتحان * 0.75) = العلامة النهائية
@@ -1000,11 +1004,17 @@
   }
 
   /* =========================================================
-     4. الأداة 3: خريطة الخطة الدراسية التفاعلية (مزامنة لحظية آمنة)
+     4. الأداة 3: خريطة الخطة الدراسية التفاعلية
+        (السنوات الدراسية + القائمة المنسدلة للمجموعات الاختيارية + مزامنة لحظية)
      ========================================================= */
   function getPlanStorageKey(progKey) {
     const stu = getStudent();
     return "svu_completed_courses_" + (stu ? stu.id : "guest") + "_" + progKey;
+  }
+
+  function getPlanGroupStorageKey(progKey) {
+    const stu = getStudent();
+    return "svu_elective_group_" + (stu ? stu.id : "guest") + "_" + progKey;
   }
 
   function sanitizeCodesList(arr) {
@@ -1048,7 +1058,6 @@
       return _planWorkingSet[progKey].slice();
     }
 
-    // السحابة هي المصدر الأساسي بمجرد وجود المصفوفة فيها (حتى لو كانت فارغة بعد التصفير)
     if (
       stu &&
       stu.completedCourses &&
@@ -1065,7 +1074,6 @@
       return fromCloud;
     }
 
-    // في حال لم تُرفع الخطة للسحابة من قبل، نقرأها من التخزين المحلي
     try {
       const raw = localStorage.getItem(getPlanStorageKey(progKey));
       const parsed = raw ? JSON.parse(raw) : [];
@@ -1107,7 +1115,6 @@
       if (res === false || (res && res.ok === false)) {
         setPlanSyncBadge("error", "تعذّر الحفظ السحابي");
       } else {
-        // تمديد نافذة الحماية لحظة قصيرة لكي لا يعيد صدى قديم قلب التحديد
         _planDirtyUntil[progKey] = Date.now() + 900;
         setPlanSyncBadge("synced", "تمت المزامنة السحابية ✓");
       }
@@ -1128,7 +1135,6 @@
     _planWorkingSet[progKey] = clean.slice();
     _planDirtyUntil[progKey] = Date.now() + 2500;
 
-    // تحديث فوري ومتزامن للذاكرة المحلية وكائن الطالب الحالي لمنع أي تراجع عند النقرات السريعة
     try {
       localStorage.setItem(getPlanStorageKey(progKey), JSON.stringify(clean));
     } catch {}
@@ -1156,6 +1162,108 @@
         flushPlanCloudSave(progKey);
       }, 320);
     }
+  }
+
+  function loadSelectedElectiveGroup(progKey, forceFromCloud) {
+    const stu = getStudent();
+    const isDirty =
+      !forceFromCloud &&
+      typeof _planGroupWorking[progKey] === "string" &&
+      (Date.now() < (_planGroupDirtyUntil[progKey] || 0) ||
+        _planGroupInFlight[progKey]);
+
+    if (isDirty) {
+      return _planGroupWorking[progKey];
+    }
+
+    if (
+      stu &&
+      stu.electiveGroups &&
+      typeof stu.electiveGroups === "object" &&
+      typeof stu.electiveGroups[progKey] === "string"
+    ) {
+      const fromCloud = stu.electiveGroups[progKey].trim();
+      _planGroupWorking[progKey] = fromCloud;
+      try {
+        localStorage.setItem(getPlanGroupStorageKey(progKey), fromCloud);
+      } catch {}
+      return fromCloud;
+    }
+
+    try {
+      const localVal = String(
+        localStorage.getItem(getPlanGroupStorageKey(progKey)) || "",
+      ).trim();
+      _planGroupWorking[progKey] = localVal;
+      return localVal;
+    } catch {
+      _planGroupWorking[progKey] = "";
+      return "";
+    }
+  }
+
+  async function flushPlanGroupCloudSave(progKey) {
+    const stu = getStudent();
+    if (
+      !stu ||
+      typeof SVU_AUTH === "undefined" ||
+      typeof SVU_AUTH.updateStudentElectiveGroup !== "function"
+    ) {
+      return;
+    }
+
+    if (_planGroupInFlight[progKey]) {
+      _planGroupNeedsResave[progKey] = true;
+      return;
+    }
+
+    _planGroupInFlight[progKey] = true;
+    _planGroupNeedsResave[progKey] = false;
+    const val = String(_planGroupWorking[progKey] || "").trim();
+    setPlanSyncBadge("saving", "جاري حفظ المجموعة...");
+
+    try {
+      const res = await SVU_AUTH.updateStudentElectiveGroup(
+        stu.id,
+        progKey,
+        val,
+      );
+      if (res === false || (res && res.ok === false)) {
+        setPlanSyncBadge("error", "تعذّر حفظ المجموعة سحابياً");
+      } else {
+        _planGroupDirtyUntil[progKey] = Date.now() + 900;
+        setPlanSyncBadge("synced", "تم حفظ المجموعة سحابياً ✓");
+      }
+    } catch (err) {
+      console.error("Elective group cloud sync failed:", err);
+      setPlanSyncBadge("error", "تعذّر حفظ المجموعة سحابياً");
+    } finally {
+      _planGroupInFlight[progKey] = false;
+      if (_planGroupNeedsResave[progKey]) {
+        _planGroupNeedsResave[progKey] = false;
+        flushPlanGroupCloudSave(progKey);
+      }
+    }
+  }
+
+  function saveSelectedElectiveGroup(progKey, groupName) {
+    const clean = String(groupName || "").trim();
+    _planGroupWorking[progKey] = clean;
+    _planGroupDirtyUntil[progKey] = Date.now() + 2500;
+
+    try {
+      localStorage.setItem(getPlanGroupStorageKey(progKey), clean);
+    } catch {}
+
+    const stu = getStudent();
+    if (stu) {
+      if (!stu.electiveGroups || typeof stu.electiveGroups !== "object") {
+        stu.electiveGroups = {};
+      }
+      stu.electiveGroups[progKey] = clean;
+    }
+
+    flushPlanGroupCloudSave(progKey);
   }
 
   function openStudyPlanMap() {
@@ -1191,13 +1299,21 @@
       (progEntries[0] ? progEntries[0][0] : "tic");
     const lockedProgName = SVU_PROGRAMS[lockedProg]?.name || lockedProg;
 
-    // إذا كان لدى الطالب مواد محفوظة محلياً فقط ولم تُرفع بعد للسحابة، نرفعها تلقائياً مرة واحدة
+    // رفع أي تقدم محلي غير مرفوع للسحابة تلقائياً
     const hasCloudPlan = Boolean(
       stu.completedCourses && Array.isArray(stu.completedCourses[lockedProg]),
     );
     const initialCodes = loadCompletedCourses(lockedProg, true);
     if (!hasCloudPlan && initialCodes.length > 0) {
       saveCompletedCourses(lockedProg, initialCodes, true);
+    }
+
+    const hasCloudGroup = Boolean(
+      stu.electiveGroups && typeof stu.electiveGroups[lockedProg] === "string",
+    );
+    const initialGroup = loadSelectedElectiveGroup(lockedProg, true);
+    if (!hasCloudGroup && initialGroup) {
+      saveSelectedElectiveGroup(lockedProg, initialGroup);
     }
 
     const bodyHtml = `
@@ -1215,6 +1331,23 @@
           <button type="button" id="toolPlanResetBtn" class="btn btn-outline-danger btn-sm rounded-3">
             <i class="bi bi-arrow-counterclockwise me-1"></i> تصفير التحديد
           </button>
+        </div>
+      </div>
+
+      <!-- القائمة المنسدلة للمجموعات الاختيارية (تظهر تلقائياً فقط للفروع التي فيها مواد اختيارية) -->
+      <div id="toolPlanElectiveBox" class="p-3 rounded-4 border border-warning border-opacity-50 bg-warning bg-opacity-10 mb-3 d-none">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-7">
+            <label for="toolPlanElectiveSelect" class="form-label fw-bold small mb-1 text-dark">
+              <i class="bi bi-ui-checks-grid text-warning me-1"></i> اختر مجموعتك الاختيارية (تُعرض مواد مجموعتك فقط)
+            </label>
+            <div id="toolPlanElectiveHint" class="text-muted" style="font-size:0.75rem;">
+              اختر مجموعتك لتظهر لك موادها الاختيارية وتُحتسب نسبة التخرج بدقة على موادك فقط.
+            </div>
+          </div>
+          <div class="col-md-5">
+            <select id="toolPlanElectiveSelect" class="form-select form-select-sm fw-bold"></select>
+          </div>
         </div>
       </div>
 
@@ -1240,20 +1373,65 @@
         typeof SVU_V2_MANAGER !== "undefined"
           ? SVU_V2_MANAGER.getContent()
           : {};
-      const courses = Array.isArray(content.studyPlans?.[progKey])
+      const allCourses = Array.isArray(content.studyPlans?.[progKey])
         ? content.studyPlans[progKey]
         : [];
       const progBox = document.getElementById("toolPlanProgressBox");
       const wrap = document.getElementById("toolPlanLevelsWrap");
+      const electiveBox = document.getElementById("toolPlanElectiveBox");
+      const electiveSel = document.getElementById("toolPlanElectiveSelect");
+      const electiveHint = document.getElementById("toolPlanElectiveHint");
       if (!progBox || !wrap) return;
 
-      if (courses.length === 0) {
+      if (allCourses.length === 0) {
+        electiveBox?.classList.add("d-none");
         progBox.innerHTML = "";
         progBox.classList.add("d-none");
         wrap.innerHTML =
           '<div class="alert alert-light border text-center small py-4">لم تتم إضافة مواد الخطة الدراسية لهذا الفرع بعد من لوحة التحكم.</div>';
         return;
       }
+
+      // اكتشاف المجموعات الاختيارية في الفرع تلقائياً
+      const groupCounts = {};
+      allCourses.forEach((c) => {
+        const g = String(c.electiveGroup || "").trim();
+        if (g) groupCounts[g] = (groupCounts[g] || 0) + 1;
+      });
+      const availableGroups = Object.keys(groupCounts).sort((a, b) =>
+        a.localeCompare(b, "ar"),
+      );
+
+      let selectedGroup = "";
+      if (availableGroups.length > 0 && electiveBox && electiveSel) {
+        electiveBox.classList.remove("d-none");
+        const savedGroup = loadSelectedElectiveGroup(progKey, false);
+        selectedGroup = availableGroups.includes(savedGroup) ? savedGroup : "";
+
+        electiveSel.innerHTML =
+          '<option value="">— اختر مجموعتك الاختيارية —</option>' +
+          availableGroups
+            .map(
+              (g) =>
+                `<option value="${esc(g)}" ${selectedGroup === g ? "selected" : ""}>${esc(g)} (${groupCounts[g]} مواد اختيارية)</option>`,
+            )
+            .join("");
+
+        if (electiveHint) {
+          electiveHint.innerHTML = selectedGroup
+            ? `يتم الآن عرض المواد الإجبارية بالإضافة إلى <strong>${groupCounts[selectedGroup]}</strong> مواد من <strong>${esc(selectedGroup)}</strong> فقط.`
+            : "لم تختر مجموعتك الاختيارية بعد — اخترها من القائمة لتظهر موادها ضمن خطتك.";
+        }
+      } else {
+        electiveBox?.classList.add("d-none");
+      }
+
+      // تصفية المواد المعروضة: الإجبارية دائماً + مواد المجموعة المختارة فقط
+      const courses = allCourses.filter((c) => {
+        const g = String(c.electiveGroup || "").trim();
+        if (!g) return true;
+        return selectedGroup && g === selectedGroup;
+      });
 
       progBox.classList.remove("d-none");
       const completedSet = new Set(loadCompletedCourses(progKey, false));
@@ -1264,7 +1442,8 @@
         completedSet.has(getCourseKey(c, idx)),
       ).length;
       const totalCount = courses.length;
-      const pct = Math.round((doneCount / totalCount) * 100);
+      const pct =
+        totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
       const remaining = totalCount - doneCount;
 
       const unlockedCount = courses.filter((c, idx) => {
@@ -1278,7 +1457,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div class="fw-bold small">
             نسبة إنجاز الخطة: <span class="text-success fs-6">${pct}%</span>
-            <span class="text-muted">(${doneCount} منجز من أصل ${totalCount} مادة)</span>
+            <span class="text-muted">(${doneCount} منجز من أصل ${totalCount} مادة${selectedGroup ? " — شامل " + esc(selectedGroup) : ""})</span>
           </div>
           <div class="d-flex flex-wrap gap-2 small">
             <span class="badge bg-primary bg-opacity-10 text-primary">مفتوح لك الآن: ${unlockedCount} مادة</span>
@@ -1296,12 +1475,12 @@
         byLevel[lvl].push({ course: c, key: getCourseKey(c, idx) });
       });
 
-      const levelLabels = {
-        1: "المستوى الأول (فصل 1)",
-        2: "المستوى الثاني (فصل 2)",
-        3: "المستوى الثالث (فصل 3)",
-        4: "المستوى الرابع (فصل 4)",
-        5: "المستوى المتقدم ومشروع التخرج",
+      const yearLabels = {
+        1: "السنة الأولى",
+        2: "السنة الثانية",
+        3: "السنة الثالثة",
+        4: "السنة الرابعة",
+        5: "السنة الخامسة / مشروع التخرج",
       };
 
       wrap.innerHTML = Object.keys(byLevel)
@@ -1318,6 +1497,7 @@
                 (pr) => !completedSet.has(pr),
               );
               const isLocked = !isDone && missingPrereqs.length > 0;
+              const grpName = String(c.electiveGroup || "").trim();
 
               let cardCls = "border bg-white";
               let iconHtml = '<i class="bi bi-unlock-fill text-primary"></i>';
@@ -1340,7 +1520,10 @@
                     role="button" tabindex="0" data-plan-code="${esc(code)}"
                     style="cursor:pointer;transition:transform 0.14s ease;">
                     <div class="d-flex justify-content-between align-items-center gap-1">
-                      <span class="badge ${isDone ? "bg-success" : isLocked ? "bg-secondary" : "bg-primary"}" dir="ltr">${esc(c.code || code)}</span>
+                      <div class="d-flex align-items-center gap-1 flex-wrap">
+                        <span class="badge ${isDone ? "bg-success" : isLocked ? "bg-secondary" : "bg-primary"}" dir="ltr">${esc(c.code || code)}</span>
+                        ${grpName ? `<span class="badge bg-warning bg-opacity-25 text-dark border border-warning border-opacity-50" style="font-size:0.64rem;">اختيارية • ${esc(grpName)}</span>` : ""}
+                      </div>
                       ${iconHtml}
                     </div>
                     <div class="fw-bold small mt-1">${esc(c.name)}</div>
@@ -1355,7 +1538,7 @@
           return `
             <div class="p-3 bg-light rounded-4 border">
               <div class="fw-bold small text-primary mb-2">
-                <i class="bi bi-layers-fill me-1"></i> ${esc(levelLabels[lvl] || "المستوى " + lvl)}
+                <i class="bi bi-calendar2-range-fill me-1"></i> ${esc(yearLabels[lvl] || "السنة " + lvl)}
               </div>
               <div class="row g-2">${cardsHtml}</div>
             </div>`;
@@ -1374,7 +1557,10 @@
         if (typeof svuVibrate === "function") svuVibrate(15);
         renderPlan(false);
 
-        if (!wasDone && nextArr.length === totalCount && totalCount > 0) {
+        const doneNowCount = courses.filter((c, idx) =>
+          cur.has(getCourseKey(c, idx)),
+        ).length;
+        if (!wasDone && doneNowCount === totalCount && totalCount > 0) {
           if (window.SVU_EFFECTS?.launchConfetti) {
             window.SVU_EFFECTS.launchConfetti({ count: 90 });
           }
@@ -1399,11 +1585,29 @@
       if (
         fromCloudEvent &&
         !_planInFlight[progKey] &&
-        !_planDebounceTimers[progKey]
+        !_planDebounceTimers[progKey] &&
+        !_planGroupInFlight[progKey]
       ) {
         setPlanSyncBadge("synced", "تم التحديث من السحابة ✓");
       }
     };
+
+    document
+      .getElementById("toolPlanElectiveSelect")
+      ?.addEventListener("change", (e) => {
+        const chosenGroup = e.target.value || "";
+        saveSelectedElectiveGroup(lockedProg, chosenGroup);
+        if (typeof svuVibrate === "function") svuVibrate(18);
+        renderPlan(false);
+        if (typeof showToast === "function") {
+          showToast(
+            chosenGroup
+              ? `تم اختيار ${chosenGroup} وتحديث خريطة موادك!`
+              : "تم عرض المواد الإجبارية فقط.",
+            "info",
+          );
+        }
+      });
 
     document
       .getElementById("toolPlanResetBtn")
@@ -1415,11 +1619,13 @@
         }
       });
 
-    // مزامنة لحظية إذا حدّث الطالب مواده من جهاز آخر بينما النافذة مفتوحة
+    // مزامنة لحظية إذا حدّث الطالب مواده أو مجموعته من جهاز آخر بينما النافذة مفتوحة
     const onRemoteStudentSync = () => {
       if (
         Date.now() < (_planDirtyUntil[lockedProg] || 0) ||
+        Date.now() < (_planGroupDirtyUntil[lockedProg] || 0) ||
         _planInFlight[lockedProg] ||
+        _planGroupInFlight[lockedProg] ||
         _planDebounceTimers[lockedProg]
       ) {
         return;
@@ -1431,7 +1637,6 @@
     registerModalCleanup(() => {
       window.removeEventListener("svu:students-updated", onRemoteStudentSync);
       window.removeEventListener("svu:v2-content-updated", onRemoteStudentSync);
-      // إرسال أي حفظ مؤجّل فوراً عند إغلاق النافذة
       if (_planDebounceTimers[lockedProg]) {
         clearTimeout(_planDebounceTimers[lockedProg]);
         _planDebounceTimers[lockedProg] = null;
@@ -1441,7 +1646,7 @@
 
     renderPlan(false);
   }
-
+  /* === نهاية الجزء 2 من 4 لملف svu-tools.js === */
   /* =========================================================
      5. الأداة 4: محاكي الامتحان الرسمي (Mock Exam Simulator)
      ========================================================= */
@@ -2126,7 +2331,7 @@
       reader.readAsDataURL(file);
     });
   }
-
+  /* === نهاية الجزء 3 من 4 لملف svu-tools.js === */
   /* =========================================================
      8. الأداة 7: ساحة «دوّر على شريك» (Partner Finder)
      ========================================================= */
@@ -3477,4 +3682,4 @@
     bootTools();
   }
 })();
-/* === نهاية ملف assets/js/svu-tools.js (v2.2 الكامل) === */
+/* === نهاية ملف assets/js/svu-tools.js (v2.3 الكامل) === */

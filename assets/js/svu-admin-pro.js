@@ -1,6 +1,6 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — المحرك المتقدم للوحة التحكم
-   الملف: assets/js/svu-admin-pro.js (v2.0) — الجزء 1 من 3
+   الملف: assets/js/svu-admin-pro.js (v2.3) — الجزء 1 من 4
    يشمل: حلقات الإنجاز + الرسوم البيانية + الكانبان بالسحب والإفلات +
    نسبة الإنجاز + المعاينة المموّهة + الردود السريعة + المحادثة الداخلية
    ========================================================= */
@@ -569,6 +569,7 @@
       .join("");
     stream.scrollTop = stream.scrollHeight;
   }
+
   function syncOrderDetailsExtras(order) {
     if (!order) return;
 
@@ -772,10 +773,9 @@
         }
       });
   }
-
-  /* === نهاية الجزء 1 من 3 لملف svu-admin-pro.js === */
+  /* === نهاية الجزء 1 من 4 لملف svu-admin-pro.js === */
   /* =========================================================
-     الجزء 2 من 3: مركز التحكم الشامل + تحكّم صفحة التنزيل +
+     الجزء 2 من 4: مركز التحكم الشامل + تحكّم صفحة التنزيل +
      غرف طلب الشلّة + عمولات ومستحقات المشرفين
      ========================================================= */
 
@@ -1198,6 +1198,7 @@
     );
     renderWheelSegmentsEditor();
   }
+
   function collectMasterFeaturesIntoConfig() {
     if (!SVU_CONFIG.features) SVU_CONFIG.features = {};
     document.querySelectorAll(".mc-feature-toggle").forEach((el) => {
@@ -1633,12 +1634,49 @@
       })
       .join("");
   }
-
-  /* === نهاية الجزء 2 من 3 لملف svu-admin-pro.js === */
+  /* === نهاية الجزء 2 من 4 لملف svu-admin-pro.js === */
   /* =========================================================
-     الجزء 3 من 3: إدارة محتوى الأدوات والمجتمع (v2-content) +
-     نافذة البحث الخاطف Ctrl+K + التقرير الأسبوعي + التهيئة والتصدير
+     الجزء 3 من 4: إدارة محتوى الأدوات والمجتمع (v2-content) +
+     الخطة الدراسية (السنوات + المجموعات الاختيارية + التعديل) +
+     البحث الخاطف Ctrl+K + التقرير الأسبوعي + التهيئة والتصدير
      ========================================================= */
+
+  const STUDY_YEAR_LABELS = {
+    1: "السنة الأولى",
+    2: "السنة الثانية",
+    3: "السنة الثالثة",
+    4: "السنة الرابعة",
+    5: "السنة الخامسة / مشروع التخرج",
+  };
+
+  function getStudyYearLabel(lvl) {
+    const n = Number(lvl || 1);
+    return STUDY_YEAR_LABELS[n] || `السنة ${n}`;
+  }
+
+  function resetPlanCourseForm() {
+    setVal("v2PlanEditIndex", "");
+    setVal("v2PlanCodeInput", "");
+    setVal("v2PlanNameInput", "");
+    setVal("v2PlanLevelInput", "1");
+    setVal("v2PlanElectiveGroupInput", "");
+    setVal("v2PlanPrereqsInput", "");
+
+    const progSel = document.getElementById("v2PlanProgramSelect");
+    if (progSel) progSel.disabled = false;
+
+    const titleEl = document.getElementById("v2PlanFormTitle");
+    if (titleEl) {
+      titleEl.innerHTML =
+        '<i class="bi bi-plus-circle me-1"></i> إضافة مادة للخطة الدراسية';
+    }
+    const submitBtn = document.getElementById("v2PlanSubmitBtn");
+    if (submitBtn) {
+      submitBtn.innerHTML =
+        '<i class="bi bi-plus-lg me-1"></i> إضافة المادة للخطة';
+    }
+    document.getElementById("v2PlanCancelEditBtn")?.classList.add("d-none");
+  }
 
   /* =========================================================
      8. إدارة محتوى الأدوات والمجتمع (v2-content)
@@ -1713,7 +1751,7 @@
       if (prevS && SVU_SERVICES[prevS]) srvSel.value = prevS;
     }
 
-    // --- 2. جدول مواد الخطة الدراسية للفرع المحدد ---
+    // --- 2. جدول مواد الخطة الدراسية للفرع المحدد (السنوات + المجموعات الاختيارية + التعديل) ---
     const selectedProg =
       document.getElementById("v2PlanProgramSelect")?.value ||
       Object.keys(SVU_PROGRAMS)[0] ||
@@ -1721,22 +1759,109 @@
     const planCourses = Array.isArray(content.studyPlans?.[selectedProg])
       ? content.studyPlans[selectedProg]
       : [];
-    setText("v2PlanCountBadge", String(planCourses.length));
+
+    // تجميع المجموعات الاختيارية الموجودة في هذا الفرع
+    const groupCounts = {};
+    let mandatoryCount = 0;
+    planCourses.forEach((c) => {
+      const grp = String(c.electiveGroup || "").trim();
+      if (grp) {
+        groupCounts[grp] = (groupCounts[grp] || 0) + 1;
+      } else {
+        mandatoryCount += 1;
+      }
+    });
+    const uniqueGroups = Object.keys(groupCounts).sort((a, b) =>
+      a.localeCompare(b, "ar"),
+    );
+
+    // تحديث قائمة الاقتراحات (datalist) للمجموعات الاختيارية
+    const dlEl = document.getElementById("v2PlanElectiveGroupsList");
+    if (dlEl) {
+      const defaultGroups = [
+        "المجموعة A",
+        "المجموعة B",
+        "المجموعة C",
+        "المجموعة D",
+        "المجموعة E",
+      ];
+      const mergedGroups = Array.from(
+        new Set([...defaultGroups, ...uniqueGroups]),
+      );
+      dlEl.innerHTML = mergedGroups
+        .map((g) => `<option value="${esc(g)}"></option>`)
+        .join("");
+    }
+
+    // تحديث فلتر المجموعات أعلى الجدول
+    const filterSel = document.getElementById("v2PlanGroupFilter");
+    let activeGroupFilter = "all";
+    if (filterSel) {
+      const prevFilter = filterSel.value || "all";
+      filterSel.innerHTML =
+        `<option value="all">جميع المواد (${planCourses.length})</option>` +
+        `<option value="mandatory">الإجبارية فقط (${mandatoryCount})</option>` +
+        uniqueGroups
+          .map(
+            (g) =>
+              `<option value="${esc(g)}">${esc(g)} (${groupCounts[g]})</option>`,
+          )
+          .join("");
+      if (
+        prevFilter === "all" ||
+        prevFilter === "mandatory" ||
+        uniqueGroups.includes(prevFilter)
+      ) {
+        filterSel.value = prevFilter;
+      } else {
+        filterSel.value = "all";
+      }
+      activeGroupFilter = filterSel.value;
+    }
+
+    // تطبيق الفلتر مع الاحتفاظ بالـ index الأصلي لكل مادة لضمان دقة التعديل والحذف
+    const filteredRows = planCourses
+      .map((c, idx) => ({ course: c, idx }))
+      .filter(({ course }) => {
+        const grp = String(course.electiveGroup || "").trim();
+        if (activeGroupFilter === "mandatory") return !grp;
+        if (activeGroupFilter !== "all") return grp === activeGroupFilter;
+        return true;
+      });
+
+    setText("v2PlanCountBadge", String(filteredRows.length));
     const planBody = document.getElementById("v2PlanTableBody");
     if (planBody) {
       planBody.innerHTML =
-        planCourses.length === 0
-          ? '<tr><td colspan="4" class="text-center py-4 text-muted">لا توجد مواد مضافة لهذا الفرع بعد.</td></tr>'
-          : planCourses
-              .map(
-                (c, idx) => `
+        filteredRows.length === 0
+          ? '<tr><td colspan="5" class="text-center py-4 text-muted">لا توجد مواد مطابقة لهذا الفرع / الفلتر بعد.</td></tr>'
+          : filteredRows
+              .map(({ course: c, idx }) => {
+                const grp = String(c.electiveGroup || "").trim();
+                const grpBadge = grp
+                  ? `<span class="badge bg-warning bg-opacity-25 text-dark border border-warning border-opacity-50">${esc(grp)}</span>`
+                  : '<span class="badge bg-light text-muted border">إجبارية</span>';
+                return `
               <tr>
-                <td><span class="badge bg-primary me-1" dir="ltr">${esc(c.code)}</span> <strong>${esc(c.name)}</strong></td>
-                <td class="small">المستوى ${Number(c.level || 1)}</td>
+                <td>
+                  <span class="badge bg-primary me-1" dir="ltr">${esc(c.code)}</span>
+                  <strong>${esc(c.name)}</strong>
+                </td>
+                <td class="small text-nowrap">${esc(getStudyYearLabel(c.level))}</td>
+                <td class="text-nowrap">${grpBadge}</td>
                 <td class="small text-muted" dir="ltr">${(c.prereqs || []).join(", ") || "—"}</td>
-                <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="SVU_ADMIN_PRO.deletePlanCourse('${escJs(selectedProg)}', ${idx})"><i class="bi bi-trash"></i></button></td>
-              </tr>`,
-              )
+                <td class="text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-primary me-1" title="تعديل المادة"
+                    onclick="SVU_ADMIN_PRO.editPlanCourse('${escJs(selectedProg)}', ${idx})">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" title="حذف المادة"
+                    onclick="SVU_ADMIN_PRO.deletePlanCourse('${escJs(selectedProg)}', ${idx})">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>`;
+              })
               .join("");
     }
 
@@ -1993,43 +2118,100 @@
   }
 
   function initV2ContentHandlers() {
-    // الخطة الدراسية
+    // الخطة الدراسية (تغيير الفرع + فلتر المجموعة + إلغاء التعديل + إضافة/تعديل مادة)
     document
       .getElementById("v2PlanProgramSelect")
+      ?.addEventListener("change", () => {
+        resetPlanCourseForm();
+        const filterSel = document.getElementById("v2PlanGroupFilter");
+        if (filterSel) filterSel.value = "all";
+        renderV2ContentSection();
+      });
+
+    document
+      .getElementById("v2PlanGroupFilter")
       ?.addEventListener("change", renderV2ContentSection);
+
+    document
+      .getElementById("v2PlanCancelEditBtn")
+      ?.addEventListener("click", resetPlanCourseForm);
 
     document
       .getElementById("v2StudyPlanForm")
       ?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const prog = document.getElementById("v2PlanProgramSelect")?.value;
-        const code = document
-          .getElementById("v2PlanCodeInput")
-          ?.value.trim()
+        const editIdxRaw = (
+          document.getElementById("v2PlanEditIndex")?.value || ""
+        ).trim();
+        const code = (document.getElementById("v2PlanCodeInput")?.value || "")
+          .trim()
           .toUpperCase();
-        const name = document.getElementById("v2PlanNameInput")?.value.trim();
-        const level = Number(
-          document.getElementById("v2PlanLevelInput")?.value || 1,
+        const name = (
+          document.getElementById("v2PlanNameInput")?.value || ""
+        ).trim();
+        const level = Math.min(
+          5,
+          Math.max(
+            1,
+            Number(document.getElementById("v2PlanLevelInput")?.value || 1),
+          ),
         );
+        const electiveGroup = (
+          document.getElementById("v2PlanElectiveGroupInput")?.value || ""
+        ).trim();
         const prereqs = (
           document.getElementById("v2PlanPrereqsInput")?.value || ""
         )
-          .split(",")
+          .split(/[،,]/)
           .map((x) => x.trim().toUpperCase())
           .filter(Boolean);
+
         if (!prog || !code || !name) return;
 
         const content = JSON.parse(JSON.stringify(SVU_V2_MANAGER.getContent()));
         if (!content.studyPlans) content.studyPlans = {};
-        if (!Array.isArray(content.studyPlans[prog]))
+        if (!Array.isArray(content.studyPlans[prog])) {
           content.studyPlans[prog] = [];
-        content.studyPlans[prog].push({ code, name, level, prereqs });
-        await SVU_V2_MANAGER.saveContent({ studyPlans: content.studyPlans });
+        }
 
-        setVal("v2PlanCodeInput", "");
-        setVal("v2PlanNameInput", "");
-        setVal("v2PlanPrereqsInput", "");
-        showToast(`تمت إضافة المادة ${code} للخطة الدراسية!`, "success");
+        const list = content.studyPlans[prog];
+        const isEditing = editIdxRaw !== "" && !isNaN(Number(editIdxRaw));
+        const editIdx = isEditing ? Number(editIdxRaw) : -1;
+
+        const dupIdx = list.findIndex(
+          (c, i) =>
+            String(c.code || "")
+              .trim()
+              .toUpperCase() === code && i !== editIdx,
+        );
+        if (dupIdx !== -1) {
+          return showToast(
+            `المادة ${code} موجودة مسبقاً في هذا الفرع — استخدم زر التعديل بجانبها.`,
+            "warning",
+          );
+        }
+
+        const courseObj = { code, name, level, electiveGroup, prereqs };
+
+        if (isEditing && editIdx >= 0 && editIdx < list.length) {
+          list[editIdx] = courseObj;
+          await SVU_V2_MANAGER.saveContent({ studyPlans: content.studyPlans });
+          resetPlanCourseForm();
+          playNotificationSound("success");
+          showToast(`تم حفظ تعديلات المادة ${code} بنجاح!`, "success");
+        } else {
+          list.push(courseObj);
+          await SVU_V2_MANAGER.saveContent({ studyPlans: content.studyPlans });
+          // نُبقي السنة والمجموعة الاختيارية كما هي لتسريع إدخال باقي مواد نفس المجموعة
+          setVal("v2PlanCodeInput", "");
+          setVal("v2PlanNameInput", "");
+          setVal("v2PlanPrereqsInput", "");
+          document.getElementById("v2PlanCodeInput")?.focus();
+          playNotificationSound("success");
+          showToast(`تمت إضافة المادة ${code} للخطة الدراسية!`, "success");
+        }
+
         renderV2ContentSection();
       });
 
@@ -2290,6 +2472,7 @@
         renderV2ContentSection();
       });
   }
+
   /* =========================================================
      9. نافذة البحث والأوامر الخاطفة (Ctrl + K)
      ========================================================= */
@@ -2687,11 +2870,55 @@
       renderCommissionsTable();
     },
 
+    editPlanCourse(progKey, idx) {
+      const course = SVU_V2_MANAGER.getContent().studyPlans?.[progKey]?.[idx];
+      if (!course) return;
+
+      const progSel = document.getElementById("v2PlanProgramSelect");
+      if (progSel) {
+        progSel.value = progKey;
+        progSel.disabled = true;
+      }
+
+      setVal("v2PlanEditIndex", String(idx));
+      setVal("v2PlanCodeInput", course.code || "");
+      setVal("v2PlanNameInput", course.name || "");
+      setVal("v2PlanLevelInput", String(Number(course.level || 1)));
+      setVal("v2PlanElectiveGroupInput", course.electiveGroup || "");
+      setVal("v2PlanPrereqsInput", (course.prereqs || []).join(", "));
+
+      const titleEl = document.getElementById("v2PlanFormTitle");
+      if (titleEl) {
+        titleEl.innerHTML = `<i class="bi bi-pencil-square text-warning me-1"></i> تعديل المادة: <span dir="ltr">${esc(course.code)}</span>`;
+      }
+      const submitBtn = document.getElementById("v2PlanSubmitBtn");
+      if (submitBtn) {
+        submitBtn.innerHTML =
+          '<i class="bi bi-check2-circle me-1"></i> حفظ تعديلات المادة';
+      }
+      document
+        .getElementById("v2PlanCancelEditBtn")
+        ?.classList.remove("d-none");
+
+      document
+        .getElementById("v2StudyPlanForm")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("v2PlanNameInput")?.focus();
+    },
+
     async deletePlanCourse(progKey, idx) {
       const content = JSON.parse(JSON.stringify(SVU_V2_MANAGER.getContent()));
       if (!Array.isArray(content.studyPlans?.[progKey])) return;
+      const targetCode = content.studyPlans[progKey][idx]?.code || "";
       content.studyPlans[progKey].splice(idx, 1);
       await SVU_V2_MANAGER.saveContent({ studyPlans: content.studyPlans });
+      resetPlanCourseForm();
+      showToast(
+        targetCode
+          ? `تم حذف المادة ${targetCode} من الخطة.`
+          : "تم حذف المادة من الخطة.",
+        "warning",
+      );
       renderV2ContentSection();
     },
 
@@ -2794,12 +3021,15 @@
     },
   };
 })();
-/* === نهاية ملف svu-admin-pro.js (v2.0 الكامل) === */
+/* === نهاية الجزء 3 من 4 لملف svu-admin-pro.js === */
 /* =========================================================
-   ملحق استكمال نواقص لوحة التحكم v2.0 (الجزء 1 من 2)
+   الجزء 4 من 4: ملحق استكمال لوحة التحكم v2.3
    1. محرّر قواعد رادار المفاضلة لكل فرع + استيراد/تصدير JSON
    2. محرّر رتب الولاء + شرائح طلب الشلّة + إضافة/حذف شرائح العجلة
    3. محرّر بطاقات المزايا الـ 3 لصفحة التنزيل (download.html)
+   4. الإضافة الجماعية السريعة للخطة (السنة + المتطلبات + المجموعة الاختيارية)
+   5. إعدادات محاكي الامتحان المتقدمة + استعراض وحذف الأسئلة الفردية
+   6. محرّر المساعد الذكي العائم + مُنشئ مواصفات الطلب الذكي
    ========================================================= */
 (function () {
   "use strict";
@@ -3418,76 +3648,9 @@
       .join("");
   }
 
-  // حفظ دوال الجزء 1 بمساحة أسماء مؤقتة ليكملها الجزء 2
-  window._SVU_EXTRAS_P1 = {
-    renderMofadalaRulesTable,
-    renderGrowthExtraEditors,
-    renderDownloadHighlightsEditor,
-    editMofRule(ruleId) {
-      const r = (SVU_V2_MANAGER.getContent().mofadalaRules || []).find(
-        (x) => x.id === ruleId,
-      );
-      if (!r) return;
-      setVal("mofEditId", r.id);
-      setVal("mofProgramSelect", r.programKey);
-      setVal("mofMinAvgInput", Number(r.minAvg || 50));
-      setVal("mofFeeInput", Number(r.estSemesterSyp || 0));
-      setVal("mofNoteInput", r.note || "");
-      document.querySelectorAll(".mof-cert-chk").forEach((c) => {
-        c.checked = Array.isArray(r.certTypes) && r.certTypes.includes(c.value);
-      });
-      document.getElementById("mofCancelEditBtn")?.classList.remove("d-none");
-      document
-        .getElementById("mofRuleForm")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    },
-    async deleteMofRule(ruleId) {
-      const ok = await svuConfirm({
-        title: "حذف قاعدة مفاضلة",
-        message: "هل تريد حذف قاعدة هذا الفرع من رادار المفاضلة؟",
-        confirmText: "حذف",
-        cancelText: "إلغاء",
-        variant: "danger",
-      });
-      if (!ok) return;
-      const rules = (SVU_V2_MANAGER.getContent().mofadalaRules || []).filter(
-        (x) => x.id !== ruleId,
-      );
-      await SVU_V2_MANAGER.saveContent({ mofadalaRules: rules });
-      renderMofadalaRulesTable();
-      showToast("تم حذف القاعدة بنجاح.", "warning");
-    },
-  };
-})();
-/* === نهاية ملحق الاستكمال — الجزء 1 من 2 === */
-/* =========================================================
-   ملحق استكمال نواقص لوحة التحكم v2.0 (الجزء 2 من 2 — الأخير)
-   4. الإضافة الجماعية السريعة لمواد الخطة الدراسية
-   5. إعدادات محاكي الامتحان المتقدمة + استعراض وحذف الأسئلة الفردية
-   6. محرّر المساعد الذكي العائم + محرّر مُنشئ مواصفات الطلب الذكي
-   7. الربط التلقائي الشامل مع SVU_ADMIN_PRO والتحديث اللحظي
-   ========================================================= */
-(function () {
-  "use strict";
-
-  const esc = (s) =>
-    typeof escapeHtml === "function"
-      ? escapeHtml(s)
-      : String(s || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-
-  const escJs = (s) =>
-    typeof escapeJs === "function"
-      ? escapeJs(s)
-      : String(s || "")
-          .replace(/\\/g, "\\\\")
-          .replace(/'/g, "\\'");
-
   /* =========================================================
      4. الإضافة الجماعية السريعة لمواد الخطة الدراسية (#pane-v2-plan)
+        (تدعم السنة الدراسية + المتطلبات + المجموعة الاختيارية)
      ========================================================= */
   function ensureBulkPlanCard() {
     const pane = document.getElementById("pane-v2-plan");
@@ -3503,17 +3666,18 @@
             <i class="bi bi-lightning-charge-fill text-warning me-1"></i> إضافة جماعية سريعة لمواد الفرع المحدد
           </h6>
           <div class="text-muted" style="font-size:0.75rem;">
-            اكتب كل مادة في سطر بالصيغة: <code dir="ltr">الرمز | اسم المادة | المستوى | متطلبات (اختياري)</code>
+            اكتب كل مادة في سطر بالصيغة:
+            <code dir="ltr">الرمز | اسم المادة | السنة (1-5) | متطلبات (اختياري) | المجموعة الاختيارية (اختياري)</code>
           </div>
         </div>
         <button type="button" id="v2SortPlanBtn" class="btn btn-outline-primary btn-sm rounded-3">
-          <i class="bi bi-sort-numeric-down me-1"></i> ترتيب حسب المستوى
+          <i class="bi bi-sort-numeric-down me-1"></i> ترتيب حسب السنة والمجموعة
         </button>
       </div>
       <textarea id="v2BulkPlanTextarea" class="form-control form-control-sm mb-2" rows="4"
-        placeholder="IPG101 | مبادئ البرمجة | 1&#10;IPG201 | البرمجة المتقدمة | 2 | IPG101&#10;IWB101 | تقانات التجارة الإلكترونية | 2"></textarea>
+        placeholder="IPG101 | مبادئ البرمجة | 1&#10;IPG201 | البرمجة المتقدمة | 2 | IPG101&#10;LAW411 | مادة اختيارية | 4 | | المجموعة A"></textarea>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span class="text-muted" style="font-size:0.74rem;">تُضاف المواد مباشرةً للفرع المختار في القائمة أعلاه (مع تجنب التكرار بالرمز).</span>
+        <span class="text-muted" style="font-size:0.74rem;">تُضاف المواد مباشرةً للفرع المختار في القائمة أعلاه (مع تجنب التكرار بالرمز، وترك الخانة 5 فارغة للإجباري).</span>
         <button type="button" id="v2BulkPlanImportBtn" class="btn btn-success btn-sm fw-bold px-4 rounded-3">
           <i class="bi bi-cloud-plus-fill me-1"></i> إضافة جميع السطور دفعة واحدة
         </button>
@@ -3544,7 +3708,9 @@
 
         const existingCodes = new Set(
           content.studyPlans[prog].map((c) =>
-            String(c.code || "").toUpperCase(),
+            String(c.code || "")
+              .trim()
+              .toUpperCase(),
           ),
         );
         let added = 0;
@@ -3558,10 +3724,17 @@
             .split(/[،,]/)
             .map((x) => x.trim().toUpperCase())
             .filter(Boolean);
+          const electiveGroup = String(parts[4] || "").trim();
 
           if (!code || !name || existingCodes.has(code)) return;
           existingCodes.add(code);
-          content.studyPlans[prog].push({ code, name, level, prereqs });
+          content.studyPlans[prog].push({
+            code,
+            name,
+            level,
+            electiveGroup,
+            prereqs,
+          });
           added += 1;
         });
 
@@ -3590,12 +3763,18 @@
 
         list.sort((a, b) => {
           const lvlDiff = Number(a.level || 1) - Number(b.level || 1);
-          return lvlDiff !== 0
-            ? lvlDiff
-            : String(a.code || "").localeCompare(String(b.code || ""));
+          if (lvlDiff !== 0) return lvlDiff;
+          const grpA = String(a.electiveGroup || "").trim();
+          const grpB = String(b.electiveGroup || "").trim();
+          if (grpA !== grpB) {
+            if (!grpA) return -1;
+            if (!grpB) return 1;
+            return grpA.localeCompare(grpB, "ar");
+          }
+          return String(a.code || "").localeCompare(String(b.code || ""));
         });
         await SVU_V2_MANAGER.saveContent({ studyPlans: content.studyPlans });
-        showToast("تم ترتيب مواد الفرع حسب المستوى والرمز!", "info");
+        showToast("تم ترتيب مواد الفرع حسب السنة والمجموعة والرمز!", "info");
         window.SVU_ADMIN_PRO?.onSectionSwitch?.("v2-content");
       });
   }
@@ -3943,9 +4122,9 @@
      ========================================================= */
   function renderMasterExtras() {
     if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
-    window._SVU_EXTRAS_P1?.renderMofadalaRulesTable?.();
-    window._SVU_EXTRAS_P1?.renderGrowthExtraEditors?.();
-    window._SVU_EXTRAS_P1?.renderDownloadHighlightsEditor?.();
+    renderMofadalaRulesTable();
+    renderGrowthExtraEditors();
+    renderDownloadHighlightsEditor();
   }
 
   function renderV2Extras() {
@@ -3976,9 +4155,45 @@
     };
   }
 
-  window.SVU_ADMIN_EXTRAS = Object.assign({}, window._SVU_EXTRAS_P1 || {}, {
+  window.SVU_ADMIN_EXTRAS = {
     renderMasterExtras,
     renderV2Extras,
+
+    editMofRule(ruleId) {
+      const r = (SVU_V2_MANAGER.getContent().mofadalaRules || []).find(
+        (x) => x.id === ruleId,
+      );
+      if (!r) return;
+      setVal("mofEditId", r.id);
+      setVal("mofProgramSelect", r.programKey);
+      setVal("mofMinAvgInput", Number(r.minAvg || 50));
+      setVal("mofFeeInput", Number(r.estSemesterSyp || 0));
+      setVal("mofNoteInput", r.note || "");
+      document.querySelectorAll(".mof-cert-chk").forEach((c) => {
+        c.checked = Array.isArray(r.certTypes) && r.certTypes.includes(c.value);
+      });
+      document.getElementById("mofCancelEditBtn")?.classList.remove("d-none");
+      document
+        .getElementById("mofRuleForm")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+
+    async deleteMofRule(ruleId) {
+      const ok = await svuConfirm({
+        title: "حذف قاعدة مفاضلة",
+        message: "هل تريد حذف قاعدة هذا الفرع من رادار المفاضلة؟",
+        confirmText: "حذف",
+        cancelText: "إلغاء",
+        variant: "danger",
+      });
+      if (!ok) return;
+      const rules = (SVU_V2_MANAGER.getContent().mofadalaRules || []).filter(
+        (x) => x.id !== ruleId,
+      );
+      await SVU_V2_MANAGER.saveContent({ mofadalaRules: rules });
+      renderMofadalaRulesTable();
+      showToast("تم حذف القاعدة بنجاح.", "warning");
+    },
 
     async deleteExamQuestion(examId, questionId) {
       const cur = JSON.parse(JSON.stringify(SVU_V2_MANAGER.getExamsData()));
@@ -4007,7 +4222,7 @@
       await SVU_V2_MANAGER.saveContent({ briefPresets: presets });
       renderBotAndBriefCards();
     },
-  });
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", hookIntoAdminPro);
@@ -4015,4 +4230,4 @@
     hookIntoAdminPro();
   }
 })();
-/* === نهاية ملحق الاستكمال (الجزء 2 من 2) === */
+/* === نهاية ملف assets/js/svu-admin-pro.js (v2.3 الكامل) === */

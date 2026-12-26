@@ -4209,7 +4209,7 @@
               </ul>
 
               <div class="tab-content">
-                <!-- تبويب 1: الخطة الدراسية التفاعلية لكل فرع -->
+                <!-- تبويب 1: الخطة الدراسية التفاعلية لكل فرع (سنوات + مجموعات اختيارية + تعديل) -->
                 <div
                   class="tab-pane fade show active"
                   id="pane-v2-plan"
@@ -4219,11 +4219,14 @@
                     <div class="col-lg-5">
                       <form id="v2StudyPlanForm" class="admin-card p-3 p-md-4">
                         <h6
+                          id="v2PlanFormTitle"
                           class="fw-bold text-primary mb-3 pb-2 border-bottom"
                         >
                           <i class="bi bi-plus-circle me-1"></i> إضافة مادة
                           للخطة الدراسية
                         </h6>
+                        <input type="hidden" id="v2PlanEditIndex" value="" />
+
                         <div class="mb-2">
                           <label
                             for="v2PlanProgramSelect"
@@ -4235,6 +4238,7 @@
                             class="form-select form-select-sm fw-bold"
                           ></select>
                         </div>
+
                         <div class="row g-2 mb-2">
                           <div class="col-5">
                             <label
@@ -4255,20 +4259,23 @@
                             <label
                               for="v2PlanLevelInput"
                               class="form-label small fw-semibold"
-                              >المستوى / الفصل</label
+                              >السنة الدراسية</label
                             >
                             <select
                               id="v2PlanLevelInput"
                               class="form-select form-select-sm"
                             >
-                              <option value="1">المستوى 1 (فصل 1)</option>
-                              <option value="2">المستوى 2 (فصل 2)</option>
-                              <option value="3">المستوى 3 (فصل 3)</option>
-                              <option value="4">المستوى 4 (فصل 4)</option>
-                              <option value="5">مشروع التخرج / متقدم</option>
+                              <option value="1">السنة الأولى</option>
+                              <option value="2">السنة الثانية</option>
+                              <option value="3">السنة الثالثة</option>
+                              <option value="4">السنة الرابعة</option>
+                              <option value="5">
+                                السنة الخامسة / مشروع التخرج
+                              </option>
                             </select>
                           </div>
                         </div>
+
                         <div class="mb-2">
                           <label
                             for="v2PlanNameInput"
@@ -4283,6 +4290,34 @@
                             required
                           />
                         </div>
+
+                        <div class="mb-2">
+                          <label
+                            for="v2PlanElectiveGroupInput"
+                            class="form-label small fw-semibold"
+                            >المجموعة الاختيارية (اتركه فارغاً للمادة
+                            الإجبارية)</label
+                          >
+                          <input
+                            type="text"
+                            id="v2PlanElectiveGroupInput"
+                            class="form-control form-control-sm"
+                            list="v2PlanElectiveGroupsList"
+                            placeholder="فارغ = إجبارية للكل • أو اختر المجموعة A إلى E"
+                          />
+                          <datalist id="v2PlanElectiveGroupsList">
+                            <option value="المجموعة A"></option>
+                            <option value="المجموعة B"></option>
+                            <option value="المجموعة C"></option>
+                            <option value="المجموعة D"></option>
+                            <option value="المجموعة E"></option>
+                          </datalist>
+                          <div class="form-text" style="font-size: 0.72rem">
+                            تظهر المواد التي تحمل اسم مجموعة في قائمة منسدلة
+                            للطالب ليختار مجموعته فقط.
+                          </div>
+                        </div>
+
                         <div class="mb-3">
                           <label
                             for="v2PlanPrereqsInput"
@@ -4298,33 +4333,55 @@
                             placeholder="IPG101, IPG201"
                           />
                         </div>
-                        <button
-                          type="submit"
-                          class="btn btn-accent btn-sm fw-bold w-100 rounded-3"
-                        >
-                          <i class="bi bi-plus-lg me-1"></i> إضافة المادة للخطة
-                        </button>
+
+                        <div class="d-grid gap-2">
+                          <button
+                            type="submit"
+                            id="v2PlanSubmitBtn"
+                            class="btn btn-accent btn-sm fw-bold w-100 rounded-3"
+                          >
+                            <i class="bi bi-plus-lg me-1"></i> إضافة المادة
+                            للخطة
+                          </button>
+                          <button
+                            type="button"
+                            id="v2PlanCancelEditBtn"
+                            class="btn btn-outline-secondary btn-sm d-none rounded-3"
+                          >
+                            إلغاء التعديل
+                          </button>
+                        </div>
                       </form>
                     </div>
                     <div class="col-lg-7">
                       <div class="admin-card overflow-hidden">
                         <div
-                          class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom"
+                          class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom"
                         >
                           <h6 class="fw-bold mb-0">
                             مواد الفرع المحدد (<span id="v2PlanCountBadge"
                               >0</span
                             >)
                           </h6>
+                          <select
+                            id="v2PlanGroupFilter"
+                            class="form-select form-select-sm"
+                            style="max-width: 195px"
+                            title="تصفية حسب المجموعة"
+                          >
+                            <option value="all">جميع المواد</option>
+                            <option value="mandatory">الإجبارية فقط</option>
+                          </select>
                         </div>
                         <div class="table-responsive">
                           <table class="table table-hover table-admin mb-0">
                             <thead>
                               <tr>
                                 <th>الرمز والاسم</th>
-                                <th>المستوى</th>
+                                <th>السنة</th>
+                                <th>النوع / المجموعة</th>
                                 <th>المتطلبات</th>
-                                <th>حذف</th>
+                                <th>التحكم</th>
                               </tr>
                             </thead>
                             <tbody id="v2PlanTableBody"></tbody>
@@ -6275,7 +6332,7 @@
                     <strong id="stuModalStudentId" class="text-dark"
                       >---</strong
                     >
-                    • <span id="stuModalProgram">---</span>
+                    - <span id="stuModalProgram">---</span>
                   </div>
                   <div class="small mt-1 d-flex flex-wrap gap-2">
                     <span dir="ltr" class="text-success fw-semibold"
@@ -6938,3 +6995,4 @@
     </script>
   </body>
 </html>
+<!-- === نهاية الجزء 4 من 4 لملف admin.html === -->

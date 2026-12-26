@@ -1,7 +1,7 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - البيانات والربط مع Firebase Auth + Firestore
-   الإصدار الشامل v2.0 المحصّن (فصل admins عن catalog + Firebase Auth +
-   فهرس دخول محمي login_index + أداة ترحيل انتقائية + كل ميزات v2.0)
+   الإصدار الشامل v2.3 المحصّن (فصل admins عن catalog + Firebase Auth +
+   فهرس دخول محمي login_index + أداة ترحيل انتقائية + المجموعات الاختيارية)
    (الجزء 1 من 4)
    ========================================================= */
 
@@ -3911,6 +3911,7 @@ const SVU_AUTH = {
         walletHistory: [],
         freeUrgentTokens: 0,
         completedCourses: {},
+        electiveGroups: {},
         enrolledCourses: [],
         examReminders: [],
         studyMinutesTotal: 0,
@@ -4143,13 +4144,34 @@ const SVU_AUTH = {
         : {};
     existingMap[targetProgram] = Array.from(
       new Set(
-        (codesArr || []).map(function (c) {
-          return String(c).toUpperCase();
-        }),
+        (codesArr || [])
+          .map(function (c) {
+            return String(c || "")
+              .trim()
+              .toUpperCase();
+          })
+          .filter(Boolean),
       ),
     );
     return this.patchStudentFields(accountId, {
       completedCourses: existingMap,
+    });
+  },
+
+  async updateStudentElectiveGroup(accountId, programKey, groupName) {
+    const stu = this.getStudentById(accountId);
+    if (!stu || !programKey) return { ok: false };
+    const targetProgram =
+      stu.program && SVU_PROGRAMS[stu.program] ? stu.program : programKey;
+    const existingMap =
+      stu.electiveGroups &&
+      typeof stu.electiveGroups === "object" &&
+      !Array.isArray(stu.electiveGroups)
+        ? Object.assign({}, stu.electiveGroups)
+        : {};
+    existingMap[targetProgram] = String(groupName || "").trim();
+    return this.patchStudentFields(accountId, {
+      electiveGroups: existingMap,
     });
   },
 
@@ -7464,6 +7486,7 @@ function _initRealtimeInAppAlerts() {
 }
 
 _initRealtimeInAppAlerts();
+
 /* =========================================================
    نظام الإشعارات الداخلية المنبثقة (Toast + إشعارات مخصّصة حسب حالة الطلب)
    ========================================================= */
@@ -7556,4 +7579,4 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
-/* === نهاية ملف data.js (الإصدار v2.0 المحصّن الكامل) === */
+/* === نهاية ملف assets/js/data.js (الإصدار v2.3 المحصّن الكامل) === */
