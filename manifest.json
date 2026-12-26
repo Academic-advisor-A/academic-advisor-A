@@ -2,15 +2,18 @@
   "id": "./index.html",
   "name": "المرشد الأكاديمي A+ | خدمات الجامعة الافتراضية",
   "short_name": "المرشد A+",
-  "description": "منصة خدمات طلاب الجامعة الافتراضية السورية (SVU) — الإصدار 2.0",
+  "description": "منصة خدمات طلاب الجامعة الافتراضية السورية (SVU) — الإصدار 2.3",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#0f2942",
   "theme_color": "#0f2942",
   "dir": "rtl",
   "lang": "ar",
+  "categories": ["education", "productivity", "utilities"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "assets/icon/icon-192.png",
@@ -35,6 +38,7 @@
     {
       "name": "اطلب خدمة الآن",
       "short_name": "طلب جديد",
+      "description": "تقديم طلب خدمة أكاديمية جديد بسرعة",
       "url": "./order-request.html",
       "icons": [
         {
@@ -47,7 +51,21 @@
     {
       "name": "متابعة طلباتي",
       "short_name": "طلباتي",
+      "description": "تتبع حالة طلباتك وتحميل الحلول الجاهزة",
       "url": "./student-dashboard.html",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "الأدوات الأكاديمية",
+      "short_name": "الأدوات",
+      "description": "حاسبة النجاح، الخطة الدراسية، محاكي الامتحان ودمج PDF",
+      "url": "./index.html#academic-tools",
       "icons": [
         {
           "src": "assets/icon/icon-192.png",
@@ -59,6 +77,7 @@
     {
       "name": "حسابي والمحفظة",
       "short_name": "حسابي",
+      "description": "إدارة حسابك، رصيد المحفظة، وكود الدعوة",
       "url": "./profile.html",
       "icons": [
         {

@@ -1355,4 +1355,436 @@
     { passive: true },
   );
 })();
+/* =========================================================
+   الحركات التفاعلية الإضافية (شريط التقدّم + الاهتزاز اللمسي + عدّاد الأرقام)
+   ========================================================= */
+(function initSvuInteractivePolish() {
+  if (window._svuInteractivePolishBound) return;
+  window._svuInteractivePolishBound = true;
+
+  /* --- 1. شريط التقدّم الذهبي أعلى الشاشة --- */
+  function initScrollProgressBar() {
+    if (document.getElementById("svuScrollProgressBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "svuScrollProgressBar";
+    bar.className = "svu-scroll-progress";
+    document.body.appendChild(bar);
+
+    let ticking = false;
+    const updateBar = function () {
+      ticking = false;
+      const docH =
+        document.documentElement.scrollHeight -
+        document.documentElement.clientHeight;
+      const pct =
+        docH > 40
+          ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100))
+          : 0;
+      bar.style.width = pct.toFixed(1) + "%";
+    };
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateBar);
+        }
+      },
+      { passive: true },
+    );
+    updateBar();
+  }
+
+  /* --- 2. اهتزاز لمسي خفيف لأزرار التنقل السفلي والبطاقات --- */
+  function initMicroHaptics() {
+    document.addEventListener(
+      "click",
+      function (e) {
+        if (typeof svuVibrate !== "function") return;
+        const target = e.target.closest(
+          ".svu-bottom-item, .svu-tool-card, .btn-accent",
+        );
+        if (target) svuVibrate(12);
+      },
+      { passive: true },
+    );
+  }
+
+  /* --- 3. عدّاد الأرقام المتصاعد السلس للإحصائيات --- */
+  function initAnimatedStatCounters() {
+    const ids = [
+      "statMyTotal",
+      "statMyPending",
+      "statMyProgress",
+      "statMyDone",
+      "profileTotalOrders",
+      "profileDoneOrders",
+      "gradCompletedCoursesVal",
+    ];
+
+    ids.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+
+      const animateTo = function (targetNum) {
+        if (el.dataset.svuCountAnim === "1") return;
+        const prevNum = Number(el.dataset.svuCountLast || 0);
+        if (isNaN(targetNum) || targetNum === prevNum || targetNum <= 0) {
+          el.dataset.svuCountLast = String(isNaN(targetNum) ? 0 : targetNum);
+          return;
+        }
+
+        el.dataset.svuCountAnim = "1";
+        el.dataset.svuCountLast = String(targetNum);
+        const startTime = performance.now();
+        const duration = 420;
+
+        const step = function (now) {
+          const progress = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = Math.round(prevNum + (targetNum - prevNum) * eased);
+          el.textContent = String(current);
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            el.textContent = String(targetNum);
+            el.dataset.svuCountAnim = "0";
+          }
+        };
+        requestAnimationFrame(step);
+      };
+
+      const checkAndRun = function () {
+        if (el.dataset.svuCountAnim === "1") return;
+        const raw = (el.textContent || "").trim();
+        if (/^\d+$/.test(raw)) animateTo(Number(raw));
+      };
+
+      const observer = new MutationObserver(checkAndRun);
+      observer.observe(el, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+
+      checkAndRun();
+    });
+  }
+
+  function bootInteractivePolish() {
+    initScrollProgressBar();
+    initMicroHaptics();
+    initAnimatedStatCounters();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootInteractivePolish);
+  } else {
+    bootInteractivePolish();
+  }
+})();
+/* =========================================================
+   حزمة الاحترافية v2.3
+   (شيمر التحميل + سحب Bottom Sheet + شاشة الانطلاق + بطاقة التثبيت + تفاعل النسخ)
+   ========================================================= */
+(function initSvuProUxV23() {
+  if (window._svuProUxV23Bound) return;
+  window._svuProUxV23Bound = true;
+
+  /* --- 1. شاشة الانطلاق السريعة بشعار A+ (مرة واحدة بالجلسة) --- */
+  (function initBrandedSplash() {
+    try {
+      if (sessionStorage.getItem("svu_splash_shown") === "1") return;
+      sessionStorage.setItem("svu_splash_shown", "1");
+    } catch (e) {}
+
+    const overlay = document.createElement("div");
+    overlay.className = "svu-splash-overlay";
+    overlay.innerHTML =
+      '<div class="svu-splash-logo">A+</div>' +
+      '<div class="svu-splash-title">المرشد الأكاديمي A+</div>' +
+      '<div class="svu-splash-sub">منصة خدمات الجامعة الافتراضية SVU</div>';
+    document.documentElement.appendChild(overlay);
+
+    let hidden = false;
+    const hideSplash = function () {
+      if (hidden) return;
+      hidden = true;
+      overlay.classList.add("is-hiding");
+      setTimeout(function () {
+        overlay.remove();
+      }, 360);
+    };
+
+    const minDelay = new Promise(function (r) {
+      setTimeout(r, 520);
+    });
+    const maxTimeout = setTimeout(hideSplash, 1400);
+
+    const cloudReady =
+      typeof SVU_CLOUD !== "undefined" && SVU_CLOUD.ready
+        ? SVU_CLOUD.ready.catch(function () {})
+        : Promise.resolve();
+
+    Promise.all([minDelay, cloudReady]).then(function () {
+      clearTimeout(maxTimeout);
+      hideSplash();
+    });
+  })();
+
+  /* --- 2. هياكل التحميل الشيمر (Skeleton Shimmer) --- */
+  function injectInitialSkeletons() {
+    const buildToolSkeletons = function (count) {
+      let html = "";
+      for (let i = 0; i < count; i++) {
+        html +=
+          '<div class="col-6 col-md-4 col-lg-3 svu-skeleton-placeholder">' +
+          '  <div class="svu-skel-card d-flex flex-column gap-2">' +
+          '    <div class="d-flex justify-content-between align-items-center">' +
+          '      <div class="svu-skel-box" style="width:42px;height:42px;border-radius:12px;"></div>' +
+          '      <div class="svu-skel-box" style="width:48px;height:18px;border-radius:99px;"></div>' +
+          "    </div>" +
+          '    <div class="svu-skel-box mt-1" style="width:72%;height:14px;"></div>' +
+          '    <div class="svu-skel-box" style="width:95%;height:11px;"></div>' +
+          '    <div class="svu-skel-box" style="width:65%;height:11px;"></div>' +
+          "  </div>" +
+          "</div>";
+      }
+      return html;
+    };
+
+    const buildCardSkeletons = function (count, colClass) {
+      let html = "";
+      for (let i = 0; i < count; i++) {
+        html +=
+          '<div class="' +
+          colClass +
+          ' svu-skeleton-placeholder">' +
+          '  <div class="svu-skel-card d-flex flex-column gap-2">' +
+          '    <div class="svu-skel-box" style="width:55%;height:16px;"></div>' +
+          '    <div class="svu-skel-box" style="width:90%;height:12px;"></div>' +
+          '    <div class="svu-skel-box" style="width:75%;height:12px;"></div>' +
+          '    <div class="svu-skel-box mt-2" style="width:100%;height:34px;border-radius:10px;"></div>' +
+          "  </div>" +
+          "</div>";
+      }
+      return html;
+    };
+
+    const targets = [
+      { id: "homeToolsHubGrid", html: buildToolSkeletons(4) },
+      {
+        id: "homeServicesGrid",
+        html: buildCardSkeletons(3, "col-md-6 col-lg-4"),
+      },
+      { id: "studentOrdersContainer", html: buildCardSkeletons(2, "col-md-6") },
+    ];
+
+    targets.forEach(function (t) {
+      const el = document.getElementById(t.id);
+      if (el && el.children.length === 0) {
+        el.innerHTML = t.html;
+      }
+    });
+  }
+
+  /* --- 3. إغلاق الـ Bottom Sheet بالسحب لأسفل على الموبايل --- */
+  function initBottomSheetSwipeClose() {
+    let sheetStartY = 0;
+    let activeDialog = null;
+    let activeModalEl = null;
+
+    document.addEventListener(
+      "touchstart",
+      function (e) {
+        if (window.innerWidth > 575.98) return;
+        const header = e.target.closest(
+          ".modal:not(#homeImageZoomModal) .modal-header",
+        );
+        if (!header || !e.touches || e.touches.length !== 1) return;
+        activeModalEl = header.closest(".modal");
+        activeDialog = activeModalEl?.querySelector(".modal-dialog");
+        if (!activeDialog) return;
+        sheetStartY = e.touches[0].clientY;
+        activeDialog.style.transition = "none";
+      },
+      { passive: true },
+    );
+
+    document.addEventListener(
+      "touchmove",
+      function (e) {
+        if (!activeDialog || !e.touches || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - sheetStartY;
+        if (dy > 0) {
+          activeDialog.style.transform = "translateY(" + dy + "px)";
+        }
+      },
+      { passive: true },
+    );
+
+    document.addEventListener(
+      "touchend",
+      function (e) {
+        if (!activeDialog || !activeModalEl) return;
+        const endY = e.changedTouches?.[0]?.clientY || sheetStartY;
+        const dy = endY - sheetStartY;
+        activeDialog.style.transition = "";
+        activeDialog.style.transform = "";
+
+        if (dy > 95 && typeof bootstrap !== "undefined") {
+          bootstrap.Modal.getInstance(activeModalEl)?.hide();
+        }
+        activeDialog = null;
+        activeModalEl = null;
+      },
+      { passive: true },
+    );
+  }
+
+  /* --- 4. بطاقة تثبيت التطبيق الذكية (Android PWA + iOS Safari) --- */
+  function initSmartInstallBanner() {
+    const DISMISS_KEY = "svu_install_dismissed_at";
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    if (isStandalone) return;
+
+    try {
+      const lastDismiss = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      // لا تظهر مجدداً لمدة 5 أيام إذا أغلقها الطالب
+      if (lastDismiss && Date.now() - lastDismiss < 5 * 24 * 60 * 60 * 1000) {
+        return;
+      }
+    } catch (e) {}
+
+    let deferredPrompt = null;
+
+    const showBanner = function (mode) {
+      if (document.getElementById("svuSmartInstallBanner")) return;
+      const box = document.createElement("div");
+      box.id = "svuSmartInstallBanner";
+      box.className = "svu-install-banner";
+
+      const isIos = mode === "ios";
+      box.innerHTML =
+        '<div class="d-flex align-items-center gap-3">' +
+        '  <div class="svu-app-brand-badge flex-shrink-0" style="width:44px;height:44px;font-size:1.15rem;">A+</div>' +
+        '  <div class="flex-grow-1 lh-sm">' +
+        '    <div class="fw-bold small mb-1">ثبّت تطبيق المرشد الأكاديمي A+</div>' +
+        '    <div style="font-size:0.74rem;color:rgba(255,255,255,0.82);">' +
+        (isIos
+          ? 'اضغط زر المشاركة <i class="bi bi-box-arrow-up text-warning"></i> ثم اختر <strong>إضافة إلى الشاشة الرئيسية</strong>.'
+          : "وصول فوري لطلباتك والأدوات المجانية بحجم خفيف جداً بدون متجر.") +
+        "    </div>" +
+        "  </div>" +
+        '  <button type="button" id="svuInstallDismissBtn" class="btn-close btn-close-white btn-sm flex-shrink-0" aria-label="إغلاق"></button>' +
+        "</div>" +
+        (!isIos
+          ? '<div class="d-flex gap-2 mt-2 pt-2 border-top border-light border-opacity-10">' +
+            '  <button type="button" id="svuInstallNowBtn" class="btn btn-warning text-dark btn-sm fw-bold flex-grow-1 rounded-3">' +
+            '    <i class="bi bi-download me-1"></i> تثبيت التطبيق الآن' +
+            "  </button>" +
+            '  <a href="download.html" class="btn btn-outline-light btn-sm rounded-3">نسخة APK</a>' +
+            "</div>"
+          : "");
+
+      document.body.appendChild(box);
+
+      document
+        .getElementById("svuInstallDismissBtn")
+        ?.addEventListener("click", function () {
+          try {
+            localStorage.setItem(DISMISS_KEY, String(Date.now()));
+          } catch (e) {}
+          box.remove();
+        });
+
+      document
+        .getElementById("svuInstallNowBtn")
+        ?.addEventListener("click", async function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          try {
+            const choice = await deferredPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              if (typeof showToast === "function") {
+                showToast(
+                  "جاري تثبيت تطبيق المرشد الأكاديمي A+ على جهازك!",
+                  "success",
+                );
+              }
+            }
+          } catch (e) {}
+          deferredPrompt = null;
+          box.remove();
+        });
+    };
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      setTimeout(function () {
+        if (deferredPrompt) showBanner("android");
+      }, 2400);
+    });
+
+    // عرض الإرشاد الخفيف لمستخدمي الآيفون على Safari
+    const ua = navigator.userAgent || "";
+    const isIosSafari =
+      /iPhone|iPad|iPod/i.test(ua) &&
+      /Safari/i.test(ua) &&
+      !/CriOS|FxiOS/i.test(ua);
+    if (isIosSafari) {
+      setTimeout(function () {
+        showBanner("ios");
+      }, 3000);
+    }
+  }
+
+  /* --- 5. تفاعل ذكي وفوري لأزرار النسخ (Micro-Feedback) --- */
+  function initCopyButtonMicroFeedback() {
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest("button, a.btn");
+      if (!btn || btn.dataset.svuCopying === "1") return;
+
+      const onclickAttr = btn.getAttribute("onclick") || "";
+      const idStr = (btn.id || "").toLowerCase();
+      const txtStr = (btn.textContent || "").trim();
+      const isCopyBtn =
+        onclickAttr.includes("svuCopyText") ||
+        idStr.includes("copy") ||
+        btn.hasAttribute("data-copy-text") ||
+        /نسخ/.test(txtStr);
+
+      if (!isCopyBtn) return;
+
+      btn.dataset.svuCopying = "1";
+      const origHtml = btn.innerHTML;
+      btn.classList.add("svu-btn-copied");
+      btn.innerHTML = '<i class="bi bi-check-lg me-1"></i> تم النسخ!';
+      if (typeof svuVibrate === "function") svuVibrate(18);
+
+      setTimeout(function () {
+        btn.classList.remove("svu-btn-copied");
+        btn.innerHTML = origHtml;
+        btn.dataset.svuCopying = "0";
+      }, 1800);
+    });
+  }
+
+  function bootProUx() {
+    injectInitialSkeletons();
+    initBottomSheetSwipeClose();
+    initSmartInstallBanner();
+    initCopyButtonMicroFeedback();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootProUx);
+  } else {
+    bootProUx();
+  }
+})();
 /* === نهاية ملف svu-effects.js === */
