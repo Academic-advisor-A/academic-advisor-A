@@ -5505,4 +5505,9 @@ function initShareButton() {
   });
   navArea.prepend(btn);
 }
+document.addEventListener("hide.bs.modal", function (e) {
+  if (document.activeElement && e.target.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+});
 /* === نهاية ملف assets/js/app.js (الإصدار v2.0 المحصّن الكامل) === */

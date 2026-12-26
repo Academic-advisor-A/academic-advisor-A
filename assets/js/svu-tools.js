@@ -1,8 +1,8 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأدوات الأكاديمية والتفاعل
-   الملف: assets/js/svu-tools.js (v2.1 الكامل)
+   الملف: assets/js/svu-tools.js (v2.2 المحسّن والمزامَن لحظياً)
    يشمل: أقسام الرئيسية الديناميكية + عدّاد المقاعد الدقيق (0%..100%) +
-   بوابة الأدوات + حاسبة العلامة + رادار المفاضلة + الخطة الدراسية +
+   بوابة الأدوات + حاسبة العلامة + رادار المفاضلة + الخطة الدراسية (مزامنة فورية) +
    محاكي الامتحان + دمج PDF + غرفة التركيز + الشركاء + الشلّة + المساعد الذكي
    ========================================================= */
 
@@ -13,6 +13,14 @@
   let _homeZoomModal = null;
   let _activeTimerInterval = null;
   let _examTimerInterval = null;
+  let _activeModalCleanups = [];
+
+  // حالة مزامنة خريطة الخطة الدراسية لمنع التضارب بين النقرات السريعة والأجهزة المتعددة
+  const _planWorkingSet = {};
+  const _planDebounceTimers = {};
+  const _planInFlight = {};
+  const _planNeedsResave = {};
+  const _planDirtyUntil = {};
 
   /* =========================================================
      أدوات مساعدة مشتركة
@@ -30,6 +38,11 @@
       .replace(/\\/g, "\\\\")
       .replace(/'/g, "\\'");
 
+  const normCode = (s) =>
+    String(s || "")
+      .trim()
+      .toUpperCase();
+
   function isFeat(key) {
     if (typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled) {
       return SVU_FEATURES.isEnabled(key);
@@ -43,21 +56,44 @@
       : null;
   }
 
+  function runModalCleanups() {
+    if (_examTimerInterval) {
+      clearInterval(_examTimerInterval);
+      _examTimerInterval = null;
+    }
+    if (_activeTimerInterval) {
+      clearInterval(_activeTimerInterval);
+      _activeTimerInterval = null;
+    }
+    while (_activeModalCleanups.length > 0) {
+      const fn = _activeModalCleanups.pop();
+      try {
+        fn();
+      } catch {}
+    }
+  }
+
+  function registerModalCleanup(fn) {
+    if (typeof fn === "function") _activeModalCleanups.push(fn);
+  }
+
   function ensureToolModal() {
     if (_toolHostModal) return _toolHostModal;
     const el = document.getElementById("svuToolHostModal");
     if (!el) return null;
     _toolHostModal = new bootstrap.Modal(el);
-    el.addEventListener("hidden.bs.modal", () => {
-      if (_examTimerInterval) {
-        clearInterval(_examTimerInterval);
-        _examTimerInterval = null;
+    // منع تحذير Chrome (Blocked aria-hidden on focused descendant)
+    el.addEventListener("hide.bs.modal", () => {
+      if (document.activeElement && el.contains(document.activeElement)) {
+        document.activeElement.blur();
       }
     });
+    el.addEventListener("hidden.bs.modal", runModalCleanups);
     return _toolHostModal;
   }
 
   function openToolModal(titleHtml, bodyHtml, sizeClass) {
+    runModalCleanups();
     const modal = ensureToolModal();
     const titleEl = document.getElementById("svuToolHostTitle");
     const bodyEl = document.getElementById("svuToolHostBody");
@@ -79,19 +115,26 @@
     const img = document.getElementById("homeZoomImg");
     const cap = document.getElementById("homeZoomCaption");
     if (!el || !img || !src) return;
-    if (!_homeZoomModal) _homeZoomModal = new bootstrap.Modal(el);
+    if (!_homeZoomModal) {
+      _homeZoomModal = new bootstrap.Modal(el);
+      el.addEventListener("hide.bs.modal", () => {
+        if (document.activeElement && el.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+      });
+    }
     img.src = src;
     if (cap) cap.textContent = caption || "معاينة نموذج العمل";
     _homeZoomModal.show();
   }
 
   /* =========================================================
-1. عرض أقسام الصفحة الرئيسية الديناميكية (حسب لوحة التحكم)
+     1. عرض أقسام الصفحة الرئيسية الديناميكية (حسب لوحة التحكم)
      ========================================================= */
   function renderNewsTicker() {
     const bar = document.getElementById("homeNewsTickerBar");
     const track = document.getElementById("homeNewsTickerTrack");
-    if (!bar || !track) return;
+    if (!bar || !track || typeof SVU_CONFIG === "undefined") return;
 
     const items = Array.isArray(SVU_CONFIG.newsTickerItems)
       ? SVU_CONFIG.newsTickerItems.filter((x) => String(x || "").trim())
@@ -113,7 +156,7 @@
 
   function renderBusyBanner() {
     const bar = document.getElementById("homeBusyModeBanner");
-    if (!bar) return;
+    if (!bar || typeof SVU_CONFIG === "undefined") return;
     const active = Boolean(SVU_CONFIG.busyModeEnabled);
     bar.classList.toggle("d-none", !active);
     if (!active) return;
@@ -129,7 +172,7 @@
     const sec = document.getElementById("homePulseAndCapacitySection");
     const pulseCol = document.getElementById("homeSemesterPulseCol");
     const capCol = document.getElementById("homeCapacityCol");
-    if (!sec) return;
+    if (!sec || typeof SVU_CONFIG === "undefined") return;
 
     const showPulse = isFeat("semesterPulse");
     const showCap = isFeat("capacityBar");
@@ -254,7 +297,10 @@
         icon: "bi-radar",
         bg: "rgba(14, 165, 233, 0.14)",
         col: "#0284c7",
-        badge: SVU_CONFIG.mofadalaActiveNow ? "مفتوح الآن" : "تقديري",
+        badge:
+          typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.mofadalaActiveNow
+            ? "مفتوح الآن"
+            : "تقديري",
         action: "openMofadalaRadar",
       },
       {
@@ -339,7 +385,7 @@
       <div class="col-6 col-md-4 col-lg-3">
         <div class="svu-tool-card svu-spotlight-card svu-snow-edge" role="button" tabindex="0"
           onclick="window.SVU_TOOLS && window.SVU_TOOLS.${t.action}()"
-          onkeydown="if(event.key==='Enter') window.SVU_TOOLS && window.SVU_TOOLS.${t.action}()">
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.SVU_TOOLS&&window.SVU_TOOLS.${t.action}();}">
           <div class="d-flex align-items-center justify-content-between gap-2">
             <span class="svu-tool-icon" style="background:${t.bg};color:${t.col};">
               <i class="bi ${t.icon}"></i>
@@ -357,7 +403,7 @@
   function renderBundlesSection() {
     const sec = document.getElementById("homeBundlesSection");
     const grid = document.getElementById("homeBundlesGrid");
-    if (!sec || !grid) return;
+    if (!sec || !grid || typeof SVU_V2_MANAGER === "undefined") return;
 
     const bundles = (SVU_V2_MANAGER.getContent().bundles || []).filter(
       (b) => b.active !== false,
@@ -391,23 +437,21 @@
   function renderPortfolioSection() {
     const sec = document.getElementById("homePortfolioSection");
     const grid = document.getElementById("homePortfolioGrid");
-    if (!sec || !grid) return;
+    if (!sec || !grid || typeof SVU_V2_MANAGER === "undefined") return;
 
-    const items = (SVU_V2_MANAGER.getPortfolio() || []).filter(
-      (x) => x.active !== false,
-    );
+    const items = (SVU_V2_MANAGER.getPortfolio() || [])
+      .filter((x) => x.active !== false)
+      .slice(0, 6);
     const show = isFeat("portfolio") && items.length > 0;
     sec.classList.toggle("d-none", !show);
     if (!show) return;
 
     grid.innerHTML = items
-      .slice(0, 6)
       .map(
-        (item) => `
+        (item, idx) => `
       <div class="col-sm-6 col-lg-4">
         <div class="svu-portfolio-card">
-          <img src="${item.image}" alt="${esc(item.title)}"
-            onclick="window.SVU_TOOLS && window.SVU_TOOLS.openZoomImage('${escJs(item.image)}', '${escJs(item.title)}')" />
+          <img src="${esc(item.image)}" alt="${esc(item.title)}" data-portfolio-idx="${idx}" />
           <div class="p-3">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
               <h6 class="fw-bold small mb-0">${esc(item.title)}</h6>
@@ -419,6 +463,13 @@
       </div>`,
       )
       .join("");
+
+    grid.querySelectorAll("[data-portfolio-idx]").forEach((imgEl) => {
+      imgEl.addEventListener("click", () => {
+        const it = items[Number(imgEl.getAttribute("data-portfolio-idx"))];
+        if (it) openHomeZoomImage(it.image, it.title);
+      });
+    });
   }
 
   function renderReviewsAndPollsSection() {
@@ -481,7 +532,12 @@
 
     // 2. التصويتات الأسبوعية الحية
     let showPolls = false;
-    if (isFeat("livePolls") && pollWrap && pollGrid) {
+    if (
+      isFeat("livePolls") &&
+      pollWrap &&
+      pollGrid &&
+      typeof SVU_V2_MANAGER !== "undefined"
+    ) {
       const polls = (SVU_V2_MANAGER.getCommunity().polls || []).filter(
         (p) => p.active !== false,
       );
@@ -490,9 +546,11 @@
 
       if (showPolls) {
         const stu = getStudent();
-        const voterKey = stu
-          ? stu.id
-          : "guest_" + (localStorage.getItem("svu_guest_vid") || "");
+        let guestVid = "";
+        try {
+          guestVid = localStorage.getItem("svu_guest_vid") || "";
+        } catch {}
+        const voterKey = stu ? stu.id : guestVid ? "guest_" + guestVid : "";
         pollGrid.innerHTML = polls
           .slice(0, 2)
           .map((p) => {
@@ -578,8 +636,9 @@
       window.SVU_EFFECTS.initScrollReveal();
     }
   }
+
   /* =========================================================
-2. الأداة 1: حاسبة العلامة النهائية والنجاح (SVU)
+     2. الأداة 1: حاسبة العلامة النهائية والنجاح (SVU)
         المعادلة المعتمدة: (الوظيفة * 0.25) + (الامتحان * 0.75) = العلامة النهائية
      ========================================================= */
   function openPassCalculator() {
@@ -807,7 +866,7 @@
   }
 
   /* =========================================================
-3. الأداة 2: رادار المفاضلة والرسوم التفاعلي (مربوط بقواعد لوحة التحكم)
+     3. الأداة 2: رادار المفاضلة والرسوم التفاعلي (مربوط بقواعد لوحة التحكم)
      ========================================================= */
   function openMofadalaRadar() {
     const isOpenNow = Boolean(SVU_CONFIG.mofadalaActiveNow);
@@ -868,7 +927,10 @@
         return;
       }
 
-      const rules = SVU_V2_MANAGER.getContent().mofadalaRules || [];
+      const rules =
+        typeof SVU_V2_MANAGER !== "undefined"
+          ? SVU_V2_MANAGER.getContent().mofadalaRules || []
+          : [];
       if (rules.length === 0) {
         wrap.innerHTML =
           '<div class="alert alert-light border small text-center">لم تتم إضافة قواعد مفاضلة بعد من لوحة التحكم.</div>';
@@ -938,48 +1000,161 @@
   }
 
   /* =========================================================
-4. الأداة 3: خريطة الخطة الدراسية التفاعلية (Study Plan Map)
+     4. الأداة 3: خريطة الخطة الدراسية التفاعلية (مزامنة لحظية آمنة)
      ========================================================= */
   function getPlanStorageKey(progKey) {
     const stu = getStudent();
     return "svu_completed_courses_" + (stu ? stu.id : "guest") + "_" + progKey;
   }
 
-  function loadCompletedCourses(progKey) {
+  function sanitizeCodesList(arr) {
+    return Array.from(
+      new Set((Array.isArray(arr) ? arr : []).map(normCode).filter(Boolean)),
+    );
+  }
+
+  function setPlanSyncBadge(state, text) {
+    const el = document.getElementById("toolPlanSyncBadge");
+    if (!el) return;
+    if (state === "saving") {
+      el.className = "badge bg-warning text-dark rounded-pill";
+      el.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1" style="width:0.65rem;height:0.65rem;"></span>' +
+        esc(text || "جاري المزامنة...");
+    } else if (state === "error") {
+      el.className = "badge bg-danger rounded-pill";
+      el.innerHTML =
+        '<i class="bi bi-cloud-slash-fill me-1"></i>' +
+        esc(text || "حفظ محلي فقط — تحقق من الاتصال");
+    } else {
+      el.className =
+        "badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill";
+      el.innerHTML =
+        '<i class="bi bi-cloud-check-fill me-1"></i>' +
+        esc(text || "مزامَن مع حسابك ✓");
+    }
+  }
+
+  function loadCompletedCourses(progKey, forceFromCloud) {
     const stu = getStudent();
+    const isDirty =
+      !forceFromCloud &&
+      Array.isArray(_planWorkingSet[progKey]) &&
+      (Date.now() < (_planDirtyUntil[progKey] || 0) ||
+        _planInFlight[progKey] ||
+        Boolean(_planDebounceTimers[progKey]));
+
+    if (isDirty) {
+      return _planWorkingSet[progKey].slice();
+    }
+
+    // السحابة هي المصدر الأساسي بمجرد وجود المصفوفة فيها (حتى لو كانت فارغة بعد التصفير)
     if (
       stu &&
       stu.completedCourses &&
       Array.isArray(stu.completedCourses[progKey])
     ) {
-      return stu.completedCourses[progKey].map((c) => String(c).toUpperCase());
+      const fromCloud = sanitizeCodesList(stu.completedCourses[progKey]);
+      _planWorkingSet[progKey] = fromCloud.slice();
+      try {
+        localStorage.setItem(
+          getPlanStorageKey(progKey),
+          JSON.stringify(fromCloud),
+        );
+      } catch {}
+      return fromCloud;
     }
+
+    // في حال لم تُرفع الخطة للسحابة من قبل، نقرأها من التخزين المحلي
     try {
       const raw = localStorage.getItem(getPlanStorageKey(progKey));
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed)
-        ? parsed.map((c) => String(c).toUpperCase())
-        : [];
+      const fromLocal = sanitizeCodesList(parsed);
+      _planWorkingSet[progKey] = fromLocal.slice();
+      return fromLocal;
     } catch {
+      _planWorkingSet[progKey] = [];
       return [];
     }
   }
 
-  function saveCompletedCourses(progKey, codesArr) {
-    const clean = Array.from(
-      new Set((codesArr || []).map((c) => String(c).toUpperCase())),
-    );
+  async function flushPlanCloudSave(progKey) {
+    const stu = getStudent();
+    if (
+      !stu ||
+      typeof SVU_AUTH === "undefined" ||
+      typeof SVU_AUTH.updateStudentCompletedCourses !== "function"
+    ) {
+      return;
+    }
+
+    if (_planInFlight[progKey]) {
+      _planNeedsResave[progKey] = true;
+      return;
+    }
+
+    _planInFlight[progKey] = true;
+    _planNeedsResave[progKey] = false;
+    const payload = sanitizeCodesList(_planWorkingSet[progKey] || []);
+    setPlanSyncBadge("saving", "جاري الحفظ السحابي...");
+
+    try {
+      const res = await SVU_AUTH.updateStudentCompletedCourses(
+        stu.id,
+        progKey,
+        payload,
+      );
+      if (res === false || (res && res.ok === false)) {
+        setPlanSyncBadge("error", "تعذّر الحفظ السحابي");
+      } else {
+        // تمديد نافذة الحماية لحظة قصيرة لكي لا يعيد صدى قديم قلب التحديد
+        _planDirtyUntil[progKey] = Date.now() + 900;
+        setPlanSyncBadge("synced", "تمت المزامنة السحابية ✓");
+      }
+    } catch (err) {
+      console.error("Study plan cloud sync failed:", err);
+      setPlanSyncBadge("error", "تعذّر الحفظ السحابي");
+    } finally {
+      _planInFlight[progKey] = false;
+      if (_planNeedsResave[progKey]) {
+        _planNeedsResave[progKey] = false;
+        flushPlanCloudSave(progKey);
+      }
+    }
+  }
+
+  function saveCompletedCourses(progKey, codesArr, immediate) {
+    const clean = sanitizeCodesList(codesArr);
+    _planWorkingSet[progKey] = clean.slice();
+    _planDirtyUntil[progKey] = Date.now() + 2500;
+
+    // تحديث فوري ومتزامن للذاكرة المحلية وكائن الطالب الحالي لمنع أي تراجع عند النقرات السريعة
     try {
       localStorage.setItem(getPlanStorageKey(progKey), JSON.stringify(clean));
     } catch {}
 
     const stu = getStudent();
-    if (
-      stu &&
-      typeof SVU_AUTH !== "undefined" &&
-      typeof SVU_AUTH.updateStudentCompletedCourses === "function"
-    ) {
-      SVU_AUTH.updateStudentCompletedCourses(stu.id, progKey, clean);
+    if (stu) {
+      if (!stu.completedCourses || typeof stu.completedCourses !== "object") {
+        stu.completedCourses = {};
+      }
+      stu.completedCourses[progKey] = clean.slice();
+    }
+
+    setPlanSyncBadge("saving", "جاري الحفظ...");
+
+    if (_planDebounceTimers[progKey]) {
+      clearTimeout(_planDebounceTimers[progKey]);
+      _planDebounceTimers[progKey] = null;
+    }
+
+    if (immediate) {
+      flushPlanCloudSave(progKey);
+    } else {
+      _planDebounceTimers[progKey] = setTimeout(() => {
+        _planDebounceTimers[progKey] = null;
+        flushPlanCloudSave(progKey);
+      }, 320);
     }
   }
 
@@ -1016,11 +1191,23 @@
       (progEntries[0] ? progEntries[0][0] : "tic");
     const lockedProgName = SVU_PROGRAMS[lockedProg]?.name || lockedProg;
 
+    // إذا كان لدى الطالب مواد محفوظة محلياً فقط ولم تُرفع بعد للسحابة، نرفعها تلقائياً مرة واحدة
+    const hasCloudPlan = Boolean(
+      stu.completedCourses && Array.isArray(stu.completedCourses[lockedProg]),
+    );
+    const initialCodes = loadCompletedCourses(lockedProg, true);
+    if (!hasCloudPlan && initialCodes.length > 0) {
+      saveCompletedCourses(lockedProg, initialCodes, true);
+    }
+
     const bodyHtml = `
       <div class="row g-2 align-items-center p-3 bg-light rounded-4 border mb-3">
         <div class="col-md-7">
-          <div class="small text-muted fw-semibold mb-1">
-            <i class="bi bi-lock-fill text-primary me-1"></i> فرعك الدراسي المثبّت في حسابك
+          <div class="small text-muted fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-lock-fill text-primary me-1"></i> فرعك الدراسي المثبّت في حسابك</span>
+            <span id="toolPlanSyncBadge" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
+              <i class="bi bi-cloud-check-fill me-1"></i> مزامَن مع حسابك ✓
+            </span>
           </div>
           <div class="fw-bold text-primary">${esc(lockedProgName)}</div>
         </div>
@@ -1047,9 +1234,12 @@
       "modal-xl",
     );
 
-    const renderPlan = () => {
+    const renderPlan = (fromCloudEvent) => {
       const progKey = lockedProg;
-      const content = SVU_V2_MANAGER.getContent();
+      const content =
+        typeof SVU_V2_MANAGER !== "undefined"
+          ? SVU_V2_MANAGER.getContent()
+          : {};
       const courses = Array.isArray(content.studyPlans?.[progKey])
         ? content.studyPlans[progKey]
         : [];
@@ -1066,21 +1256,22 @@
       }
 
       progBox.classList.remove("d-none");
-      const completedSet = new Set(loadCompletedCourses(progKey));
-      const doneCount = courses.filter((c) =>
-        completedSet.has(String(c.code || "").toUpperCase()),
+      const completedSet = new Set(loadCompletedCourses(progKey, false));
+      const getCourseKey = (c, idx) =>
+        normCode(c.code) || normCode(c.name) || "COURSE_" + idx;
+
+      const doneCount = courses.filter((c, idx) =>
+        completedSet.has(getCourseKey(c, idx)),
       ).length;
       const totalCount = courses.length;
       const pct = Math.round((doneCount / totalCount) * 100);
       const remaining = totalCount - doneCount;
 
-      const unlockedCount = courses.filter((c) => {
-        const code = String(c.code || "").toUpperCase();
+      const unlockedCount = courses.filter((c, idx) => {
+        const code = getCourseKey(c, idx);
         if (completedSet.has(code)) return false;
         const prereqs = Array.isArray(c.prereqs) ? c.prereqs : [];
-        return prereqs.every((pr) =>
-          completedSet.has(String(pr).toUpperCase()),
-        );
+        return prereqs.every((pr) => completedSet.has(normCode(pr)));
       }).length;
 
       progBox.innerHTML = `
@@ -1099,10 +1290,10 @@
         </div>`;
 
       const byLevel = {};
-      courses.forEach((c) => {
+      courses.forEach((c, idx) => {
         const lvl = Number(c.level || 1);
         if (!byLevel[lvl]) byLevel[lvl] = [];
-        byLevel[lvl].push(c);
+        byLevel[lvl].push({ course: c, key: getCourseKey(c, idx) });
       });
 
       const levelLabels = {
@@ -1118,10 +1309,9 @@
         .sort((a, b) => a - b)
         .map((lvl) => {
           const cardsHtml = byLevel[lvl]
-            .map((c) => {
-              const code = String(c.code || "").toUpperCase();
+            .map(({ course: c, key: code }) => {
               const prereqs = Array.isArray(c.prereqs)
-                ? c.prereqs.map((x) => String(x).toUpperCase())
+                ? c.prereqs.map(normCode).filter(Boolean)
                 : [];
               const isDone = completedSet.has(code);
               const missingPrereqs = prereqs.filter(
@@ -1150,7 +1340,7 @@
                     role="button" tabindex="0" data-plan-code="${esc(code)}"
                     style="cursor:pointer;transition:transform 0.14s ease;">
                     <div class="d-flex justify-content-between align-items-center gap-1">
-                      <span class="badge ${isDone ? "bg-success" : isLocked ? "bg-secondary" : "bg-primary"}" dir="ltr">${esc(code)}</span>
+                      <span class="badge ${isDone ? "bg-success" : isLocked ? "bg-secondary" : "bg-primary"}" dir="ltr">${esc(c.code || code)}</span>
                       ${iconHtml}
                     </div>
                     <div class="fw-bold small mt-1">${esc(c.name)}</div>
@@ -1172,38 +1362,94 @@
         })
         .join("");
 
+      const handleToggle = (code) => {
+        if (!code) return;
+        const cur = new Set(loadCompletedCourses(progKey, false));
+        const wasDone = cur.has(code);
+        if (wasDone) cur.delete(code);
+        else cur.add(code);
+
+        const nextArr = Array.from(cur);
+        saveCompletedCourses(progKey, nextArr, false);
+        if (typeof svuVibrate === "function") svuVibrate(15);
+        renderPlan(false);
+
+        if (!wasDone && nextArr.length === totalCount && totalCount > 0) {
+          if (window.SVU_EFFECTS?.launchConfetti) {
+            window.SVU_EFFECTS.launchConfetti({ count: 90 });
+          }
+          if (typeof playNotificationSound === "function") {
+            playNotificationSound("success");
+          }
+        }
+      };
+
       wrap.querySelectorAll("[data-plan-code]").forEach((cardEl) => {
-        cardEl.addEventListener("click", () => {
-          const code = cardEl.getAttribute("data-plan-code");
-          if (!code) return;
-          const cur = new Set(loadCompletedCourses(progKey));
-          if (cur.has(code)) cur.delete(code);
-          else cur.add(code);
-          saveCompletedCourses(progKey, Array.from(cur));
-          if (typeof svuVibrate === "function") svuVibrate(15);
-          renderPlan();
+        cardEl.addEventListener("click", () =>
+          handleToggle(cardEl.getAttribute("data-plan-code")),
+        );
+        cardEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleToggle(cardEl.getAttribute("data-plan-code"));
+          }
         });
       });
+
+      if (
+        fromCloudEvent &&
+        !_planInFlight[progKey] &&
+        !_planDebounceTimers[progKey]
+      ) {
+        setPlanSyncBadge("synced", "تم التحديث من السحابة ✓");
+      }
     };
 
     document
       .getElementById("toolPlanResetBtn")
       ?.addEventListener("click", () => {
-        const progKey = lockedProg;
-        saveCompletedCourses(progKey, []);
-        renderPlan();
+        saveCompletedCourses(lockedProg, [], true);
+        renderPlan(false);
         if (typeof showToast === "function") {
-          showToast("تم تصفير تحديد المواد لهذا الفرع.", "info");
+          showToast("تم تصفير تحديد المواد ومزامنته مع حسابك.", "info");
         }
       });
 
-    renderPlan();
+    // مزامنة لحظية إذا حدّث الطالب مواده من جهاز آخر بينما النافذة مفتوحة
+    const onRemoteStudentSync = () => {
+      if (
+        Date.now() < (_planDirtyUntil[lockedProg] || 0) ||
+        _planInFlight[lockedProg] ||
+        _planDebounceTimers[lockedProg]
+      ) {
+        return;
+      }
+      renderPlan(true);
+    };
+    window.addEventListener("svu:students-updated", onRemoteStudentSync);
+    window.addEventListener("svu:v2-content-updated", onRemoteStudentSync);
+    registerModalCleanup(() => {
+      window.removeEventListener("svu:students-updated", onRemoteStudentSync);
+      window.removeEventListener("svu:v2-content-updated", onRemoteStudentSync);
+      // إرسال أي حفظ مؤجّل فوراً عند إغلاق النافذة
+      if (_planDebounceTimers[lockedProg]) {
+        clearTimeout(_planDebounceTimers[lockedProg]);
+        _planDebounceTimers[lockedProg] = null;
+        flushPlanCloudSave(lockedProg);
+      }
+    });
+
+    renderPlan(false);
   }
+
   /* =========================================================
-5. الأداة 4: محاكي الامتحان الرسمي (Mock Exam Simulator)
+     5. الأداة 4: محاكي الامتحان الرسمي (Mock Exam Simulator)
      ========================================================= */
   function openMockExam() {
-    const data = SVU_V2_MANAGER.getExamsData();
+    const data =
+      typeof SVU_V2_MANAGER !== "undefined"
+        ? SVU_V2_MANAGER.getExamsData()
+        : {};
     const settings = data.settings || {};
     const exams = (Array.isArray(data.exams) ? data.exams : []).filter(
       (ex) =>
@@ -1462,7 +1708,7 @@
   }
 
   /* =========================================================
-6. الأداة 5: دمج الصور إلى ملف PDF مباشرة على جهاز الطالب
+     6. الأداة 5: دمج الصور إلى ملف PDF مباشرة على جهاز الطالب
      ========================================================= */
   function openPdfMerger() {
     let selectedImages = [];
@@ -1650,8 +1896,9 @@
         }
       });
   }
+
   /* =========================================================
-7. الأداة 6: غرفة الدراسة والتركيز (Pomodoro + لوحة الشرف)
+     7. الأداة 6: غرفة الدراسة والتركيز (Pomodoro + لوحة الشرف)
      ========================================================= */
   function getLocalStudyMins() {
     try {
@@ -1661,7 +1908,7 @@
     }
   }
 
-  function addStudyMinutes(mins) {
+  async function addStudyMinutes(mins) {
     const clean = Math.max(1, Math.round(Number(mins || 0)));
     try {
       localStorage.setItem(
@@ -1676,7 +1923,7 @@
       typeof SVU_AUTH !== "undefined" &&
       typeof SVU_AUTH.addStudyMinutes === "function"
     ) {
-      SVU_AUTH.addStudyMinutes(stu.id, clean);
+      await SVU_AUTH.addStudyMinutes(stu.id, clean);
     }
   }
 
@@ -1808,13 +2055,13 @@
         if (btn)
           btn.innerHTML = '<i class="bi bi-pause-fill me-1"></i> إيقاف مؤقت';
 
-        _activeTimerInterval = setInterval(() => {
+        _activeTimerInterval = setInterval(async () => {
           remainingSecs -= 1;
           syncClock();
           if (remainingSecs <= 0) {
             stopInterval();
             if (selectedMins >= 10) {
-              addStudyMinutes(selectedMins);
+              await addStudyMinutes(selectedMins);
               const updatedStu = getStudent();
               const tot =
                 (updatedStu && Number(updatedStu.studyMinutesTotal || 0)) ||
@@ -1881,7 +2128,7 @@
   }
 
   /* =========================================================
-8. الأداة 7: ساحة «دوّر على شريك» (Partner Finder)
+     8. الأداة 7: ساحة «دوّر على شريك» (Partner Finder)
      ========================================================= */
   function openPartnerFinder() {
     const stu = getStudent();
@@ -1983,7 +2230,7 @@
               </div>
             </div>
             <div class="d-grid mt-3">
-              <button type="submit" class="btn btn-accent fw-bold rounded-3">
+              <button type="submit" id="pfCreateSubmitBtn" class="btn btn-accent fw-bold rounded-3">
                 <i class="bi bi-megaphone-fill me-1"></i> نشر الإعلان في الساحة
               </button>
             </div>
@@ -1998,7 +2245,7 @@
 
     const renderPosts = () => {
       const listEl = document.getElementById("pfPostsListWrap");
-      if (!listEl) return;
+      if (!listEl || typeof SVU_V2_MANAGER === "undefined") return;
 
       const q = (document.getElementById("pfFilterQuery")?.value || "")
         .trim()
@@ -2067,7 +2314,7 @@
                               : rDigits;
                           return `<div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                             <span><strong>${esc(r.studentName)}</strong> (${esc(r.studentId || "")})</span>
-                            ${rWa ? `<a href="https://wa.me/${rWa}" target="_blank" class="btn btn-sm btn-success py-0 px-2" style="font-size:0.72rem;"><i class="bi bi-whatsapp me-1"></i>تواصل</a>` : ""}
+                            ${rWa ? `<a href="https://wa.me/${rWa}" target="_blank" rel="noopener" class="btn btn-sm btn-success py-0 px-2" style="font-size:0.72rem;"><i class="bi bi-whatsapp me-1"></i>تواصل</a>` : ""}
                           </div>`;
                         })
                         .join("")}
@@ -2077,7 +2324,7 @@
           } else if (p.privacyMode === "whatsapp_direct" && waPhone) {
             actionHtml = `
               <div class="mt-2 pt-2 border-top text-end">
-                <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" class="btn btn-sm btn-success fw-bold rounded-3">
+                <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold rounded-3">
                   <i class="bi bi-whatsapp me-1"></i> تواصل مباشرة عبر واتساب
                 </a>
               </div>`;
@@ -2112,58 +2359,75 @@
 
       listEl.querySelectorAll("[data-pf-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
+          btn.disabled = true;
           const id = btn.getAttribute("data-pf-del");
-          if (typeof SVU_V2_MANAGER.deletePartnerPost === "function") {
-            await SVU_V2_MANAGER.deletePartnerPost(id);
-          } else {
-            const next = (
-              SVU_V2_MANAGER.getCommunity().partnerPosts || []
-            ).filter((x) => x.id !== id);
-            await SVU_V2_MANAGER.saveCommunity({ partnerPosts: next });
+          try {
+            if (typeof SVU_V2_MANAGER.deletePartnerPost === "function") {
+              await SVU_V2_MANAGER.deletePartnerPost(id);
+            } else {
+              const next = (
+                SVU_V2_MANAGER.getCommunity().partnerPosts || []
+              ).filter((x) => x.id !== id);
+              await SVU_V2_MANAGER.saveCommunity({ partnerPosts: next });
+            }
+            if (typeof showToast === "function") {
+              showToast("تم حذف إعلانك من الساحة.", "info");
+            }
+          } finally {
+            renderPosts();
           }
-          showToast("تم حذف إعلانك من الساحة.", "info");
-          renderPosts();
         });
       });
 
       listEl.querySelectorAll("[data-pf-join]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (!stu) {
-            return showToast("سجّل دخولك أولاً لإرسال طلب شراكة.", "warning");
+            return (
+              typeof showToast === "function" &&
+              showToast("سجّل دخولك أولاً لإرسال طلب شراكة.", "warning")
+            );
           }
-          const postId = btn.getAttribute("data-pf-join");
-          const postsAll = JSON.parse(
-            JSON.stringify(SVU_V2_MANAGER.getCommunity().partnerPosts || []),
-          );
-          const target = postsAll.find((x) => x.id === postId);
-          if (!target) return;
-          if (!Array.isArray(target.requests)) target.requests = [];
-          if (!target.requests.some((r) => r.studentAccountId === stu.id)) {
-            target.requests.push({
-              studentAccountId: stu.id,
-              studentName: stu.fullName,
-              studentId: stu.studentId,
-              phone: stu.phone || "",
-              at: new Date().toISOString(),
-            });
-            await SVU_V2_MANAGER.saveCommunity({ partnerPosts: postsAll });
-            if (
-              target.studentAccountId &&
-              typeof SVU_NOTIFICATIONS !== "undefined"
-            ) {
-              SVU_NOTIFICATIONS.sendToStudents({
-                targetType: "student",
-                targetValue: target.studentAccountId,
-                category: "partner",
-                title: `طلب شراكة جديد لمادة ${target.courseCode}`,
-                message: `أبدى زميلك ${stu.fullName} اهتمامه بالشراكة معك — افتح ساحة «دوّر على شريك» للتواصل معه.`,
-                url: "index.html#academic-tools",
+          btn.disabled = true;
+          try {
+            const postId = btn.getAttribute("data-pf-join");
+            const postsAll = JSON.parse(
+              JSON.stringify(SVU_V2_MANAGER.getCommunity().partnerPosts || []),
+            );
+            const target = postsAll.find((x) => x.id === postId);
+            if (!target) return;
+            if (!Array.isArray(target.requests)) target.requests = [];
+            if (!target.requests.some((r) => r.studentAccountId === stu.id)) {
+              target.requests.push({
+                studentAccountId: stu.id,
+                studentName: stu.fullName,
+                studentId: stu.studentId,
+                phone: stu.phone || "",
+                at: new Date().toISOString(),
               });
+              await SVU_V2_MANAGER.saveCommunity({ partnerPosts: postsAll });
+              if (
+                target.studentAccountId &&
+                typeof SVU_NOTIFICATIONS !== "undefined"
+              ) {
+                SVU_NOTIFICATIONS.sendToStudents({
+                  targetType: "student",
+                  targetValue: target.studentAccountId,
+                  category: "partner",
+                  title: `طلب شراكة جديد لمادة ${target.courseCode}`,
+                  message: `أبدى زميلك ${stu.fullName} اهتمامه بالشراكة معك — افتح ساحة «دوّر على شريك» للتواصل معه.`,
+                  url: "index.html#academic-tools",
+                });
+              }
             }
+            if (typeof playNotificationSound === "function") {
+              playNotificationSound("success");
+            }
+            if (typeof showToast === "function") {
+              showToast("تم إرسال طلب الشراكة وإشعار زميلك بنجاح!", "success");
+            }
+          } finally {
+            renderPosts();
           }
-          playNotificationSound("success");
-          showToast("تم إرسال طلب الشراكة وإشعار زميلك بنجاح!", "success");
-          renderPosts();
         });
       });
     };
@@ -2177,11 +2441,10 @@
       ?.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!stu) return;
-        const program = lockedProg;
-        const courseCode = document
-          .getElementById("pfNewCourse")
-          ?.value.trim()
-          .toUpperCase();
+        const submitBtn = document.getElementById("pfCreateSubmitBtn");
+        const courseCode = normCode(
+          document.getElementById("pfNewCourse")?.value,
+        );
         const workType =
           document.getElementById("pfNewWorkType")?.value ||
           "وظيفة فصلية مشتركة";
@@ -2190,50 +2453,68 @@
         const note = document.getElementById("pfNewNote")?.value.trim() || "";
         if (!courseCode) return;
 
-        const postsAll = JSON.parse(
-          JSON.stringify(SVU_V2_MANAGER.getCommunity().partnerPosts || []),
-        );
-        postsAll.unshift({
-          id: "PRT-" + Date.now().toString(36),
-          studentAccountId: stu.id,
-          studentName: stu.fullName,
-          studentId: stu.studentId,
-          phone: stu.phone || "",
-          program,
-          courseCode,
-          workType,
-          privacyMode,
-          note,
-          requests: [],
-          createdAt: new Date().toISOString(),
-        });
-        await SVU_V2_MANAGER.saveCommunity({ partnerPosts: postsAll });
-
-        if (
-          SVU_CONFIG.partnerNotifySameCourseAll !== false &&
-          typeof SVU_NOTIFICATIONS !== "undefined"
-        ) {
-          SVU_NOTIFICATIONS.sendToStudents({
-            targetType: "program",
-            targetValue: program,
-            category: "partner",
-            title: `زميل يبحث عن شريك لمادة ${courseCode}`,
-            message: `${workType} — افتح ساحة «دوّر على شريك» إذا كنت تدرس نفس المادة!`,
-            url: "index.html#academic-tools",
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const postsAll = JSON.parse(
+            JSON.stringify(SVU_V2_MANAGER.getCommunity().partnerPosts || []),
+          );
+          postsAll.unshift({
+            id: "PRT-" + Date.now().toString(36),
+            studentAccountId: stu.id,
+            studentName: stu.fullName,
+            studentId: stu.studentId,
+            phone: stu.phone || "",
+            program: lockedProg,
+            courseCode,
+            workType,
+            privacyMode,
+            note,
+            requests: [],
+            createdAt: new Date().toISOString(),
           });
-        }
+          await SVU_V2_MANAGER.saveCommunity({ partnerPosts: postsAll });
 
-        e.target.reset();
-        playNotificationSound("success");
-        showToast("تم نشر إعلانك في ساحة «دوّر على شريك» بنجاح!", "success");
-        document.querySelector('[data-bs-target="#pfTabBrowse"]')?.click();
-        renderPosts();
+          if (
+            SVU_CONFIG.partnerNotifySameCourseAll !== false &&
+            typeof SVU_NOTIFICATIONS !== "undefined"
+          ) {
+            SVU_NOTIFICATIONS.sendToStudents({
+              targetType: "program",
+              targetValue: lockedProg,
+              category: "partner",
+              title: `زميل يبحث عن شريك لمادة ${courseCode}`,
+              message: `${workType} — افتح ساحة «دوّر على شريك» إذا كنت تدرس نفس المادة!`,
+              url: "index.html#academic-tools",
+            });
+          }
+
+          e.target.reset();
+          if (typeof playNotificationSound === "function") {
+            playNotificationSound("success");
+          }
+          if (typeof showToast === "function") {
+            showToast(
+              "تم نشر إعلانك في ساحة «دوّر على شريك» بنجاح!",
+              "success",
+            );
+          }
+          document.querySelector('[data-bs-target="#pfTabBrowse"]')?.click();
+          renderPosts();
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
+
+    window.addEventListener("svu:v2-community-updated", renderPosts);
+    registerModalCleanup(() => {
+      window.removeEventListener("svu:v2-community-updated", renderPosts);
+    });
 
     renderPosts();
   }
+
   /* =========================================================
-9. الأداة 8: نظام «كروب الشلّة» والطلبات الجماعية (Group Orders)
+     9. الأداة 8: نظام «كروب الشلّة» والطلبات الجماعية (Group Orders)
      ========================================================= */
   function openGroupOrdersHub() {
     const stu = getStudent();
@@ -2252,6 +2533,7 @@
             { members: 3, discountPercent: 15 },
             { members: 5, discountPercent: 20 },
           ];
+    const todayIso = new Date().toISOString().split("T")[0];
 
     const bodyHtml = `
       <div class="alert alert-warning border-0 rounded-4 small mb-3">
@@ -2311,14 +2593,14 @@
                 </div>
                 <div class="col-md-6">
                   <label class="form-label small fw-bold mb-1">موعد التسليم المطلوب <span class="text-danger">*</span></label>
-                  <input type="date" id="grpDeadlineInput" class="form-control form-control-sm" required />
+                  <input type="date" id="grpDeadlineInput" class="form-control form-control-sm" min="${todayIso}" required />
                 </div>
                 <div class="col-12">
                   <div id="grpPricePreviewBox" class="p-2 px-3 bg-white border rounded-3 small"></div>
                 </div>
               </div>
               <div class="d-grid">
-                <button type="submit" class="btn btn-accent fw-bold rounded-3">
+                <button type="submit" id="grpCreateSubmitBtn" class="btn btn-accent fw-bold rounded-3">
                   <i class="bi bi-people-fill me-1"></i> إنشاء الغرفة وتوليد كود الدعوة
                 </button>
               </div>
@@ -2363,7 +2645,7 @@
 
     const renderMyRooms = () => {
       const wrap = document.getElementById("grpMyRoomsWrap");
-      if (!wrap) return;
+      if (!wrap || typeof SVU_V2_MANAGER === "undefined") return;
       const rooms = (SVU_V2_MANAGER.getCommunity().groupOrders || []).filter(
         (g) =>
           g.creatorAccountId === stu.id ||
@@ -2451,165 +2733,221 @@
           const ref = document.getElementById("grpPayRef_" + gid)?.value.trim();
           const file = document.getElementById("grpPayImg_" + gid)?.files?.[0];
           if (!ref && !file) {
-            return showToast(
-              "أدخل رقم الإشعار أو أرفق صورته أولاً.",
-              "warning",
+            return (
+              typeof showToast === "function" &&
+              showToast("أدخل رقم الإشعار أو أرفق صورته أولاً.", "warning")
             );
           }
-          let receiptImage = "";
-          if (file) {
-            try {
-              receiptImage = await compressSmallReceipt(file);
-            } catch {}
+          btn.disabled = true;
+          try {
+            let receiptImage = "";
+            if (file) {
+              try {
+                receiptImage = await compressSmallReceipt(file);
+              } catch {}
+            }
+            const groups = JSON.parse(
+              JSON.stringify(SVU_V2_MANAGER.getCommunity().groupOrders || []),
+            );
+            const grp = groups.find((x) => x.id === gid);
+            const mem = grp?.members?.find(
+              (m) => m.studentAccountId === stu.id,
+            );
+            if (!mem) return;
+            mem.paidStatus = "submitted";
+            mem.paymentRef = ref || "-";
+            mem.receiptImage = receiptImage;
+            mem.paidAt = new Date().toISOString();
+            await SVU_V2_MANAGER.saveCommunity({ groupOrders: groups });
+            if (typeof SVU_NOTIFICATIONS !== "undefined") {
+              SVU_NOTIFICATIONS.addAdminLog({
+                category: "group_order",
+                title: `دفعة عضو بغرفة الشلّة ${grp.code}`,
+                message: `أرسل الطالب ${stu.fullName} إشعار حصته (${ref || "صورة مرفقة"}).`,
+                studentAccountId: stu.id,
+              });
+            }
+            if (typeof playNotificationSound === "function") {
+              playNotificationSound("success");
+            }
+            if (typeof showToast === "function") {
+              showToast("تم إرسال إشعار حصتك للمراجعة بنجاح!", "success");
+            }
+          } finally {
+            renderMyRooms();
           }
-          const groups = JSON.parse(
-            JSON.stringify(SVU_V2_MANAGER.getCommunity().groupOrders || []),
-          );
-          const grp = groups.find((x) => x.id === gid);
-          const mem = grp?.members?.find((m) => m.studentAccountId === stu.id);
-          if (!mem) return;
-          mem.paidStatus = "submitted";
-          mem.paymentRef = ref || "-";
-          mem.receiptImage = receiptImage;
-          mem.paidAt = new Date().toISOString();
-          await SVU_V2_MANAGER.saveCommunity({ groupOrders: groups });
-          if (typeof SVU_NOTIFICATIONS !== "undefined") {
-            SVU_NOTIFICATIONS.addAdminLog({
-              category: "group_order",
-              title: `دفعة عضو بغرفة الشلّة ${grp.code}`,
-              message: `أرسل الطالب ${stu.fullName} إشعار حصته (${ref || "صورة مرفقة"}).`,
-              studentAccountId: stu.id,
-            });
-          }
-          playNotificationSound("success");
-          showToast("تم إرسال إشعار حصتك للمراجعة بنجاح!", "success");
-          renderMyRooms();
         });
       });
     };
 
     document
       .getElementById("btnJoinGroupRoom")
-      ?.addEventListener("click", async () => {
-        const code = document
-          .getElementById("grpJoinCodeInput")
-          ?.value.trim()
-          .toUpperCase();
-        if (!code) return showToast("أدخل كود الغرفة أولاً.", "warning");
-        const groups = JSON.parse(
-          JSON.stringify(SVU_V2_MANAGER.getCommunity().groupOrders || []),
+      ?.addEventListener("click", async (e) => {
+        const joinBtn = e.currentTarget;
+        const code = normCode(
+          document.getElementById("grpJoinCodeInput")?.value,
         );
-        const grp = groups.find(
-          (g) => String(g.code || "").toUpperCase() === code,
-        );
-        if (!grp)
-          return showToast("لم يتم العثور على غرفة بهذا الكود.", "danger");
-        if (grp.status !== "collecting") {
-          return showToast("هذه الغرفة لم تعد تستقبل أعضاء جدد.", "warning");
+        if (!code) {
+          return (
+            typeof showToast === "function" &&
+            showToast("أدخل كود الغرفة أولاً.", "warning")
+          );
         }
-        if ((grp.members || []).some((m) => m.studentAccountId === stu.id)) {
-          return showToast("أنت منضم بالفعل لهذه الغرفة!", "info");
+        joinBtn.disabled = true;
+        try {
+          const groups = JSON.parse(
+            JSON.stringify(SVU_V2_MANAGER.getCommunity().groupOrders || []),
+          );
+          const grp = groups.find((g) => normCode(g.code) === code);
+          if (!grp) {
+            return (
+              typeof showToast === "function" &&
+              showToast("لم يتم العثور على غرفة بهذا الكود.", "danger")
+            );
+          }
+          if (grp.status !== "collecting") {
+            return (
+              typeof showToast === "function" &&
+              showToast("هذه الغرفة لم تعد تستقبل أعضاء جدد.", "warning")
+            );
+          }
+          if ((grp.members || []).some((m) => m.studentAccountId === stu.id)) {
+            return (
+              typeof showToast === "function" &&
+              showToast("أنت منضم بالفعل لهذه الغرفة!", "info")
+            );
+          }
+          if ((grp.members || []).length >= Number(grp.targetMembers || 2)) {
+            return (
+              typeof showToast === "function" &&
+              showToast("اكتمل العدد المطلوب في هذه الغرفة.", "warning")
+            );
+          }
+          grp.members.push({
+            studentAccountId: stu.id,
+            authUid: stu.authUid || "",
+            studentName: stu.fullName,
+            studentId: stu.studentId,
+            phone: stu.phone || "",
+            paidStatus: "unpaid",
+            paymentRef: "",
+            receiptImage: "",
+          });
+          await SVU_V2_MANAGER.saveCommunity({ groupOrders: groups });
+          const inp = document.getElementById("grpJoinCodeInput");
+          if (inp) inp.value = "";
+          if (typeof playNotificationSound === "function") {
+            playNotificationSound("success");
+          }
+          if (typeof showToast === "function") {
+            showToast(`تم انضمامك لغرفة الشلّة ${grp.code} بنجاح!`, "success");
+          }
+          renderMyRooms();
+        } finally {
+          joinBtn.disabled = false;
         }
-        if ((grp.members || []).length >= Number(grp.targetMembers || 2)) {
-          return showToast("اكتمل العدد المطلوب في هذه الغرفة.", "warning");
-        }
-        grp.members.push({
-          studentAccountId: stu.id,
-          studentName: stu.fullName,
-          studentId: stu.studentId,
-          phone: stu.phone || "",
-          paidStatus: "unpaid",
-          paymentRef: "",
-          receiptImage: "",
-        });
-        await SVU_V2_MANAGER.saveCommunity({ groupOrders: groups });
-        document.getElementById("grpJoinCodeInput").value = "";
-        playNotificationSound("success");
-        showToast(`تم انضمامك لغرفة الشلّة ${grp.code} بنجاح!`, "success");
-        renderMyRooms();
       });
 
     document
       .getElementById("grpCreateForm")
       ?.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const submitBtn = document.getElementById("grpCreateSubmitBtn");
         const srvKey = document.getElementById("grpSrvSelect")?.value;
         const tierEl = document.getElementById("grpTierSelect");
         const targetMembers = Number(tierEl?.value || 2);
         const discountPercent = Number(
           tierEl?.selectedOptions?.[0]?.getAttribute("data-disc") || 10,
         );
-        const courseCode = document
-          .getElementById("grpCourseInput")
-          ?.value.trim()
-          .toUpperCase();
+        const courseCode = normCode(
+          document.getElementById("grpCourseInput")?.value,
+        );
         const deadline = document.getElementById("grpDeadlineInput")?.value;
         if (!srvKey || !courseCode || !deadline) return;
 
-        const base = Number(SVU_SERVICES[srvKey]?.basePrice || 0);
-        const perPerson = Math.max(
-          0,
-          Math.round(base * (1 - discountPercent / 100)),
-        );
-        const totalPrice = perPerson * targetMembers;
-        const code = "GRP-" + Math.floor(1000 + Math.random() * 9000);
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const base = Number(SVU_SERVICES[srvKey]?.basePrice || 0);
+          const perPerson = Math.max(
+            0,
+            Math.round(base * (1 - discountPercent / 100)),
+          );
+          const totalPrice = perPerson * targetMembers;
+          const code = "GRP-" + Math.floor(1000 + Math.random() * 9000);
 
-        const groups = JSON.parse(
-          JSON.stringify(SVU_V2_MANAGER.getCommunity().groupOrders || []),
-        );
-        groups.unshift({
-          id: "GORD-" + Date.now().toString(36),
-          code,
-          title: `${courseCode} — ${SVU_SERVICES[srvKey]?.name || srvKey}`,
-          service: srvKey,
-          program: stu.program || "tic",
-          courseCode,
-          deadline,
-          targetMembers,
-          discountPercent,
-          totalPrice,
-          status: "collecting",
-          creatorAccountId: stu.id,
-          creatorName: stu.fullName,
-          members: [
-            {
-              studentAccountId: stu.id,
-              studentName: stu.fullName,
-              studentId: stu.studentId,
-              phone: stu.phone || "",
-              paidStatus: "unpaid",
-              paymentRef: "",
-              receiptImage: "",
-            },
-          ],
-          createdAt: new Date().toISOString(),
-        });
-        await SVU_V2_MANAGER.saveCommunity({ groupOrders: groups });
-
-        if (typeof SVU_NOTIFICATIONS !== "undefined") {
-          SVU_NOTIFICATIONS.addAdminLog({
-            category: "group_order",
-            title: `تم إنشاء غرفة شلّة جديدة (${code})`,
-            message: `أنشأ الطالب ${stu.fullName} غرفة لـ ${targetMembers} طلاب لمادة ${courseCode}.`,
-            studentAccountId: stu.id,
+          const groups = JSON.parse(
+            JSON.stringify(SVU_V2_MANAGER.getCommunity().groupOrders || []),
+          );
+          groups.unshift({
+            id: "GORD-" + Date.now().toString(36),
+            code,
+            title: `${courseCode} — ${SVU_SERVICES[srvKey]?.name || srvKey}`,
+            service: srvKey,
+            program: stu.program || "tic",
+            courseCode,
+            deadline,
+            targetMembers,
+            discountPercent,
+            totalPrice,
+            status: "collecting",
+            creatorAccountId: stu.id,
+            creatorName: stu.fullName,
+            members: [
+              {
+                studentAccountId: stu.id,
+                authUid: stu.authUid || "",
+                studentName: stu.fullName,
+                studentId: stu.studentId,
+                phone: stu.phone || "",
+                paidStatus: "unpaid",
+                paymentRef: "",
+                receiptImage: "",
+              },
+            ],
+            createdAt: new Date().toISOString(),
           });
-        }
+          await SVU_V2_MANAGER.saveCommunity({ groupOrders: groups });
 
-        e.target.reset();
-        updateCreatePreview();
-        playNotificationSound("success");
-        showToast(`تم إنشاء الغرفة بنجاح! الكود: ${code}`, "success");
-        document.querySelector('[data-bs-target="#grpTabMyRooms"]')?.click();
-        renderMyRooms();
+          if (typeof SVU_NOTIFICATIONS !== "undefined") {
+            SVU_NOTIFICATIONS.addAdminLog({
+              category: "group_order",
+              title: `تم إنشاء غرفة شلّة جديدة (${code})`,
+              message: `أنشأ الطالب ${stu.fullName} غرفة لـ ${targetMembers} طلاب لمادة ${courseCode}.`,
+              studentAccountId: stu.id,
+            });
+          }
+
+          e.target.reset();
+          updateCreatePreview();
+          if (typeof playNotificationSound === "function") {
+            playNotificationSound("success");
+          }
+          if (typeof showToast === "function") {
+            showToast(`تم إنشاء الغرفة بنجاح! الكود: ${code}`, "success");
+          }
+          document.querySelector('[data-bs-target="#grpTabMyRooms"]')?.click();
+          renderMyRooms();
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
+
+    window.addEventListener("svu:v2-community-updated", renderMyRooms);
+    registerModalCleanup(() => {
+      window.removeEventListener("svu:v2-community-updated", renderMyRooms);
+    });
 
     renderMyRooms();
   }
+
   /* =========================================================
-10. الأداة 9: الإسعاف السريع لطلاب الجامعة الافتراضية
+     10. الأداة 9: الإسعاف السريع لطلاب الجامعة الافتراضية
      ========================================================= */
   function openQuickLinks() {
-    const links = SVU_V2_MANAGER.getContent().quickLinks || [];
+    const links =
+      typeof SVU_V2_MANAGER !== "undefined"
+        ? SVU_V2_MANAGER.getContent().quickLinks || []
+        : [];
     const bodyHtml =
       links.length === 0
         ? '<div class="text-center text-muted small py-4">لا توجد روابط مضافة حالياً.</div>'
@@ -2640,7 +2978,7 @@
   }
 
   /* =========================================================
-11. مرشد اختيار الخدمة (30 ثانية) + جولة الضيف + البحث الموحّد + الثيمات
+     11. مرشد اختيار الخدمة (30 ثانية) + جولة الضيف + البحث الموحّد + الثيمات
      ========================================================= */
   function openServiceQuiz() {
     const bodyHtml = `
@@ -2790,27 +3128,49 @@
 
       const quickTools = [
         {
+          feat: "passCalculator",
           title: "حاسبة العلامة النهائية والنجاح",
-          type: "أداة",
           fn: "openPassCalculator",
         },
         {
+          feat: "mofadalaRadar",
           title: "رادار المفاضلة والرسوم",
-          type: "أداة",
           fn: "openMofadalaRadar",
         },
-        { title: "خريطة الخطة الدراسية", type: "أداة", fn: "openStudyPlanMap" },
-        { title: "محاكي الامتحان الرسمي", type: "أداة", fn: "openMockExam" },
-        { title: "دمج الصور إلى PDF", type: "أداة", fn: "openPdfMerger" },
-        { title: "غرفة الدراسة والتركيز", type: "أداة", fn: "openStudyRoom" },
-        { title: "ساحة دوّر على شريك", type: "أداة", fn: "openPartnerFinder" },
         {
+          feat: "studyPlanMap",
+          title: "خريطة الخطة الدراسية",
+          fn: "openStudyPlanMap",
+        },
+        {
+          feat: "mockExam",
+          title: "محاكي الامتحان الرسمي",
+          fn: "openMockExam",
+        },
+        { feat: "pdfTools", title: "دمج الصور إلى PDF", fn: "openPdfMerger" },
+        {
+          feat: "studyRoom",
+          title: "غرفة الدراسة والتركيز",
+          fn: "openStudyRoom",
+        },
+        {
+          feat: "partnerFinder",
+          title: "ساحة دوّر على شريك",
+          fn: "openPartnerFinder",
+        },
+        {
+          feat: "groupOrders",
           title: "كروب الشلّة والخصم الجماعي",
-          type: "أداة",
           fn: "openGroupOrdersHub",
+        },
+        {
+          feat: "quickLinks",
+          title: "الإسعاف السريع لـ SVU",
+          fn: "openQuickLinks",
         },
       ];
       quickTools.forEach((t) => {
+        if (!isFeat(t.feat)) return;
         if (!q || t.title.toLowerCase().includes(q)) {
           results.push({
             badge: "أداة",
@@ -2962,9 +3322,10 @@
   }
 
   /* =========================================================
-12. التصويت الأسبوعي الحي + المساعد الذكي العائم (Smart Bot)
+     12. التصويت الأسبوعي الحي + المساعد الذكي العائم (Smart Bot)
      ========================================================= */
   async function votePoll(pollId, optionId) {
+    if (typeof SVU_V2_MANAGER === "undefined") return;
     const stu = getStudent();
     let voterKey = stu ? stu.id : "";
     if (!voterKey) {
@@ -3011,10 +3372,14 @@
     if (!fab || !panel || !body) return;
 
     const renderBotContent = () => {
-      const faqs = SVU_V2_MANAGER.getContent().smartBotFaqs || [];
-      const waNum =
+      const faqs =
+        typeof SVU_V2_MANAGER !== "undefined"
+          ? SVU_V2_MANAGER.getContent().smartBotFaqs || []
+          : [];
+      const waNum = String(
         (typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.whatsappNumber) ||
-        "963936460067";
+          "963936460067",
+      ).replace(/[^\d]/g, "");
 
       body.innerHTML = `
         <div class="small text-muted mb-2">اختر سؤالاً لأجيبك فوراً:</div>
@@ -3037,7 +3402,7 @@
           <button type="button" class="btn btn-accent btn-sm fw-bold rounded-3" onclick="document.getElementById('svuSmartBotPanel').classList.add('d-none'); window.SVU_TOOLS.openPassCalculator()">
             <i class="bi bi-calculator me-1"></i> افتح حاسبة النجاح
           </button>
-          <a href="https://wa.me/${waNum}" target="_blank" class="btn btn-outline-success btn-sm fw-bold rounded-3">
+          <a href="https://wa.me/${waNum}" data-wa-text="مرحباً، لدي استفسار عبر المساعد الذكي في منصة المرشد الأكاديمي A+" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm fw-bold rounded-3 svu-wa-link">
             <i class="bi bi-whatsapp me-1"></i> تحدث مع مشرف بشري عبر واتساب
           </a>
         </div>`;
@@ -3064,7 +3429,7 @@
   }
 
   /* =========================================================
-13. التهيئة التلقائية وتصدير الواجهة SVU_TOOLS
+     13. التهيئة التلقائية وتصدير الواجهة SVU_TOOLS
      ========================================================= */
   window.SVU_TOOLS = {
     renderHomeV2Sections,
@@ -3112,4 +3477,4 @@
     bootTools();
   }
 })();
-/* === نهاية ملف assets/js/svu-tools.js (v2.1 الكامل) === */
+/* === نهاية ملف assets/js/svu-tools.js (v2.2 الكامل) === */

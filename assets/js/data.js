@@ -3264,6 +3264,7 @@ const SVU_CLOUD = {
       try {
         svuFirestore.settings({
           experimentalAutoDetectLongPolling: true,
+          merge: true,
         });
       } catch (e) {}
       svuAuth =
