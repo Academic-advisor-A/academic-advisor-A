@@ -3261,6 +3261,11 @@ const SVU_CLOUD = {
       }
 
       svuFirestore = activeFirebaseApp.firestore();
+      try {
+        svuFirestore.settings({
+          experimentalAutoDetectLongPolling: true,
+        });
+      } catch (e) {}
       svuAuth =
         typeof activeFirebaseApp.auth === "function"
           ? activeFirebaseApp.auth()

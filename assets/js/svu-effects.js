@@ -1237,4 +1237,122 @@
     initAll();
   }
 })();
+/* =========================================================
+   محرك السحب للتحديث التفاعلي المخصص (Custom Pull-to-Refresh A+)
+   ========================================================= */
+(function initCustomPullToRefresh() {
+  if (window._svuPtrBound) return;
+  window._svuPtrBound = true;
+
+  const THRESHOLD = 72; // مسافة السحب المطلوبة للتحديث
+  let startY = 0;
+  let pulling = false;
+  let readyTriggered = false;
+  let refreshing = false;
+  let ptrEl = null;
+
+  function ensurePtrEl() {
+    if (ptrEl) return ptrEl;
+    ptrEl = document.createElement("div");
+    ptrEl.className = "svu-ptr-indicator";
+    ptrEl.innerHTML =
+      '<span class="svu-ptr-icon-ring"><i class="bi bi-mortarboard-fill"></i></span>' +
+      '<span class="svu-ptr-label">اسحب للتحديث...</span>';
+    document.body.appendChild(ptrEl);
+    return ptrEl;
+  }
+
+  function resetPtr() {
+    if (!ptrEl) return;
+    ptrEl.classList.remove("is-dragging", "is-ready", "is-refreshing");
+    ptrEl.style.transform = "translate(-50%, -80px)";
+    ptrEl.style.opacity = "0";
+  }
+
+  window.addEventListener(
+    "touchstart",
+    function (e) {
+      if (refreshing) return;
+      // لا يعمل إذا لم نكن بأعلى الصفحة أو إذا كانت هناك نافذة Modal مفتوحة
+      if (window.scrollY > 2 || document.querySelector(".modal.show")) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      startY = e.touches[0].clientY;
+      pulling = true;
+      readyTriggered = false;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    "touchmove",
+    function (e) {
+      if (!pulling || refreshing) return;
+      const currentY = e.touches[0].clientY;
+      const delta = currentY - startY;
+
+      if (delta <= 6 || window.scrollY > 2) {
+        if (ptrEl) resetPtr();
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+
+      const el = ensurePtrEl();
+      const ring = el.querySelector(".svu-ptr-icon-ring");
+      const label = el.querySelector(".svu-ptr-label");
+
+      // مقاومة مطّاطية ناعمة تشبه التطبيقات الأصلية
+      const damped = Math.min(110, Math.pow(delta, 0.84));
+      const progress = Math.min(1, damped / THRESHOLD);
+
+      el.classList.add("is-dragging");
+      el.style.transform = "translate(-50%, " + (damped - 46) + "px)";
+      el.style.opacity = String(Math.min(1, progress * 1.25));
+      if (ring)
+        ring.style.transform = "rotate(" + Math.round(progress * 360) + "deg)";
+
+      if (damped >= THRESHOLD) {
+        if (!readyTriggered) {
+          readyTriggered = true;
+          el.classList.add("is-ready");
+          if (label) label.textContent = "أفلت للتحديث الآن ✨";
+          if (typeof svuVibrate === "function") svuVibrate(22);
+        }
+      } else if (readyTriggered) {
+        readyTriggered = false;
+        el.classList.remove("is-ready");
+        if (label) label.textContent = "اسحب للتحديث...";
+      }
+    },
+    { passive: false },
+  );
+
+  window.addEventListener(
+    "touchend",
+    function () {
+      if (!pulling || refreshing) return;
+      pulling = false;
+
+      if (!readyTriggered) {
+        resetPtr();
+        return;
+      }
+
+      refreshing = true;
+      const el = ensurePtrEl();
+      const label = el.querySelector(".svu-ptr-label");
+      el.classList.remove("is-dragging");
+      el.classList.add("is-refreshing");
+      el.style.transform = "translate(-50%, 18px)";
+      el.style.opacity = "1";
+      if (label) label.textContent = "جاري تحديث المنصة...";
+      if (typeof svuVibrate === "function") svuVibrate([30, 40, 30]);
+
+      setTimeout(function () {
+        window.location.reload();
+      }, 420);
+    },
+    { passive: true },
+  );
+})();
 /* === نهاية ملف svu-effects.js === */
