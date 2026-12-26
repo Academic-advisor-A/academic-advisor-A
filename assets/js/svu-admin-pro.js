@@ -1646,7 +1646,8 @@
     2: "السنة الثانية",
     3: "السنة الثالثة",
     4: "السنة الرابعة",
-    5: "السنة الخامسة / مشروع التخرج",
+    5: "السنة الخامسة",
+    6: "مشروع التخرج",
   };
 
   function getStudyYearLabel(lvl) {
@@ -2151,7 +2152,7 @@
           document.getElementById("v2PlanNameInput")?.value || ""
         ).trim();
         const level = Math.min(
-          5,
+          6,
           Math.max(
             1,
             Number(document.getElementById("v2PlanLevelInput")?.value || 1),
@@ -3667,7 +3668,7 @@
           </h6>
           <div class="text-muted" style="font-size:0.75rem;">
             اكتب كل مادة في سطر بالصيغة:
-            <code dir="ltr">الرمز | اسم المادة | السنة (1-5) | متطلبات (اختياري) | المجموعة الاختيارية (اختياري)</code>
+            <code dir="ltr">الرمز | اسم المادة | السنة (1-6) | متطلبات (اختياري) | المجموعة الاختيارية (اختياري)</code>
           </div>
         </div>
         <button type="button" id="v2SortPlanBtn" class="btn btn-outline-primary btn-sm rounded-3">
@@ -3719,7 +3720,7 @@
           const parts = line.split("|").map((p) => p.trim());
           const code = String(parts[0] || "").toUpperCase();
           const name = String(parts[1] || "").trim();
-          const level = Math.min(5, Math.max(1, Number(parts[2] || 1) || 1));
+          const level = Math.min(6, Math.max(1, Number(parts[2] || 1) || 1));
           const prereqs = String(parts[3] || "")
             .split(/[،,]/)
             .map((x) => x.trim().toUpperCase())
