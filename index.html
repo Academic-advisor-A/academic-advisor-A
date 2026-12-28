@@ -183,7 +183,7 @@
         flex-shrink: 0;
       }
 
-      /* بطاقة كروب فيسبوك داخل قسم المجتمع */
+      /* أزرار فيسبوك وتيليغرام داخل قسم المجتمع */
       .btn-facebook-solid {
         background: linear-gradient(135deg, #1877f2, #1d4ed8);
         color: #ffffff;
@@ -192,6 +192,18 @@
       }
 
       .btn-facebook-solid:hover {
+        color: #ffffff;
+        filter: brightness(1.07);
+      }
+
+      .btn-telegram-solid {
+        background: linear-gradient(135deg, #229ed9, #0088cc);
+        color: #ffffff;
+        border: none;
+        font-weight: 700;
+      }
+
+      .btn-telegram-solid:hover {
         color: #ffffff;
         filter: brightness(1.07);
       }
@@ -974,7 +986,7 @@
     </section>
 
     <!-- =========================================================
-14. البطاقة البارزة لقناة الواتساب الرسمية + كروب فيسبوك الرسمي
+14. البطاقة البارزة لقناة الواتساب + تيليغرام + كروب فيسبوك الرسمي
          ========================================================= -->
     <section class="py-4">
       <div class="container">
@@ -988,7 +1000,7 @@
                 >
               </div>
               <h3 class="fw-bold mb-2 fs-5 fs-md-3">
-                انضم إلى قناة وكروب
+                انضم إلى قنوات وكروب
                 <span class="svu-brand-name">المرشد الأكاديمي A+</span>
               </h3>
               <p class="mb-0 opacity-75 small">
@@ -1006,6 +1018,16 @@
                 >
                   <i class="bi bi-whatsapp me-1"></i> اشترك بقناة الواتساب
                   الرسمية
+                </a>
+                <a
+                  id="homeTelegramChannelCardBtn"
+                  href="https://t.me/academic_advisor2027"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-telegram-solid btn-lg px-4 py-2 rounded-3 shadow-sm svu-telegram-link svu-ripple-host"
+                >
+                  <i class="bi bi-telegram me-1"></i> اشترك بقناتنا الرسمية على
+                  تيليغرام
                 </a>
                 <a
                   id="homeFacebookGroupCardBtn"
@@ -1112,6 +1134,17 @@
                 >
                   <i class="bi bi-whatsapp text-success fs-5"></i>
                   <span>قناة الواتساب الرسمية</span>
+                </a>
+              </li>
+              <li id="footerTelegramChannelItem">
+                <a
+                  href="https://t.me/academic_advisor2027"
+                  target="_blank"
+                  rel="noopener"
+                  class="d-flex align-items-center gap-2 svu-telegram-link"
+                >
+                  <i class="bi bi-telegram text-info fs-5"></i>
+                  <span>قناة التيليغرام الرسمية</span>
                 </a>
               </li>
               <li id="footerFacebookGroupItem">
@@ -1276,7 +1309,7 @@
     <script src="assets/js/app.js"></script>
     <script src="assets/js/svu-tools.js"></script>
 
-    <!-- ربط الترويسة السريعة + الوضع الليلي + طلباتي الأخيرة + كروب فيسبوك -->
+    <!-- ربط الترويسة السريعة + الوضع الليلي + طلباتي الأخيرة + كروب فيسبوك وتيليغرام -->
     <script>
       function safeEsc(str) {
         if (typeof escapeHtml === "function") return escapeHtml(str);
@@ -1350,8 +1383,33 @@
         if (footerLi) footerLi.classList.toggle("d-none", !fbUrl);
       }
 
+      function syncHomeTelegramLinks() {
+        const defaultTg = "https://t.me/academic_advisor2027";
+        const hasTgConfig =
+          typeof SVU_CONFIG !== "undefined" &&
+          ("telegramChannel" in SVU_CONFIG ||
+            "telegramChannelUrl" in SVU_CONFIG);
+        const tgUrl = hasTgConfig
+          ? String(
+              SVU_CONFIG.telegramChannel || SVU_CONFIG.telegramChannelUrl || "",
+            ).trim()
+          : defaultTg;
+
+        document.querySelectorAll(".svu-telegram-link").forEach(function (a) {
+          if (tgUrl) {
+            a.href = tgUrl;
+            a.classList.remove("d-none");
+          } else {
+            a.classList.add("d-none");
+          }
+        });
+        const footerTgLi = document.getElementById("footerTelegramChannelItem");
+        if (footerTgLi) footerTgLi.classList.toggle("d-none", !tgUrl);
+      }
+
       function renderHomeStudentWidgets() {
         syncHomeFacebookLinks();
+        syncHomeTelegramLinks();
 
         const student =
           typeof SVU_AUTH !== "undefined" ? SVU_AUTH.getCurrentStudent() : null;

@@ -3570,6 +3570,15 @@
     renderReviewsAndPollsSection();
   }
 
+  const SVU_AI_WORKER_URL = "https://svu-ai-bot.salman-abohasan10.workers.dev/";
+
+  function formatBotReplyHtml(rawText) {
+    return esc(rawText)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/^\s*[\*\-]\s+/gm, "• ")
+      .replace(/\n/g, "<br>");
+  }
+
   function initSmartBot() {
     const fab = document.getElementById("svuSmartBotFab");
     const panel = document.getElementById("svuSmartBotPanel");
@@ -3577,7 +3586,113 @@
     const body = document.getElementById("svuSmartBotBody");
     if (!fab || !panel || !body) return;
 
+    let uiReady = false;
+    let isSending = false;
+    let chatHistory = [];
+
+    const appendBubble = (role, text, isHtml) => {
+      const box = document.getElementById("svuBotMessagesBox");
+      if (!box) return null;
+
+      const isUser = role === "user";
+      const wrap = document.createElement("div");
+      wrap.className =
+        "d-flex mb-2 " +
+        (isUser ? "justify-content-start" : "justify-content-end");
+
+      const bubble = document.createElement("div");
+      bubble.className = isUser
+        ? "p-2 px-3 rounded-3 small bg-primary text-white"
+        : "p-2 px-3 rounded-3 small bg-light border text-body";
+      bubble.style.maxWidth = "88%";
+      bubble.style.lineHeight = "1.6";
+      bubble.innerHTML = isHtml ? text : formatBotReplyHtml(text);
+
+      wrap.appendChild(bubble);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+      return wrap;
+    };
+
+    const sendToGemini = async (rawQuestion) => {
+      const question = String(rawQuestion || "").trim();
+      if (!question || isSending) return;
+
+      const inputEl = document.getElementById("svuBotChatInput");
+      const sendBtn = document.getElementById("svuBotChatSendBtn");
+      if (inputEl) inputEl.value = "";
+
+      appendBubble("user", question, false);
+
+      isSending = true;
+      if (sendBtn) sendBtn.disabled = true;
+      if (inputEl) inputEl.disabled = true;
+
+      const typingEl = appendBubble(
+        "model",
+        '<span class="spinner-border spinner-border-sm text-primary me-1" style="width:0.75rem;height:0.75rem;"></span> جاري التفكير...',
+        true,
+      );
+
+      try {
+        const stu = getStudent();
+        const progName =
+          stu && stu.program
+            ? SVU_PROGRAMS[stu.program]?.name || stu.program
+            : "";
+
+        const res = await fetch(SVU_AI_WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: question,
+            studentProgram: progName,
+            history: chatHistory.slice(-6),
+          }),
+        });
+
+        const data = await res.json().catch(() => null);
+        typingEl?.remove();
+
+        if (res.ok && data && data.ok && data.reply) {
+          appendBubble("model", data.reply, false);
+          chatHistory.push(
+            { role: "user", text: question },
+            { role: "model", text: data.reply },
+          );
+          if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
+          if (typeof playNotificationSound === "function") {
+            playNotificationSound("status");
+          }
+        } else {
+          appendBubble(
+            "model",
+            (data && data.error) ||
+              "تعذر الاتصال بالمساعد الذكي حالياً، حاول مرة أخرى بعد قليل.",
+            false,
+          );
+        }
+      } catch {
+        typingEl?.remove();
+        appendBubble(
+          "model",
+          "تعذر الاتصال بالسيرفر، تأكد من اتصالك بالإنترنت وحاول مجدداً.",
+          false,
+        );
+      } finally {
+        isSending = false;
+        if (sendBtn) sendBtn.disabled = false;
+        if (inputEl) {
+          inputEl.disabled = false;
+          inputEl.focus();
+        }
+      }
+    };
+
     const renderBotContent = () => {
+      if (uiReady) return;
+      uiReady = true;
+
       const faqs =
         typeof SVU_V2_MANAGER !== "undefined"
           ? SVU_V2_MANAGER.getContent().smartBotFaqs || []
@@ -3586,54 +3701,107 @@
         (typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.whatsappNumber) ||
           "963936460067",
       ).replace(/[^\d]/g, "");
+      const stu = getStudent();
+      const firstName = stu?.fullName ? stu.fullName.split(" ")[0] : "";
 
       body.innerHTML = `
-        <div class="small text-muted mb-2">اختر سؤالاً لأجيبك فوراً:</div>
-        <div class="d-flex flex-column gap-2 mb-3">
-          ${
-            faqs.length === 0
-              ? '<div class="small text-muted">أهلاً بك! كيف يمكنني مساعدتك اليوم؟</div>'
-              : faqs
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" style="font-size:0.7rem;">
+            <i class="bi bi-stars me-1"></i> مدعوم بالذكاء الاصطناعي
+          </span>
+          <button type="button" id="svuBotResetChatBtn" class="btn btn-link btn-sm text-muted text-decoration-none p-0" style="font-size:0.74rem;">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>محادثة جديدة
+          </button>
+        </div>
+
+        <div id="svuBotMessagesBox" class="p-2 bg-white border rounded-3 mb-2" style="height:230px;overflow-y:auto;"></div>
+
+        ${
+          faqs.length > 0
+            ? `<div class="d-flex flex-wrap gap-1 mb-2" id="svuBotQuickFaqs">
+                ${faqs
+                  .slice(0, 4)
                   .map(
                     (f, idx) => `
-                  <button type="button" class="btn btn-light border text-start btn-sm rounded-3 fw-semibold" data-bot-q="${idx}">
-                    <i class="bi bi-chat-right-text text-primary me-1"></i>${esc(f.q)}
+                  <button type="button" class="btn btn-light border btn-sm rounded-pill py-0 px-2 text-truncate" style="font-size:0.71rem;max-width:100%;" data-bot-q="${idx}">
+                    ${esc(f.q)}
                   </button>`,
                   )
-                  .join("")
-          }
-        </div>
-        <div id="svuBotAnswerBox" class="d-none p-2 px-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded-3 small mb-3"></div>
-        <div class="d-grid gap-1">
-          <button type="button" class="btn btn-accent btn-sm fw-bold rounded-3" onclick="document.getElementById('svuSmartBotPanel').classList.add('d-none'); window.SVU_TOOLS.openPassCalculator()">
-            <i class="bi bi-calculator me-1"></i> افتح حاسبة النجاح
+                  .join("")}
+              </div>`
+            : ""
+        }
+
+        <form id="svuBotChatForm" class="input-group input-group-sm mb-2">
+          <input type="text" id="svuBotChatInput" class="form-control" maxlength="650"
+            placeholder="اسألني عن SVU أو خدمات المنصة..." autocomplete="off" />
+          <button type="submit" id="svuBotChatSendBtn" class="btn btn-primary fw-bold px-3">
+            <i class="bi bi-send-fill"></i>
           </button>
-          <a href="https://wa.me/${waNum}" data-wa-text="مرحباً، لدي استفسار عبر المساعد الذكي في منصة المرشد الأكاديمي A+" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm fw-bold rounded-3 svu-wa-link">
-            <i class="bi bi-whatsapp me-1"></i> تحدث مع مشرف بشري عبر واتساب
+        </form>
+
+        <div class="d-flex gap-1">
+          <button type="button" class="btn btn-accent btn-sm fw-bold rounded-3 flex-grow-1" style="font-size:0.74rem;"
+            onclick="document.getElementById('svuSmartBotPanel').classList.add('d-none'); window.SVU_TOOLS.openPassCalculator()">
+            <i class="bi bi-calculator me-1"></i> حاسبة النجاح
+          </button>
+          <a href="https://wa.me/${waNum}" data-wa-text="مرحباً، لدي استفسار عبر المساعد الذكي في منصة المرشد الأكاديمي A+" target="_blank" rel="noopener"
+            class="btn btn-outline-success btn-sm fw-bold rounded-3 flex-grow-1 svu-wa-link" style="font-size:0.74rem;">
+            <i class="bi bi-whatsapp me-1"></i> مشرف بشري
           </a>
         </div>`;
+
+      const showWelcome = () => {
+        const box = document.getElementById("svuBotMessagesBox");
+        if (box) box.innerHTML = "";
+        chatHistory = [];
+        appendBubble(
+          "model",
+          `أهلاً بك${firstName ? " يا " + firstName : ""}! أنا **المرشد الذكي** لمنصة A+. اسألني أي شيء عن الجامعة الافتراضية أو خدمات المنصة.`,
+          false,
+        );
+      };
+
+      showWelcome();
 
       body.querySelectorAll("[data-bot-q]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const item = faqs[Number(btn.getAttribute("data-bot-q"))];
-          const ansBox = document.getElementById("svuBotAnswerBox");
-          if (ansBox && item) {
-            ansBox.innerHTML = `<div class="fw-bold text-primary mb-1">${esc(item.q)}</div><div>${esc(item.a)}</div>`;
-            ansBox.classList.remove("d-none");
-          }
+          if (!item) return;
+          appendBubble("user", item.q, false);
+          appendBubble("model", item.a, false);
         });
       });
+
+      document
+        .getElementById("svuBotChatForm")
+        ?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const val = document.getElementById("svuBotChatInput")?.value;
+          sendToGemini(val);
+        });
+
+      document
+        .getElementById("svuBotResetChatBtn")
+        ?.addEventListener("click", () => {
+          if (!isSending) showWelcome();
+        });
     };
 
     fab.addEventListener("click", () => {
       const opening = panel.classList.contains("d-none");
       panel.classList.toggle("d-none");
-      if (opening) renderBotContent();
+      if (opening) {
+        renderBotContent();
+        setTimeout(
+          () => document.getElementById("svuBotChatInput")?.focus(),
+          120,
+        );
+      }
     });
 
     closeBtn?.addEventListener("click", () => panel.classList.add("d-none"));
   }
-
   /* =========================================================
      13. التهيئة التلقائية وتصدير الواجهة SVU_TOOLS
      ========================================================= */

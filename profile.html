@@ -112,6 +112,148 @@
         box-shadow: var(--shadow-sm);
       }
 
+      /* === بطاقة شعلة الأيام ونظام التتبع اليومي === */
+      .profile-streak-card {
+        background: linear-gradient(
+          135deg,
+          #0f2942 0%,
+          #1e293b 65%,
+          #334155 100%
+        );
+        color: #ffffff;
+        border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+        transition:
+          background 0.35s ease,
+          box-shadow 0.35s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .profile-streak-card.is-lit {
+        background: linear-gradient(
+          135deg,
+          #1c1917 0%,
+          #5a1807 52%,
+          #c2410c 100%
+        );
+        box-shadow: 0 10px 26px rgba(234, 88, 12, 0.22);
+      }
+
+      .svu-flame-orb {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.9rem;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #cbd5e1;
+        transition: all 0.28s ease;
+      }
+
+      .profile-streak-card.is-lit .svu-flame-orb {
+        background: radial-gradient(
+          circle at 50% 65%,
+          #fde047 0%,
+          #f97316 58%,
+          #dc2626 100%
+        );
+        border-color: rgba(253, 224, 71, 0.65);
+        color: #ffffff;
+        box-shadow: 0 0 22px rgba(249, 115, 22, 0.72);
+        animation: svuFlamePulse 2.1s ease-in-out infinite;
+      }
+
+      @keyframes svuFlamePulse {
+        0%,
+        100% {
+          transform: scale(1) translateY(0);
+          box-shadow: 0 0 18px rgba(249, 115, 22, 0.6);
+        }
+        50% {
+          transform: scale(1.06) translateY(-2px);
+          box-shadow: 0 0 28px rgba(251, 146, 60, 0.92);
+        }
+      }
+
+      .svu-streak-week-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .svu-streak-day {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 7px 3px;
+        text-align: center;
+        transition: all 0.2s ease;
+      }
+
+      .svu-streak-day.is-today {
+        border-color: rgba(253, 224, 71, 0.75);
+        background: rgba(253, 224, 71, 0.12);
+      }
+
+      .svu-streak-day.is-active {
+        background: rgba(249, 115, 22, 0.26);
+        border-color: rgba(251, 146, 60, 0.75);
+      }
+
+      .svu-streak-day-dot {
+        width: 24px;
+        height: 24px;
+        margin: 4px auto 2px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        background: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.55);
+      }
+
+      .svu-streak-day.is-active .svu-streak-day-dot {
+        background: linear-gradient(135deg, #fbbf24, #f97316);
+        color: #1c1917;
+        font-weight: 800;
+      }
+
+      .svu-track-task-btn {
+        width: 100%;
+        text-align: right;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        border-radius: 12px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.8rem;
+        transition: all 0.18s ease;
+      }
+
+      .svu-track-task-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .svu-track-task-btn.is-done {
+        background: rgba(34, 197, 94, 0.2);
+        border-color: rgba(74, 222, 128, 0.55);
+      }
+
+      .svu-track-task-btn.is-done .svu-track-task-label {
+        text-decoration: line-through;
+        opacity: 0.85;
+      }
+
       .profile-action-row {
         width: 100%;
         text-align: right;
@@ -377,6 +519,9 @@
               </div>
             </div>
           </div>
+
+          <!-- بطاقة شعلة الالتزام ونظام التتبع اليومي (Streak & Tracker) -->
+          <div id="profileStreakSection" class="mb-3"></div>
 
           <!-- بطاقة محفظة الطالب الداخلية وسجل حركاتها (v2.0) -->
           <div id="profileWalletSection" class="mb-3 d-none">
@@ -810,6 +955,29 @@
             </a>
 
             <a
+              href="https://t.me/academic_advisor2027"
+              target="_blank"
+              rel="noopener"
+              class="svu-service-row svu-telegram-link"
+            >
+              <span
+                class="svu-service-row-icon"
+                style="background: rgba(0, 136, 204, 0.12); color: #0088cc"
+              >
+                <i class="bi bi-telegram"></i>
+              </span>
+              <div class="svu-service-row-body">
+                <div class="svu-service-row-title">
+                  قناتنا الرسمية على تيليغرام
+                </div>
+                <p class="svu-service-row-desc">
+                  أحدث الملخصات، التنبيهات الامتحانية، وأخبار الجامعة الافتراضية
+                </p>
+              </div>
+              <i class="bi bi-chevron-left text-muted"></i>
+            </a>
+
+            <a
               href="https://wa.me/963936460067"
               data-wa-text="مرحباً، أحتاج مساعدة بخصوص حسابي في منصة المرشد الأكاديمي A+"
               target="_blank"
@@ -950,9 +1118,9 @@
     <script src="assets/js/data.js"></script>
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
-
     <script>
       let _activeStuConsultId = null;
+      let _hydratedStreakUid = null;
 
       function isProfFeatOn(key) {
         return typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
@@ -960,6 +1128,9 @@
           : true;
       }
 
+      /* =========================================================
+         المظهر والثيمات
+         ========================================================= */
       function syncProfileThemeUI() {
         const isDark = document.body.classList.contains("dark-mode");
         document
@@ -1086,6 +1257,9 @@
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
       }
 
+      /* =========================================================
+         المحفظة والولاء والدعوات والتخرج والاستشارات
+         ========================================================= */
       function renderProfileWallet(student) {
         const sec = document.getElementById("profileWalletSection");
         if (!sec) return;
@@ -1529,6 +1703,502 @@
           .join("");
       }
 
+      /* =========================================================
+         شعلة الأيام (Streak) ونظام التتبع اليومي + المزامنة السحابية
+         ========================================================= */
+      const SVU_DAILY_TRACK_TASKS = [
+        {
+          id: "review",
+          label: "مراجعة محاضرة أو ملخص اليوم",
+          icon: "bi-book-half",
+        },
+        {
+          id: "focus",
+          label: "إنجاز جلسة تركيز (25 دقيقة)",
+          icon: "bi-stopwatch-fill",
+        },
+        {
+          id: "tasks",
+          label: "متابعة وظائفي أو خطتي الدراسية",
+          icon: "bi-journal-check",
+        },
+      ];
+
+      function getSvuLocalDateKey(dateObj) {
+        const d = dateObj ? new Date(dateObj) : new Date();
+        return (
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0")
+        );
+      }
+
+      function getSvuShiftedDate(daysOffset) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() + daysOffset);
+        return d;
+      }
+
+      function formatArabicStreakDays(n) {
+        const num = Number(n || 0);
+        if (num === 1) return "يوم واحد";
+        if (num === 2) return "يومان";
+        if (num >= 3 && num <= 10) return num + " أيام";
+        return num + " يوم";
+      }
+
+      function getStudentStreakStorageKey(student) {
+        return (
+          "svu_streak_tracker_v1_" +
+          (student.id || student.studentId || "guest")
+        );
+      }
+
+      function getStudentCloudDocRef(student) {
+        if (typeof svuFirestore === "undefined" || !svuFirestore || !student) {
+          return null;
+        }
+        const authUid = window.firebase?.auth?.().currentUser?.uid;
+        const docId =
+          authUid ||
+          student.authUid ||
+          student.docId ||
+          student.id ||
+          student.studentId;
+        if (!docId) return null;
+        return svuFirestore.collection("students").doc(String(docId));
+      }
+
+      function pruneOldDailyTasks(tasksObj) {
+        const clean = {};
+        if (!tasksObj || typeof tasksObj !== "object") return clean;
+        const cutoffKey = getSvuLocalDateKey(getSvuShiftedDate(-30));
+        Object.keys(tasksObj).forEach(function (dayKey) {
+          if (dayKey >= cutoffKey && Array.isArray(tasksObj[dayKey])) {
+            clean[dayKey] = Array.from(
+              new Set(tasksObj[dayKey].filter(Boolean)),
+            );
+          }
+        });
+        return clean;
+      }
+
+      function computeStreakStats(data) {
+        const uniqueDates = Array.from(
+          new Set((data?.activeDates || []).filter(Boolean)),
+        ).sort();
+        const dateSet = new Set(uniqueDates);
+        const todayKey = getSvuLocalDateKey(getSvuShiftedDate(0));
+        const yesterdayKey = getSvuLocalDateKey(getSvuShiftedDate(-1));
+        const checkedInToday = dateSet.has(todayKey);
+
+        let currentStreak = 0;
+        let offset = checkedInToday ? 0 : dateSet.has(yesterdayKey) ? -1 : null;
+        if (offset !== null) {
+          while (dateSet.has(getSvuLocalDateKey(getSvuShiftedDate(offset)))) {
+            currentStreak += 1;
+            offset -= 1;
+          }
+        }
+
+        let bestStreak = Number(data?.bestStreak || 0);
+        let run = 0;
+        let prevTime = null;
+        uniqueDates.forEach(function (dk) {
+          const parts = dk.split("-").map(Number);
+          if (parts.length !== 3) return;
+          const t = new Date(
+            parts[0],
+            parts[1] - 1,
+            parts[2],
+            12,
+            0,
+            0,
+          ).getTime();
+          if (
+            prevTime !== null &&
+            Math.round((t - prevTime) / 86400000) === 1
+          ) {
+            run += 1;
+          } else {
+            run = 1;
+          }
+          if (run > bestStreak) bestStreak = run;
+          prevTime = t;
+        });
+        if (currentStreak > bestStreak) bestStreak = currentStreak;
+
+        return {
+          todayKey: todayKey,
+          checkedInToday: checkedInToday,
+          currentStreak: currentStreak,
+          bestStreak: bestStreak,
+          totalActiveDays: uniqueDates.length,
+          dateSet: dateSet,
+        };
+      }
+
+      function mergeStreakPayloads(localData, cloudData) {
+        const lDates = Array.isArray(localData?.activeDates)
+          ? localData.activeDates
+          : [];
+        const cDates = Array.isArray(cloudData?.activeDates)
+          ? cloudData.activeDates
+          : [];
+        const mergedDates = Array.from(new Set(lDates.concat(cDates)))
+          .filter(Boolean)
+          .sort()
+          .slice(-120);
+
+        const lTasks = pruneOldDailyTasks(localData?.dailyTasks);
+        const cTasks = pruneOldDailyTasks(cloudData?.dailyTasks);
+        const mergedTasks = Object.assign({}, cTasks);
+
+        Object.keys(lTasks).forEach(function (dayKey) {
+          mergedTasks[dayKey] = Array.from(
+            new Set([].concat(cTasks[dayKey] || [], lTasks[dayKey] || [])),
+          );
+        });
+
+        const merged = {
+          activeDates: mergedDates,
+          bestStreak: Math.max(
+            Number(localData?.bestStreak || 0),
+            Number(cloudData?.bestStreak || 0),
+          ),
+          dailyTasks: mergedTasks,
+          updatedAt: new Date().toISOString(),
+        };
+        merged.bestStreak = computeStreakStats(merged).bestStreak;
+        return merged;
+      }
+
+      function loadStudentStreakData(student) {
+        let localData = { activeDates: [], bestStreak: 0, dailyTasks: {} };
+        try {
+          const raw = localStorage.getItem(getStudentStreakStorageKey(student));
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (parsed && typeof parsed === "object") {
+            localData = {
+              activeDates: Array.isArray(parsed.activeDates)
+                ? parsed.activeDates
+                : [],
+              bestStreak: Number(parsed.bestStreak || 0),
+              dailyTasks: pruneOldDailyTasks(parsed.dailyTasks),
+            };
+          }
+        } catch (e) {}
+
+        if (
+          student?.streakTracker &&
+          typeof student.streakTracker === "object"
+        ) {
+          return mergeStreakPayloads(localData, student.streakTracker);
+        }
+        return localData;
+      }
+
+      function saveStudentStreakData(student, data, skipCloudWrite) {
+        const normalized = {
+          activeDates: Array.isArray(data?.activeDates)
+            ? Array.from(new Set(data.activeDates.filter(Boolean)))
+                .sort()
+                .slice(-120)
+            : [],
+          bestStreak: Number(data?.bestStreak || 0),
+          dailyTasks: pruneOldDailyTasks(data?.dailyTasks),
+          updatedAt: new Date().toISOString(),
+        };
+        normalized.bestStreak = computeStreakStats(normalized).bestStreak;
+
+        if (student && typeof student === "object") {
+          student.streakTracker = normalized;
+        }
+
+        try {
+          localStorage.setItem(
+            getStudentStreakStorageKey(student),
+            JSON.stringify(normalized),
+          );
+        } catch (e) {}
+
+        if (skipCloudWrite) return;
+
+        const ref = getStudentCloudDocRef(student);
+        const authUser = window.firebase?.auth?.().currentUser;
+        if (!ref || !authUser) return;
+
+        ref
+          .set(
+            {
+              streakTracker: normalized,
+              updatedAt: normalized.updatedAt,
+            },
+            { merge: true },
+          )
+          .catch(function (err) {
+            console.warn("Streak cloud save skipped:", err?.code || err);
+          });
+      }
+
+      async function hydrateStudentStreakFromCloud(student) {
+        const authUser = window.firebase?.auth?.().currentUser;
+        const ref = getStudentCloudDocRef(student);
+        if (!authUser || !ref) return;
+
+        const syncKey =
+          authUser.uid + "_" + (student.id || student.studentId || "");
+        if (_hydratedStreakUid === syncKey) return;
+        _hydratedStreakUid = syncKey;
+
+        try {
+          const snap = await ref.get();
+          if (!snap.exists) return;
+
+          const cloudData = snap.data()?.streakTracker || null;
+          const localData = loadStudentStreakData(student);
+          const merged = mergeStreakPayloads(localData, cloudData);
+
+          const cloudDatesLen = Array.isArray(cloudData?.activeDates)
+            ? cloudData.activeDates.length
+            : 0;
+          const needsCloudPush =
+            !cloudData ||
+            merged.activeDates.length > cloudDatesLen ||
+            merged.bestStreak > Number(cloudData?.bestStreak || 0);
+
+          saveStudentStreakData(student, merged, !needsCloudPush);
+          renderProfileStreakTracker(student);
+        } catch (err) {
+          console.warn("Streak cloud hydrate skipped:", err?.code || err);
+        }
+      }
+
+      function igniteTodayStreak(student, silent) {
+        const data = loadStudentStreakData(student);
+        const todayKey = getSvuLocalDateKey(getSvuShiftedDate(0));
+        const isFirstTimeToday = !data.activeDates.includes(todayKey);
+
+        if (isFirstTimeToday) {
+          data.activeDates.push(todayKey);
+          const statsAfter = computeStreakStats(data);
+          data.bestStreak = statsAfter.bestStreak;
+          saveStudentStreakData(student, data, false);
+
+          if (!silent) {
+            if (window.SVU_EFFECTS?.launchConfetti) {
+              window.SVU_EFFECTS.launchConfetti({ count: 55 });
+            }
+            if (typeof svuVibrate === "function") svuVibrate([25, 35, 25]);
+            if (typeof playNotificationSound === "function") {
+              playNotificationSound("success");
+            }
+            if (typeof showToast === "function") {
+              showToast(
+                "كفو! وصلت سلسلتك إلى " +
+                  formatArabicStreakDays(statsAfter.currentStreak) +
+                  " متتالية 🔥",
+                "success",
+                "تم إشعال شعلة اليوم",
+              );
+            }
+          }
+        }
+        renderProfileStreakTracker(student);
+      }
+
+      function toggleDailyTrackTask(student, taskId) {
+        const data = loadStudentStreakData(student);
+        const todayKey = getSvuLocalDateKey(getSvuShiftedDate(0));
+        const list = Array.isArray(data.dailyTasks[todayKey])
+          ? data.dailyTasks[todayKey].slice()
+          : [];
+        const idx = list.indexOf(taskId);
+        let completedNow = false;
+
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        } else {
+          list.push(taskId);
+          completedNow = true;
+        }
+        data.dailyTasks[todayKey] = list;
+
+        // إنجاز أي مهمة يومية يشعل شعلة اليوم تلقائياً
+        const wasLit = data.activeDates.includes(todayKey);
+        if (completedNow && !wasLit) {
+          data.activeDates.push(todayKey);
+        }
+
+        const stats = computeStreakStats(data);
+        data.bestStreak = stats.bestStreak;
+        saveStudentStreakData(student, data, false);
+
+        if (completedNow && list.length === SVU_DAILY_TRACK_TASKS.length) {
+          if (window.SVU_EFFECTS?.launchConfetti) {
+            window.SVU_EFFECTS.launchConfetti({ count: 70 });
+          }
+          if (typeof playNotificationSound === "function") {
+            playNotificationSound("success");
+          }
+          if (typeof showToast === "function") {
+            showToast(
+              "ممتاز! أنجزت جميع أهدافك الدراسية لليوم بنجاح 🎉",
+              "success",
+            );
+          }
+        } else if (completedNow && !wasLit && typeof showToast === "function") {
+          showToast("تم إشعال شعلة اليوم وتسجيل إنجازك 🔥", "success");
+        }
+
+        renderProfileStreakTracker(student);
+      }
+
+      function renderProfileStreakTracker(student) {
+        const sec = document.getElementById("profileStreakSection");
+        if (!sec || !student) return;
+
+        const data = loadStudentStreakData(student);
+        const stats = computeStreakStats(data);
+        const todayTasks = Array.isArray(data.dailyTasks[stats.todayKey])
+          ? data.dailyTasks[stats.todayKey]
+          : [];
+        const tasksPct = Math.round(
+          (todayTasks.length / SVU_DAILY_TRACK_TASKS.length) * 100,
+        );
+
+        const dayNames = ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"];
+        const weekHtml = [-6, -5, -4, -3, -2, -1, 0]
+          .map(function (off) {
+            const d = getSvuShiftedDate(off);
+            const key = getSvuLocalDateKey(d);
+            const active = stats.dateSet.has(key);
+            const isToday = off === 0;
+            return (
+              '<div class="svu-streak-day ' +
+              (active ? "is-active " : "") +
+              (isToday ? "is-today" : "") +
+              '">' +
+              '<div style="font-size:0.66rem;opacity:0.82;">' +
+              (isToday ? "اليوم" : dayNames[d.getDay()]) +
+              "</div>" +
+              '<div class="svu-streak-day-dot">' +
+              (active ? '<i class="bi bi-fire"></i>' : d.getDate()) +
+              "</div></div>"
+            );
+          })
+          .join("");
+
+        const statusHint = stats.checkedInToday
+          ? "شعلتك مشتعلة اليوم! عُد غداً لتكمل السلسلة بدون انقطاع."
+          : stats.currentStreak > 0
+            ? "سلسلتك (" +
+              formatArabicStreakDays(stats.currentStreak) +
+              ") بانتظارك — ثبّت التزام اليوم قبل منتصف الليل!"
+            : "ابدأ أول يوم بسلسلتك الدراسية اليوم وحافظ على حماسك.";
+
+        const tasksHtml = SVU_DAILY_TRACK_TASKS.map(function (t) {
+          const done = todayTasks.includes(t.id);
+          return (
+            '<button type="button" class="svu-track-task-btn ' +
+            (done ? "is-done" : "") +
+            '" data-streak-task="' +
+            t.id +
+            '">' +
+            '<span class="d-flex align-items-center gap-2">' +
+            '<i class="bi ' +
+            (done
+              ? "bi-check-circle-fill text-success"
+              : "bi-circle text-white-50") +
+            '"></i>' +
+            '<span class="svu-track-task-label">' +
+            escapeHtml(t.label) +
+            "</span></span>" +
+            '<i class="bi ' +
+            t.icon +
+            ' opacity-75"></i></button>'
+          );
+        }).join("");
+
+        sec.innerHTML =
+          '<div class="profile-streak-card svu-snow-edge p-3 p-md-4 ' +
+          (stats.checkedInToday ? "is-lit" : "") +
+          '">' +
+          '<div class="d-flex align-items-center justify-content-between gap-3 mb-3">' +
+          '<div class="d-flex align-items-center gap-3" style="min-width:0;">' +
+          '<div class="svu-flame-orb"><i class="bi bi-fire"></i></div>' +
+          '<div style="min-width:0;">' +
+          '<div class="small opacity-75 mb-1">شعلة الالتزام اليومي (Streak)</div>' +
+          '<div class="d-flex align-items-baseline gap-2 flex-wrap">' +
+          '<span class="fs-4 fw-bold text-warning lh-1">' +
+          formatArabicStreakDays(stats.currentStreak) +
+          "</span>" +
+          '<span class="badge rounded-pill ' +
+          (stats.checkedInToday
+            ? "bg-warning text-dark"
+            : "bg-white bg-opacity-10 text-white") +
+          '" style="font-size:0.68rem;">' +
+          (stats.checkedInToday ? "مشتعلة اليوم ✓" : "بانتظار إشعال اليوم") +
+          "</span></div></div></div>" +
+          (stats.checkedInToday
+            ? ""
+            : '<button type="button" id="btnIgniteTodayStreak" class="btn btn-warning text-dark btn-sm fw-bold rounded-3 px-3 flex-shrink-0">' +
+              '<i class="bi bi-fire me-1"></i> أشعل اليوم</button>') +
+          "</div>" +
+          '<div class="small opacity-75 mb-3" style="font-size:0.77rem;">' +
+          escapeHtml(statusHint) +
+          "</div>" +
+          '<div class="svu-streak-week-grid mb-3">' +
+          weekHtml +
+          "</div>" +
+          '<div class="row g-2 text-center mb-3">' +
+          '<div class="col-4"><div class="p-2 rounded-3 bg-white bg-opacity-10">' +
+          '<div class="fw-bold text-warning">' +
+          stats.bestStreak +
+          '</div><div style="font-size:0.68rem;opacity:0.82;">أطول سلسلة</div></div></div>' +
+          '<div class="col-4"><div class="p-2 rounded-3 bg-white bg-opacity-10">' +
+          '<div class="fw-bold text-info">' +
+          stats.totalActiveDays +
+          '</div><div style="font-size:0.68rem;opacity:0.82;">أيام الالتزام</div></div></div>' +
+          '<div class="col-4"><div class="p-2 rounded-3 bg-white bg-opacity-10">' +
+          '<div class="fw-bold text-success">' +
+          todayTasks.length +
+          "/" +
+          SVU_DAILY_TRACK_TASKS.length +
+          '</div><div style="font-size:0.68rem;opacity:0.82;">أهداف اليوم</div></div></div>' +
+          "</div>" +
+          '<div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.75rem;">' +
+          '<span class="fw-bold"><i class="bi bi-list-check text-warning me-1"></i> نظام التتبع اليومي السريع</span>' +
+          '<span class="opacity-75">' +
+          tasksPct +
+          "%</span></div>" +
+          '<div class="progress rounded-pill bg-white bg-opacity-25 mb-2" style="height:6px;">' +
+          '<div class="progress-bar bg-warning" style="width:' +
+          tasksPct +
+          '%"></div></div>' +
+          '<div class="d-flex flex-column gap-2">' +
+          tasksHtml +
+          "</div></div>";
+
+        document
+          .getElementById("btnIgniteTodayStreak")
+          ?.addEventListener("click", function () {
+            igniteTodayStreak(student, false);
+          });
+
+        sec.querySelectorAll("[data-streak-task]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            toggleDailyTrackTask(student, btn.getAttribute("data-streak-task"));
+          });
+        });
+      }
+
+      /* =========================================================
+         عرض صفحة الحساب بالكامل
+         ========================================================= */
       function renderStudentProfilePage() {
         const guard = document.getElementById("profileAuthGuard");
         const main = document.getElementById("profileMainContent");
@@ -1547,6 +2217,7 @@
         }
 
         if (!student) {
+          _hydratedStreakUid = null;
           if (guard) guard.classList.remove("d-none");
           if (main) main.classList.add("d-none");
           return;
@@ -1600,17 +2271,23 @@
             }).length;
         }
 
+        renderProfileStreakTracker(student);
+        hydrateStudentStreakFromCloud(student);
         renderProfileWallet(student);
         renderProfileLoyalty(student);
         renderProfileReferral(student);
         renderProfileGraduationCard(student);
         renderProfileConsultations(student);
+
         if (typeof syncProfilePageAvatarAndExtras === "function") {
           syncProfilePageAvatarAndExtras();
         }
         if (_activeStuConsultId) renderStudentConsultChatStream();
       }
 
+      /* =========================================================
+         تهيئة الأحداث عند تحميل الصفحة
+         ========================================================= */
       document.addEventListener("DOMContentLoaded", async function () {
         try {
           const savedDark =
@@ -1769,6 +2446,7 @@
             }
           });
         }
+
         const notifBtn = document.getElementById("profileNotifBtn");
         if (notifBtn) {
           notifBtn.addEventListener("click", async function () {
@@ -1800,6 +2478,7 @@
             }
           });
         }
+
         const shareBtn = document.getElementById("profileShareBtn");
         if (shareBtn) {
           shareBtn.addEventListener("click", function () {

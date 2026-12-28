@@ -329,10 +329,18 @@
       }
 
       .dl-btn-wa-channel {
-        background: linear-gradient(135deg, #0ea5e9, #0284c7);
+        background: linear-gradient(135deg, #0d9488, #0f766e);
         color: #ffffff;
       }
       .dl-btn-wa-channel:hover {
+        color: #ffffff;
+      }
+
+      .dl-btn-tg-channel {
+        background: linear-gradient(135deg, #229ed9, #0088cc);
+        color: #ffffff;
+      }
+      .dl-btn-tg-channel:hover {
         color: #ffffff;
       }
 
@@ -698,6 +706,17 @@
             </a>
 
             <a
+              id="dlTelegramBtn"
+              href="https://t.me/academic_advisor2027"
+              target="_blank"
+              rel="noopener"
+              class="dl-social-btn dl-btn-tg-channel svu-telegram-link svu-ripple-host"
+            >
+              <i class="bi bi-telegram"></i>
+              <span>اشترك بقناتنا الرسمية على تيليغرام</span>
+            </a>
+
+            <a
               id="dlFacebookBtn"
               href="https://www.facebook.com/share/g/1KqQm6WAJ7/"
               target="_blank"
@@ -1047,7 +1066,7 @@
             );
           }
 
-          // روابط قناة الواتساب وكروب فيسبوك والدعم الفني
+          // روابط قناة الواتساب وقناة التيليغرام وكروب فيسبوك والدعم الفني
           const channelBtn = document.getElementById("dlChannelBtn");
           const chUrl =
             typeof SVU_CONFIG !== "undefined"
@@ -1056,6 +1075,23 @@
           if (channelBtn) {
             channelBtn.classList.toggle("d-none", !chUrl);
             if (chUrl) channelBtn.href = chUrl;
+          }
+
+          const tgBtn = document.getElementById("dlTelegramBtn");
+          const hasTgCfg =
+            typeof SVU_CONFIG !== "undefined" &&
+            ("telegramChannel" in SVU_CONFIG ||
+              "telegramChannelUrl" in SVU_CONFIG);
+          const tgUrl = hasTgCfg
+            ? String(
+                SVU_CONFIG.telegramChannel ||
+                  SVU_CONFIG.telegramChannelUrl ||
+                  "",
+              ).trim()
+            : "https://t.me/academic_advisor2027";
+          if (tgBtn) {
+            tgBtn.classList.toggle("d-none", !tgUrl);
+            if (tgUrl) tgBtn.href = tgUrl;
           }
 
           const fbBtn = document.getElementById("dlFacebookBtn");
@@ -1133,7 +1169,10 @@
 
         function updateCounterDisplay(elId, val) {
           const num = Number(val || 0);
-          if (typeof SVU_EFFECTS !== "undefined" && SVU_EFFECTS.animateCounter) {
+          if (
+            typeof SVU_EFFECTS !== "undefined" &&
+            SVU_EFFECTS.animateCounter
+          ) {
             SVU_EFFECTS.animateCounter(elId, num, { duration: 950 });
           } else {
             const el = document.getElementById(elId);
@@ -1305,7 +1344,8 @@
                     const cfgNow = getDownloadCfg();
                     if (dlBtnText) {
                       dlBtnText.textContent =
-                        cfgNow.downloadBtnText || "تحميل التطبيق للأندرويد (APK)";
+                        cfgNow.downloadBtnText ||
+                        "تحميل التطبيق للأندرويد (APK)";
                     }
                   }, 2400);
                 }

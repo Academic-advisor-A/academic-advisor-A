@@ -891,8 +891,7 @@ function renderDynamicSiteBranding() {
       a.href = SVU_CONFIG.whatsappChannel;
     });
   }
-
-  const fbUrl = String(SVU_CONFIG.facebookGroup || "").trim();
+const fbUrl = String(SVU_CONFIG.facebookGroup || "").trim();
   document.querySelectorAll(".svu-facebook-link").forEach(function (a) {
     if (fbUrl) {
       a.href = fbUrl;
@@ -901,8 +900,17 @@ function renderDynamicSiteBranding() {
       a.classList.add("d-none");
     }
   });
-}
 
+  const tgUrl = String(SVU_CONFIG.telegramChannel || "").trim();
+  document.querySelectorAll(".svu-telegram-link").forEach(function (a) {
+    if (tgUrl) {
+      a.href = tgUrl;
+      a.classList.remove("d-none");
+    } else {
+      a.classList.add("d-none");
+    }
+  });
+}
 function renderHomeServicesAndOffer() {
   const grid = document.getElementById("homeServicesGrid");
   if (grid) {

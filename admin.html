@@ -2880,8 +2880,7 @@
                     </div>
                   </div>
                 </div>
-
-                <!-- تبويب 4: بيانات الموقع ورقمي الدعم ورابط كروب فيسبوك وبانر العروض -->
+                <!-- تبويب 4: بيانات الموقع ورقمي الدعم وروابط القنوات وكروب فيسبوك وبانر العروض -->
                 <div class="tab-pane fade" id="pane-site" role="tabpanel">
                   <form
                     id="siteConfigForm"
@@ -2983,7 +2982,8 @@
                         <label
                           for="siteChannelInput"
                           class="form-label small fw-semibold"
-                          >رابط قناة الواتساب الرسمية</label
+                          ><i class="bi bi-whatsapp text-success me-1"></i> رابط
+                          قناة الواتساب الرسمية</label
                         >
                         <input
                           type="url"
@@ -3009,8 +3009,24 @@
                           placeholder="https://www.facebook.com/share/g/..."
                         />
                       </div>
-                    </div>
 
+                      <div class="col-12">
+                        <label
+                          for="siteTelegramChannelInput"
+                          class="form-label small fw-semibold"
+                          ><i class="bi bi-telegram text-info me-1"></i> رابط
+                          قناة التيليغرام الرسمية (اتركه فارغاً لإخفاء
+                          الزر)</label
+                        >
+                        <input
+                          type="url"
+                          id="siteTelegramChannelInput"
+                          class="form-control"
+                          dir="ltr"
+                          placeholder="https://t.me/academic_advisor2027"
+                        />
+                      </div>
+                    </div>
                     <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
                       <i class="bi bi-megaphone-fill me-1"></i> بانر العروض في
                       الصفحة الرئيسية

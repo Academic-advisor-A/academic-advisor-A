@@ -4,7 +4,6 @@
    فهرس دخول محمي login_index + أداة ترحيل انتقائية + المجموعات الاختيارية)
    (الجزء 1 من 4)
    ========================================================= */
-
 const SVU_BRAND_CACHE_KEY = "svu_brand_cache_v4";
 const SVU_CATALOG_CACHE_KEY = "svu_catalog_cache_v4";
 
@@ -16,6 +15,7 @@ const DEFAULT_SVU_CONFIG = {
   whatsappLabel2: "الدعم الفني",
   whatsappChannel: "https://whatsapp.com/channel/0029Vb9IAPwJf05Y7W93gN04",
   facebookGroup: "https://www.facebook.com/share/g/1KqQm6WAJ7/",
+  telegramChannel: "https://t.me/academic_advisor2027",
   currency: "ل.س",
   urgentFee: 50000,
   urgentDays: 3,
@@ -45,7 +45,6 @@ const DEFAULT_SVU_CONFIG = {
   appVersion: "2.0",
   appUpdateNotice: "",
   apkDownloadUrl: "Academic-Advisor-A+.apk",
-
   // =========================================================
   // 1. مركز التحكم الشامل بإظهار وإخفاء جميع الميزات (Feature Flags)
   // =========================================================
@@ -7580,3 +7579,171 @@ if ("serviceWorker" in navigator) {
   });
 }
 /* === نهاية ملف assets/js/data.js (الإصدار v2.3 المحصّن الكامل) === */
+/* =========================================================
+   إدارة زر الرجوع وإيماءة السحب على الموبايل وتطبيق الـ APK
+   - يُغلق البوت الذكي أو النوافذ المنبثقة (Modals) بدل الخروج
+   - يرجع للرئيسية من الصفحات الفرعية بسلاسة
+   - بالصفحة الرئيسية: ضغطتين متتاليتين للخروج مع تنبيه لطيف
+   ========================================================= */
+(function initSvuMobileBackHandler() {
+  const isMobileOrApp =
+    window.matchMedia?.("(display-mode: standalone)")?.matches ||
+    /Android|iPhone|iPad|Mobile|wv/i.test(navigator.userAgent);
+  if (!isMobileOrApp) return;
+
+  const path = (location.pathname || "").toLowerCase();
+  const isHomePage =
+    path === "/" ||
+    path.endsWith("/index.html") ||
+    path.endsWith("/academic-advisor-a/") ||
+    path.endsWith("/academic-advisor-a");
+
+  let _closingViaBack = false;
+  let _ignoreNextPop = false;
+  let _lastBackPressAt = 0;
+  let _guardReady = false;
+
+  const ensureHomeGuard = () => {
+    if (!isHomePage) return;
+    if (history.state?.svuGuard || history.state?.svuOverlay) return;
+    try {
+      if (!history.state?.svuBase) {
+        history.replaceState({ svuBase: true }, "", location.href);
+      }
+      history.pushState({ svuGuard: true }, "", location.href);
+      _guardReady = true;
+    } catch {}
+  };
+
+  const ensureSubpageGuard = () => {
+    if (isHomePage) return;
+    if (history.length <= 1 && !history.state?.svuSubGuard) {
+      try {
+        history.replaceState({ svuSubBase: true }, "", location.href);
+        history.pushState({ svuSubGuard: true }, "", location.href);
+      } catch {}
+    }
+  };
+
+  const pushOverlayState = (tag) => {
+    try {
+      history.pushState({ svuOverlay: tag || "modal" }, "", location.href);
+    } catch {}
+  };
+
+  const popOverlayStateIfManual = (tag) => {
+    if (_closingViaBack) {
+      _closingViaBack = false;
+      return;
+    }
+    if (
+      history.state?.svuOverlay &&
+      (!tag || history.state.svuOverlay === tag)
+    ) {
+      _ignoreNextPop = true;
+      history.back();
+    }
+  };
+
+  // 1. تفعيل الحارس عند التحميل + بعد أول لمسة (لضمان العمل على أحدث إصدارات WebView وChrome)
+  ensureHomeGuard();
+  ensureSubpageGuard();
+  const armOnce = () => {
+    if (!_guardReady) ensureHomeGuard();
+    window.removeEventListener("pointerdown", armOnce);
+  };
+  window.addEventListener("pointerdown", armOnce, { passive: true });
+
+  // 2. ربط كل نوافذ Bootstrap (حاسبة النجاح، الخطة، المحاكي، القوائم الجانبية...)
+  document.addEventListener("shown.bs.modal", () => pushOverlayState("modal"));
+  document.addEventListener("hidden.bs.modal", () =>
+    popOverlayStateIfManual("modal"),
+  );
+  document.addEventListener("shown.bs.offcanvas", () =>
+    pushOverlayState("offcanvas"),
+  );
+  document.addEventListener("hidden.bs.offcanvas", () =>
+    popOverlayStateIfManual("offcanvas"),
+  );
+
+  // 3. ربط لوحة المساعد الذكي العائم (Smart Bot) تلقائياً
+  const watchSmartBot = () => {
+    const botPanel = document.getElementById("svuSmartBotPanel");
+    if (!botPanel || botPanel.dataset.backWatched) return;
+    botPanel.dataset.backWatched = "1";
+    let wasOpen = !botPanel.classList.contains("d-none");
+
+    new MutationObserver(() => {
+      const isOpen = !botPanel.classList.contains("d-none");
+      if (isOpen && !wasOpen) {
+        pushOverlayState("bot");
+      } else if (!isOpen && wasOpen) {
+        popOverlayStateIfManual("bot");
+      }
+      wasOpen = isOpen;
+    }).observe(botPanel, { attributes: true, attributeFilter: ["class"] });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", watchSmartBot);
+  } else {
+    watchSmartBot();
+  }
+
+  // 4. التعامل مع كبسة الرجوع أو سحب الإيماءة
+  window.addEventListener("popstate", (e) => {
+    if (_ignoreNextPop) {
+      _ignoreNextPop = false;
+      return;
+    }
+
+    // أولوية 1: إغلاق المساعد الذكي إذا كان مفتوحاً
+    const botPanel = document.getElementById("svuSmartBotPanel");
+    if (botPanel && !botPanel.classList.contains("d-none")) {
+      _closingViaBack = true;
+      botPanel.classList.add("d-none");
+      return;
+    }
+
+    // أولوية 2: إغلاق أي نافذة Modal مفتوحة
+    const openModals = document.querySelectorAll(".modal.show");
+    if (openModals.length > 0 && window.bootstrap?.Modal) {
+      const topModal = openModals[openModals.length - 1];
+      _closingViaBack = true;
+      window.bootstrap.Modal.getInstance(topModal)?.hide();
+      return;
+    }
+
+    // أولوية 3: إغلاق أي قائمة جانبية Offcanvas مفتوحة
+    const openOffcanvas = document.querySelectorAll(".offcanvas.show");
+    if (openOffcanvas.length > 0 && window.bootstrap?.Offcanvas) {
+      const topOff = openOffcanvas[openOffcanvas.length - 1];
+      _closingViaBack = true;
+      window.bootstrap.Offcanvas.getInstance(topOff)?.hide();
+      return;
+    }
+
+    // أولوية 4: بالصفحات الفرعية إذا ما في صفحة سابقة، ارجع للرئيسية بدل الخروج
+    if (!isHomePage && e.state?.svuSubBase) {
+      location.replace("index.html");
+      return;
+    }
+
+    // أولوية 5: بالصفحة الرئيسية — ضغطتين للخروج خلال ثانيتين
+    if (isHomePage && e.state?.svuBase) {
+      const now = Date.now();
+      if (now - _lastBackPressAt < 2200) {
+        history.back(); // خروج حقيقي بالضغطة الثانية
+        return;
+      }
+      _lastBackPressAt = now;
+      if (typeof svuVibrate === "function") svuVibrate(20);
+      if (typeof showToast === "function") {
+        showToast("اضغط رجوع مرة أخرى للخروج من التطبيق", "info");
+      }
+      try {
+        history.pushState({ svuGuard: true }, "", location.href);
+      } catch {}
+    }
+  });
+})();

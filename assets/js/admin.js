@@ -2882,6 +2882,8 @@ function initCatalogHandlers() {
         .value.trim();
       SVU_CONFIG.facebookGroup =
         document.getElementById("siteFacebookGroupInput")?.value.trim() || "";
+      SVU_CONFIG.telegramChannel =
+        document.getElementById("siteTelegramChannelInput")?.value.trim() || "";
       SVU_CONFIG.showOfferBanner = document.getElementById(
         "siteShowOfferBannerCheck",
       ).checked;
@@ -3041,6 +3043,7 @@ function renderCatalogSection() {
   setVal("siteWhatsappLabel2Input", SVU_CONFIG.whatsappLabel2 || "الدعم الفني");
   setVal("siteChannelInput", SVU_CONFIG.whatsappChannel || "");
   setVal("siteFacebookGroupInput", SVU_CONFIG.facebookGroup || "");
+  setVal("siteTelegramChannelInput", SVU_CONFIG.telegramChannel || "");
   setVal("siteOfferBadgeInput", SVU_CONFIG.offerBannerBadge || "");
   setVal("siteOfferTitleInput", SVU_CONFIG.offerBannerTitle || "");
   setVal("siteOfferDescInput", SVU_CONFIG.offerBannerDesc || "");
