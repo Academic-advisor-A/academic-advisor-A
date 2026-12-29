@@ -3,7 +3,7 @@
    الإصدار v2.4 المحصّن (Firebase Auth + عزل الجلسات + تحديث v2.4)
    ========================================================= */
 
-const CACHE_NAME = "svu-advisor-v2-4-6";
+const CACHE_NAME = "svu-advisor-v2-4-7";
 
 const PRECACHE_URLS = [
   "./",
