@@ -4,3 +4,4 @@ Disallow: /admin.html
 Disallow: /admin-manifest.json
 
 Sitemap: https://academic-advisor-a.github.io/academic-advisor-A/sitemap.xml
+Sitemap: https://academic-advisor-a.github.io/academic-advisor-A/sitemap.txt
