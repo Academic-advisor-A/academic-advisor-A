@@ -112,6 +112,34 @@
         box-shadow: var(--shadow-sm);
       }
 
+      /* === بطاقة الهوية الرقمية 3D === */
+      .svu-id-card-3d {
+        touch-action: pan-y;
+        cursor: grab;
+      }
+
+      .svu-id-card-3d:active {
+        cursor: grabbing;
+      }
+
+      .svu-id-brand-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        color: #fde68a;
+        letter-spacing: 0.3px;
+      }
+
+      .svu-id-serial {
+        font-family: "Courier New", Consolas, monospace;
+        letter-spacing: 1.4px;
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
       /* === بطاقة شعلة الأيام ونظام التتبع اليومي === */
       .profile-streak-card {
         background: linear-gradient(
@@ -308,7 +336,7 @@
         <div class="lh-sm" style="min-width: 0">
           <div class="fw-bold" style="font-size: 0.96rem">حسابي</div>
           <div class="text-muted" style="font-size: 0.72rem">
-            المحفظة، الولاء، وإعدادات الحساب
+            الهوية الرقمية، المحفظة، والولاء
           </div>
         </div>
       </a>
@@ -395,8 +423,8 @@
             </div>
             <h4 class="fw-bold mb-2">أهلاً بك في المرشد الأكاديمي</h4>
             <p class="text-muted small mb-4">
-              سجّل دخولك أو أنشئ حساباً جديداً لعرض بياناتك ومحفظتك ورتبة الولاء
-              وإدارة طلباتك الأكاديمية بسهولة.
+              سجّل دخولك أو أنشئ حساباً جديداً لعرض بطاقة هويتك الرقمية ومحفظتك
+              ورتبة الولاء وإدارة طلباتك الأكاديمية بسهولة.
             </p>
             <div class="d-grid d-sm-flex justify-content-center gap-2">
               <a
@@ -417,7 +445,117 @@
 
         <!-- محتوى حساب الطالب المسجّل -->
         <div id="profileMainContent" class="d-none">
-          <!-- بطاقة الهوية الشخصية للطالب -->
+          <!-- بطاقة هوية الطالب الرقمية 3D الهولوغرافية مع QR كود -->
+          <section id="profileDigitalIdSection" class="mb-3">
+            <div class="svu-id-card-scene">
+              <div id="svuDigitalIdCard" class="svu-id-card-3d svu-snow-edge">
+                <div class="svu-id-card-glare" aria-hidden="true"></div>
+                <div class="svu-id-card-inner">
+                  <!-- الترويسة العلوية للبطاقة -->
+                  <div
+                    class="d-flex align-items-center justify-content-between gap-2 mb-3"
+                  >
+                    <div class="svu-id-brand-tag">
+                      <i class="bi bi-mortarboard-fill fs-5 text-warning"></i>
+                      <div>
+                        <div class="lh-1 svu-brand-name">
+                          المرشد الأكاديمي A+
+                        </div>
+                        <div
+                          style="
+                            font-size: 0.62rem;
+                            color: rgba(226, 232, 240, 0.78);
+                            font-weight: 600;
+                          "
+                        >
+                          SVU DIGITAL STUDENT PASS
+                        </div>
+                      </div>
+                    </div>
+                    <span id="idCardRankPill" class="svu-id-meta-pill">
+                      <i class="bi bi-award-fill"></i>
+                      <span>عضو A+</span>
+                    </span>
+                  </div>
+
+                  <!-- جسم البطاقة: الشريحة + بيانات الطالب + QR كود -->
+                  <div
+                    class="d-flex align-items-center justify-content-between gap-3 mb-3"
+                  >
+                    <div class="flex-grow-1" style="min-width: 0">
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="svu-id-chip-gold" aria-hidden="true"></div>
+                        <div id="idCardAvatarWrap" class="flex-shrink-0"></div>
+                      </div>
+                      <div
+                        id="idCardFullName"
+                        class="fw-bold fs-6 text-white text-truncate mb-1"
+                      >
+                        ---
+                      </div>
+                      <div
+                        id="idCardProgram"
+                        class="text-light opacity-75 text-truncate mb-1"
+                        style="font-size: 0.75rem"
+                      >
+                        ---
+                      </div>
+                      <div id="idCardStudentId" class="svu-id-serial" dir="ltr">
+                        SVU-000000
+                      </div>
+                    </div>
+
+                    <div class="text-center flex-shrink-0">
+                      <div
+                        class="svu-id-qr-box"
+                        title="امسح الرمز لمشاركة الدعوة أو التحقق من الهوية"
+                      >
+                        <canvas id="idCardQrCanvas"></canvas>
+                      </div>
+                      <div
+                        id="idCardQrLabel"
+                        class="mt-1 text-warning fw-bold"
+                        style="font-size: 0.62rem"
+                      >
+                        QR الهوية
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- شريط البطاقة السفلي -->
+                  <div
+                    class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top border-light border-opacity-10"
+                    style="font-size: 0.7rem"
+                  >
+                    <span class="text-light opacity-75">
+                      <i class="bi bi-patch-check-fill text-info me-1"></i>
+                      <span id="idCardMemberSince">عضوية موثّقة في المنصة</span>
+                    </span>
+                    <div class="d-flex align-items-center gap-1">
+                      <button
+                        type="button"
+                        id="btnEnableGyro3d"
+                        class="btn btn-sm btn-outline-light py-0 px-2 rounded-pill d-none"
+                        style="font-size: 0.68rem"
+                      >
+                        <i class="bi bi-phone-flip me-1"></i>تفعيل 3D
+                      </button>
+                      <button
+                        type="button"
+                        id="btnDownloadIdCard"
+                        class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2 rounded-pill"
+                        style="font-size: 0.7rem"
+                      >
+                        <i class="bi bi-download me-1"></i>حفظ البطاقة
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- بطاقة الهوية الشخصية وتفاصيل الحساب -->
           <div
             class="profile-surface-card svu-snow-edge svu-spotlight-card p-3 p-md-4 mb-3"
           >
@@ -1107,9 +1245,11 @@
         <span id="bottomNavAccountLabel">حسابي</span>
       </a>
     </nav>
-
+    <!-- === نهاية الجزء 1 من 2 لملف profile.html === -->
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- مكتبة توليد QR كود فوري لبطاقة الهوية الرقمية -->
+    <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
     <!-- مكتبات Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1121,6 +1261,9 @@
     <script>
       let _activeStuConsultId = null;
       let _hydratedStreakUid = null;
+      let _idCard3dBound = false;
+      let _idCardGyroActive = false;
+      let _idCardLastQrPayload = "";
 
       function isProfFeatOn(key) {
         return typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled
@@ -1255,6 +1398,412 @@
           });
         });
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+
+      /* =========================================================
+         بطاقة هوية الطالب الرقمية 3D الهولوغرافية + QR كود
+         ========================================================= */
+      function buildStudentIdQrPayload(student) {
+        const refCode =
+          typeof SVU_AUTH !== "undefined" &&
+          typeof SVU_AUTH.getStudentReferralCode === "function"
+            ? SVU_AUTH.getStudentReferralCode(student)
+            : "";
+
+        if (isProfFeatOn("referralProgram") && refCode) {
+          return {
+            value:
+              window.location.origin +
+              window.location.pathname.replace(/[^/]*$/, "auth.html") +
+              "?tab=register&ref=" +
+              encodeURIComponent(refCode),
+            label: "QR الدعوة والهوية",
+            copyMsg: "تم نسخ رابط الدعوة الخاص بهويتك (" + refCode + ")!",
+          };
+        }
+
+        const progName = SVU_PROGRAMS[student.program]?.name || student.program;
+        return {
+          value:
+            "SVU A+ PASS | " +
+            (student.studentId || "-") +
+            " | " +
+            (student.fullName || "-") +
+            " | " +
+            progName,
+          label: "QR الهوية",
+          copyMsg: "تم نسخ رقمك الجامعي: " + (student.studentId || ""),
+        };
+      }
+
+      function drawFallbackQrOnCanvas(canvas, text) {
+        if (!canvas) return;
+        const size = 160;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = "#0f2942";
+
+        // نمط هندسي متسق مستمد من نص الطالب كبديل آمن عند انقطاع CDN
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const cells = 11;
+        const pad = 12;
+        const cellSize = (size - pad * 2) / cells;
+        for (let r = 0; r < cells; r++) {
+          for (let c = 0; c < cells; c++) {
+            const isCorner =
+              (r < 3 && c < 3) ||
+              (r < 3 && c >= cells - 3) ||
+              (r >= cells - 3 && c < 3);
+            const bit = (hash >>> ((r * cells + c) % 31)) & 1;
+            if (isCorner || bit) {
+              ctx.fillRect(
+                pad + c * cellSize,
+                pad + r * cellSize,
+                cellSize - 1,
+                cellSize - 1,
+              );
+            }
+          }
+        }
+      }
+
+      function initDigitalIdCard3DMotion() {
+        const card = document.getElementById("svuDigitalIdCard");
+        if (!card || _idCard3dBound) return;
+        _idCard3dBound = true;
+
+        const clamp = function (v, min, max) {
+          return Math.max(min, Math.min(max, v));
+        };
+
+        const applyTilt = function (rx, ry, gx, gy) {
+          if (document.body.classList.contains("svu-reduced-motion")) return;
+          card.style.setProperty("--id-rx", rx.toFixed(2) + "deg");
+          card.style.setProperty("--id-ry", ry.toFixed(2) + "deg");
+          card.style.setProperty("--id-gx", gx.toFixed(1) + "%");
+          card.style.setProperty("--id-gy", gy.toFixed(1) + "%");
+        };
+
+        const resetTilt = function () {
+          card.style.setProperty("--id-rx", "0deg");
+          card.style.setProperty("--id-ry", "0deg");
+          card.style.setProperty("--id-gx", "50%");
+          card.style.setProperty("--id-gy", "50%");
+        };
+
+        // 1. حركة الماوس على سطح المكتب
+        card.addEventListener("mousemove", function (e) {
+          const rect = card.getBoundingClientRect();
+          const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+          const y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+          applyTilt((0.5 - y) * 14, (x - 0.5) * 16, x * 100, y * 100);
+        });
+        card.addEventListener("mouseleave", resetTilt);
+
+        // 2. التفاعل باللمس المباشر على البطاقة (دون تعطيل التمرير)
+        card.addEventListener(
+          "touchmove",
+          function (e) {
+            if (!e.touches || e.touches.length !== 1) return;
+            const rect = card.getBoundingClientRect();
+            const x = clamp(
+              (e.touches[0].clientX - rect.left) / rect.width,
+              0,
+              1,
+            );
+            const y = clamp(
+              (e.touches[0].clientY - rect.top) / rect.height,
+              0,
+              1,
+            );
+            applyTilt((0.5 - y) * 12, (x - 0.5) * 14, x * 100, y * 100);
+          },
+          { passive: true },
+        );
+        card.addEventListener("touchend", resetTilt, { passive: true });
+        card.addEventListener("touchcancel", resetTilt, { passive: true });
+
+        // 3. حساس حركة الموبايل (Gyroscope / DeviceOrientation)
+        const bindGyroListener = function () {
+          if (_idCardGyroActive) return;
+          _idCardGyroActive = true;
+          window.addEventListener(
+            "deviceorientation",
+            function (ev) {
+              if (
+                document.hidden ||
+                document.body.classList.contains("svu-reduced-motion")
+              ) {
+                return;
+              }
+              if (typeof ev.beta !== "number" || typeof ev.gamma !== "number") {
+                return;
+              }
+              const ry = clamp(ev.gamma / 3.2, -11, 11);
+              const rx = clamp((ev.beta - 42) / 3.6, -10, 10);
+              const gx = clamp(50 + ry * 3.5, 10, 90);
+              const gy = clamp(50 - rx * 3.5, 10, 90);
+              applyTilt(rx, ry, gx, gy);
+            },
+            { passive: true },
+          );
+        };
+
+        const gyroBtn = document.getElementById("btnEnableGyro3d");
+        if (typeof window.DeviceOrientationEvent !== "undefined") {
+          if (
+            typeof window.DeviceOrientationEvent.requestPermission ===
+            "function"
+          ) {
+            // أجهزة iOS تتطلب موافقة بضغطة زر
+            if (gyroBtn) {
+              gyroBtn.classList.remove("d-none");
+              gyroBtn.addEventListener("click", async function () {
+                try {
+                  const perm =
+                    await window.DeviceOrientationEvent.requestPermission();
+                  if (perm === "granted") {
+                    bindGyroListener();
+                    gyroBtn.classList.add("d-none");
+                    if (typeof showToast === "function") {
+                      showToast(
+                        "تم تفعيل حركة البطاقة ثلاثية الأبعاد 3D!",
+                        "success",
+                      );
+                    }
+                  }
+                } catch (e) {}
+              });
+            }
+          } else if (window.innerWidth < 992) {
+            bindGyroListener();
+          }
+        }
+      }
+
+      function downloadDigitalIdCardPng(student) {
+        const progName = SVU_PROGRAMS[student.program]?.name || student.program;
+        const rankInfo =
+          typeof getStudentLoyaltyRank === "function"
+            ? getStudentLoyaltyRank(student)
+            : null;
+        const rankName = rankInfo?.tier?.name || "عضو A+";
+        const qrCanvas = document.getElementById("idCardQrCanvas");
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 760;
+        canvas.height = 440;
+        const ctx = canvas.getContext("2d");
+
+        // خلفية البطاقة الكحلية الهولوغرافية
+        const grd = ctx.createLinearGradient(0, 0, 760, 440);
+        grd.addColorStop(0, "#091727");
+        grd.addColorStop(0.52, "#0f2942");
+        grd.addColorStop(1, "#1e3a8a");
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, 760, 440);
+
+        // إضاءة ذهبية وزرقاء ناعمة
+        const glow1 = ctx.createRadialGradient(110, 80, 10, 110, 80, 240);
+        glow1.addColorStop(0, "rgba(245, 158, 11, 0.28)");
+        glow1.addColorStop(1, "rgba(245, 158, 11, 0)");
+        ctx.fillStyle = glow1;
+        ctx.fillRect(0, 0, 760, 440);
+
+        const glow2 = ctx.createRadialGradient(660, 380, 10, 660, 380, 240);
+        glow2.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+        glow2.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = glow2;
+        ctx.fillRect(0, 0, 760, 440);
+
+        // إطار ذهبي رفيع
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(14, 14, 732, 412);
+
+        // الترويسة
+        ctx.direction = "rtl";
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 28px Tahoma, Arial, sans-serif";
+        ctx.fillText(SVU_CONFIG.brandName || "المرشد الأكاديمي A+", 710, 68);
+        ctx.fillStyle = "rgba(226,232,240,0.8)";
+        ctx.font = "bold 15px Arial, sans-serif";
+        ctx.fillText("SVU DIGITAL STUDENT PASS", 710, 96);
+
+        // شارة الرتبة
+        ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+        ctx.fillRect(44, 42, 190, 40);
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.65)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(44, 42, 190, 40);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 18px Tahoma, Arial, sans-serif";
+        ctx.fillText("★ " + rankName, 139, 68);
+
+        // الشريحة الذهبية
+        const chipGrad = ctx.createLinearGradient(640, 128, 706, 174);
+        chipGrad.addColorStop(0, "#fef08a");
+        chipGrad.addColorStop(0.55, "#f59e0b");
+        chipGrad.addColorStop(1, "#b45309");
+        ctx.fillStyle = chipGrad;
+        ctx.fillRect(640, 128, 66, 46);
+        ctx.strokeStyle = "rgba(15,23,42,0.35)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(652, 138, 42, 26);
+
+        // بيانات الطالب
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 32px Tahoma, Arial, sans-serif";
+        ctx.fillText(
+          String(student.fullName || "طالب SVU").slice(0, 34),
+          710,
+          228,
+        );
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "20px Tahoma, Arial, sans-serif";
+        ctx.fillText(String(progName || "").slice(0, 42), 710, 268);
+
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 26px 'Courier New', monospace";
+        ctx.fillText(String(student.studentId || "SVU"), 710, 316);
+
+        // صندوق الـ QR كود
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(48, 146, 176, 176);
+        if (qrCanvas && qrCanvas.width > 0) {
+          ctx.drawImage(qrCanvas, 58, 156, 156, 156);
+        }
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 15px Tahoma, Arial, sans-serif";
+        ctx.fillText("امسح رمز الهوية", 136, 348);
+
+        // الشريط السفلي
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(44, 372);
+        ctx.lineTo(716, 372);
+        ctx.stroke();
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "rgba(226,232,240,0.85)";
+        ctx.font = "16px Tahoma, Arial, sans-serif";
+        ctx.fillText(
+          "عضوية موثّقة • تاريخ الانضمام: " +
+            (student.createdAt ? formatArabicDate(student.createdAt) : "2026"),
+          710,
+          404,
+        );
+
+        const a = document.createElement("a");
+        a.download = "SVU_Digital_ID_" + (student.studentId || "Pass") + ".png";
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (typeof playNotificationSound === "function") {
+          playNotificationSound("success");
+        }
+        if (typeof showToast === "function") {
+          showToast("تم حفظ بطاقة هويتك الرقمية كصورة بنجاح!", "success");
+        }
+      }
+
+      function renderProfileDigitalIdCard(student) {
+        const sec = document.getElementById("profileDigitalIdSection");
+        if (!sec || !student) return;
+
+        const progName =
+          typeof SVU_PROGRAMS !== "undefined" && SVU_PROGRAMS[student.program]
+            ? SVU_PROGRAMS[student.program].name
+            : student.program || "الجامعة الافتراضية السورية";
+
+        const rankInfo =
+          typeof getStudentLoyaltyRank === "function"
+            ? getStudentLoyaltyRank(student)
+            : null;
+        const rankName = rankInfo?.tier?.name || "طالب A+";
+        const rankIcon = rankInfo?.tier?.icon || "bi-award-fill";
+
+        const rankPill = document.getElementById("idCardRankPill");
+        if (rankPill) {
+          rankPill.innerHTML =
+            '<i class="bi ' +
+            escapeHtml(rankIcon) +
+            '"></i><span>' +
+            escapeHtml(rankName) +
+            "</span>";
+        }
+
+        const avWrap = document.getElementById("idCardAvatarWrap");
+        if (avWrap && typeof getStudentAvatarHtml === "function") {
+          avWrap.innerHTML = getStudentAvatarHtml(student, 34);
+        }
+
+        const setEl = function (id, txt) {
+          const el = document.getElementById(id);
+          if (el) el.textContent = txt;
+        };
+        setEl("idCardFullName", student.fullName || "---");
+        setEl("idCardProgram", progName);
+        setEl("idCardStudentId", student.studentId || "SVU-MEMBER");
+        setEl(
+          "idCardMemberSince",
+          student.createdAt
+            ? "عضو منذ " + formatArabicDate(student.createdAt)
+            : "عضوية موثّقة في المنصة",
+        );
+
+        const qrInfo = buildStudentIdQrPayload(student);
+        setEl("idCardQrLabel", qrInfo.label);
+
+        const qrCanvas = document.getElementById("idCardQrCanvas");
+        if (qrCanvas && qrInfo.value !== _idCardLastQrPayload) {
+          _idCardLastQrPayload = qrInfo.value;
+          if (typeof QRious === "function") {
+            new QRious({
+              element: qrCanvas,
+              value: qrInfo.value,
+              size: 160,
+              level: "M",
+              background: "#ffffff",
+              foreground: "#0f2942",
+            });
+          } else {
+            drawFallbackQrOnCanvas(qrCanvas, qrInfo.value);
+          }
+        }
+
+        const qrBox = qrCanvas ? qrCanvas.closest(".svu-id-qr-box") : null;
+        if (qrBox) {
+          qrBox.style.cursor = "pointer";
+          qrBox.onclick = function () {
+            if (typeof svuCopyText === "function") {
+              svuCopyText(qrInfo.value, qrInfo.copyMsg);
+            }
+          };
+        }
+
+        const dlBtn = document.getElementById("btnDownloadIdCard");
+        if (dlBtn) {
+          dlBtn.onclick = function () {
+            downloadDigitalIdCardPng(student);
+          };
+        }
+
+        initDigitalIdCard3DMotion();
       }
 
       /* =========================================================
@@ -1569,8 +2118,9 @@
       }
 
       function renderStudentConsultChatStream() {
-        if (!_activeStuConsultId || typeof SVU_V2_MANAGER === "undefined")
+        if (!_activeStuConsultId || typeof SVU_V2_MANAGER === "undefined") {
           return;
+        }
         const item = (SVU_V2_MANAGER.getCommunity().consultations || []).find(
           function (c) {
             return c.id === _activeStuConsultId;
@@ -2027,7 +2577,6 @@
         }
         data.dailyTasks[todayKey] = list;
 
-        // إنجاز أي مهمة يومية يشعل شعلة اليوم تلقائياً
         const wasLit = data.activeDates.includes(todayKey);
         if (completedNow && !wasLit) {
           data.activeDates.push(todayKey);
@@ -2218,6 +2767,7 @@
 
         if (!student) {
           _hydratedStreakUid = null;
+          _idCardLastQrPayload = "";
           if (guard) guard.classList.remove("d-none");
           if (main) main.classList.add("d-none");
           return;
@@ -2271,6 +2821,7 @@
             }).length;
         }
 
+        renderProfileDigitalIdCard(student);
         renderProfileStreakTracker(student);
         hydrateStudentStreakFromCloud(student);
         renderProfileWallet(student);
@@ -2539,3 +3090,4 @@
     </script>
   </body>
 </html>
+<!-- === نهاية الجزء 2 من 2 لملف profile.html === -->

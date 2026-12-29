@@ -1,7 +1,7 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأدوات الأكاديمية والتفاعل
-   الملف: assets/js/svu-tools.js (v2.3 — السنوات + المجموعات الاختيارية)
-   الجزء 1 من 4: التهيئة + الأدوات المساعدة + أقسام الرئيسية الديناميكية
+   الملف: assets/js/svu-tools.js (v2.4 — شجرة المسار التفاعلية + موادي هالفصل)
+   الجزء 1 من 4: التهيئة + المزامنة + قسم «موادي هالفصل» + أقسام الرئيسية
    ========================================================= */
 
 (function () {
@@ -26,6 +26,13 @@
   const _planGroupNeedsResave = {};
   const _planGroupDirtyUntil = {};
 
+  // حالة مزامنة «موادي هالفصل» (enrolledCourses)
+  const _enrolledWorkingSet = {};
+  const _enrolledDebounceTimers = {};
+  const _enrolledInFlight = {};
+  const _enrolledNeedsResave = {};
+  const _enrolledDirtyUntil = {};
+
   /* =========================================================
      أدوات مساعدة مشتركة
      ========================================================= */
@@ -46,6 +53,12 @@
     String(s || "")
       .trim()
       .toUpperCase();
+
+  function sanitizeCodesList(arr) {
+    return Array.from(
+      new Set((Array.isArray(arr) ? arr : []).map(normCode).filter(Boolean)),
+    );
+  }
 
   function isFeat(key) {
     if (typeof SVU_FEATURES !== "undefined" && SVU_FEATURES.isEnabled) {
@@ -133,7 +146,289 @@
   }
 
   /* =========================================================
-     1. عرض أقسام الصفحة الرئيسية الديناميكية (حسب لوحة التحكم)
+     مزامنة وبناء بطاقات «موادي هالفصل» (My Semester Hub)
+     ========================================================= */
+  function getEnrolledStorageKey(stu) {
+    return "svu_enrolled_courses_v1_" + (stu ? stu.id : "guest");
+  }
+
+  function loadEnrolledCourses(forceFromCloud) {
+    const stu = getStudent();
+    if (!stu) return [];
+    const uid = stu.id;
+
+    const isDirty =
+      !forceFromCloud &&
+      Array.isArray(_enrolledWorkingSet[uid]) &&
+      (Date.now() < (_enrolledDirtyUntil[uid] || 0) ||
+        _enrolledInFlight[uid] ||
+        Boolean(_enrolledDebounceTimers[uid]));
+
+    if (isDirty) {
+      return _enrolledWorkingSet[uid].slice();
+    }
+
+    if (Array.isArray(stu.enrolledCourses)) {
+      const fromCloud = sanitizeCodesList(stu.enrolledCourses);
+      _enrolledWorkingSet[uid] = fromCloud.slice();
+      try {
+        localStorage.setItem(
+          getEnrolledStorageKey(stu),
+          JSON.stringify(fromCloud),
+        );
+      } catch {}
+      return fromCloud;
+    }
+
+    try {
+      const raw = localStorage.getItem(getEnrolledStorageKey(stu));
+      const parsed = raw ? JSON.parse(raw) : [];
+      const fromLocal = sanitizeCodesList(parsed);
+      _enrolledWorkingSet[uid] = fromLocal.slice();
+      return fromLocal;
+    } catch {
+      _enrolledWorkingSet[uid] = [];
+      return [];
+    }
+  }
+
+  async function flushEnrolledCloudSave(uid) {
+    const stu = getStudent();
+    if (
+      !stu ||
+      stu.id !== uid ||
+      typeof SVU_AUTH === "undefined" ||
+      typeof SVU_AUTH.updateStudentEnrolledCourses !== "function"
+    ) {
+      return;
+    }
+
+    if (_enrolledInFlight[uid]) {
+      _enrolledNeedsResave[uid] = true;
+      return;
+    }
+
+    _enrolledInFlight[uid] = true;
+    _enrolledNeedsResave[uid] = false;
+    const payload = sanitizeCodesList(_enrolledWorkingSet[uid] || []);
+
+    try {
+      await SVU_AUTH.updateStudentEnrolledCourses(uid, payload);
+      _enrolledDirtyUntil[uid] = Date.now() + 900;
+    } catch (err) {
+      console.error("Enrolled courses sync failed:", err);
+    } finally {
+      _enrolledInFlight[uid] = false;
+      if (_enrolledNeedsResave[uid]) {
+        _enrolledNeedsResave[uid] = false;
+        flushEnrolledCloudSave(uid);
+      }
+    }
+  }
+
+  function saveEnrolledCourses(codesArr, immediate) {
+    const stu = getStudent();
+    if (!stu) return;
+    const uid = stu.id;
+    const clean = sanitizeCodesList(codesArr);
+
+    _enrolledWorkingSet[uid] = clean.slice();
+    _enrolledDirtyUntil[uid] = Date.now() + 2500;
+    stu.enrolledCourses = clean.slice();
+
+    try {
+      localStorage.setItem(getEnrolledStorageKey(stu), JSON.stringify(clean));
+    } catch {}
+
+    if (_enrolledDebounceTimers[uid]) {
+      clearTimeout(_enrolledDebounceTimers[uid]);
+      _enrolledDebounceTimers[uid] = null;
+    }
+
+    if (immediate) {
+      flushEnrolledCloudSave(uid);
+    } else {
+      _enrolledDebounceTimers[uid] = setTimeout(() => {
+        _enrolledDebounceTimers[uid] = null;
+        flushEnrolledCloudSave(uid);
+      }, 280);
+    }
+  }
+
+  function getProgramPlanCourses(progKey) {
+    const content =
+      typeof SVU_V2_MANAGER !== "undefined" ? SVU_V2_MANAGER.getContent() : {};
+    return Array.isArray(content.studyPlans?.[progKey])
+      ? content.studyPlans[progKey]
+      : [];
+  }
+
+  function buildSemesterCourseCardHtml(courseObj, options) {
+    const opts = options || {};
+    const code = normCode(courseObj.code);
+    const name = courseObj.name || code;
+    const yearLabels = {
+      1: "السنة 1",
+      2: "السنة 2",
+      3: "السنة 3",
+      4: "السنة 4",
+      5: "السنة 5",
+      6: "مشروع التخرج",
+    };
+    const yearBadge = courseObj.level
+      ? yearLabels[Number(courseObj.level)] || "السنة " + courseObj.level
+      : "مادة فصلية";
+
+    const hasMockExam =
+      isFeat("mockExam") &&
+      typeof SVU_V2_MANAGER !== "undefined" &&
+      (SVU_V2_MANAGER.getExamsData()?.exams || []).some(
+        (ex) =>
+          ex.active !== false &&
+          normCode(ex.courseCode) === code &&
+          Array.isArray(ex.questions) &&
+          ex.questions.length > 0,
+      );
+
+    return `
+      <div class="svu-sem-course-card">
+        <div>
+          <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+            <span class="badge bg-primary" dir="ltr">${esc(code)}</span>
+            <div class="d-flex align-items-center gap-1">
+              <span class="badge bg-light text-muted border" style="font-size:0.65rem;">${esc(yearBadge)}</span>
+              ${
+                opts.showRemove
+                  ? `<button type="button" class="btn btn-link btn-sm text-danger p-0 ms-1" title="إزالة من موادي هالفصل"
+                      onclick="window.SVU_TOOLS && window.SVU_TOOLS.toggleEnrolledCourseQuick('${escJs(code)}')">
+                      <i class="bi bi-x-circle"></i>
+                    </button>`
+                  : ""
+              }
+            </div>
+          </div>
+          <div class="fw-bold small lh-sm">${esc(name)}</div>
+        </div>
+
+        <div class="svu-sem-action-chips">
+          ${
+            isFeat("passCalculator")
+              ? `<button type="button" class="svu-sem-chip-btn" onclick="window.SVU_TOOLS && window.SVU_TOOLS.openPassCalculator()">
+                  <i class="bi bi-calculator-fill text-success"></i> حاسبة
+                </button>`
+              : ""
+          }
+          <a href="order-request.html?service=assignment&course=${encodeURIComponent(code)}" class="svu-sem-chip-btn">
+            <i class="bi bi-send-check-fill text-warning"></i> وظيفة
+          </a>
+          ${
+            isFeat("partnerFinder")
+              ? `<button type="button" class="svu-sem-chip-btn" onclick="window.SVU_TOOLS && window.SVU_TOOLS.openPartnerFinder('${escJs(code)}')">
+                  <i class="bi bi-people-fill text-info"></i> شريك
+                </button>`
+              : ""
+          }
+          ${
+            isFeat("studyRoom")
+              ? `<button type="button" class="svu-sem-chip-btn" onclick="window.SVU_TOOLS && window.SVU_TOOLS.openStudyRoom()">
+                  <i class="bi bi-stopwatch-fill text-primary"></i> تركيز
+                </button>`
+              : ""
+          }
+          ${
+            hasMockExam
+              ? `<button type="button" class="svu-sem-chip-btn" onclick="window.SVU_TOOLS && window.SVU_TOOLS.openMockExam()">
+                  <i class="bi bi-patch-question-fill text-warning"></i> اختبار
+                </button>`
+              : ""
+          }
+        </div>
+      </div>`;
+  }
+
+  function renderHomeSemesterHub() {
+    const grid = document.getElementById("homeToolsHubGrid");
+    if (!grid) return;
+
+    let hubEl = document.getElementById("homeMySemesterHubWrap");
+    const stu = getStudent();
+
+    if (!stu || !isFeat("studyPlanMap")) {
+      if (hubEl) hubEl.remove();
+      return;
+    }
+
+    if (!hubEl) {
+      hubEl = document.createElement("div");
+      hubEl.id = "homeMySemesterHubWrap";
+      hubEl.className = "svu-semester-hub";
+      grid.parentElement.insertBefore(hubEl, grid);
+    }
+
+    const progKey =
+      (stu.program && SVU_PROGRAMS[stu.program] && stu.program) ||
+      Object.keys(SVU_PROGRAMS || {})[0] ||
+      "tic";
+    const planCourses = getProgramPlanCourses(progKey);
+    const enrolledCodes = loadEnrolledCourses(false);
+
+    if (enrolledCodes.length === 0) {
+      hubEl.innerHTML = `
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary" style="width:40px;height:40px;flex-shrink:0;">
+              <i class="bi bi-journal-bookmark-fill fs-5"></i>
+            </span>
+            <div class="lh-sm">
+              <div class="fw-bold small">مساحة «موادي هالفصل» المخصّصة لك</div>
+              <div class="text-muted" style="font-size:0.75rem;">
+                حدّد المواد التي نزّلتها هذا الفصل لتصل بسرعة لحاسبتها ووظائفها وشركائها من مكان واحد.
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm fw-bold rounded-3 px-3"
+            onclick="window.SVU_TOOLS && window.SVU_TOOLS.openMySemesterHub()">
+            <i class="bi bi-plus-circle-fill me-1"></i> اختيار موادي هالفصل
+          </button>
+        </div>`;
+      return;
+    }
+
+    const resolvedCourses = enrolledCodes.map((code) => {
+      const match = planCourses.find((c) => normCode(c.code) === code);
+      return match || { code, name: code, level: 0 };
+    });
+
+    hubEl.innerHTML = `
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-journal-bookmark-fill text-warning fs-5"></i>
+          <div>
+            <div class="fw-bold small">
+              موادي هالفصل
+              <span class="badge bg-primary rounded-pill ms-1">${resolvedCourses.length}</span>
+            </div>
+            <div class="text-muted" style="font-size:0.73rem;">وصول فوري لأدوات ووظائف كل مادة نزّلتها هذا الفصل</div>
+          </div>
+        </div>
+        <div class="d-flex gap-1">
+          <button type="button" class="btn btn-outline-primary btn-sm fw-semibold rounded-3"
+            onclick="window.SVU_TOOLS && window.SVU_TOOLS.openMySemesterHub()">
+            <i class="bi bi-sliders me-1"></i> إدارة المواد
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-3"
+            onclick="window.SVU_TOOLS && window.SVU_TOOLS.openStudyPlanMap()">
+            <i class="bi bi-diagram-3-fill"></i>
+          </button>
+        </div>
+      </div>
+      <div class="svu-sem-courses-grid">
+        ${resolvedCourses.map((c) => buildSemesterCourseCardHtml(c, { showRemove: true })).join("")}
+      </div>`;
+  }
+
+  /* =========================================================
+1. عرض أقسام الصفحة الرئيسية الديناميكية (حسب لوحة التحكم)
      ========================================================= */
   function renderNewsTicker() {
     const bar = document.getElementById("homeNewsTickerBar");
@@ -241,7 +536,7 @@
       }
     }
 
-    // عدّاد المقاعد الحي (0% عند التصفير التام ويتقدّم تدريجياً حسب المتبقي من اللوحة)
+    // عدّاد المقاعد الحي
     if (showCap) {
       const total = Math.max(1, Number(SVU_CONFIG.capacityTotal || 15));
       const rem = Math.min(
@@ -285,6 +580,26 @@
 
     const toolsList = [
       {
+        feat: "studyPlanMap",
+        title: "موادي هالفصل",
+        desc: "بطاقات سريعة للمواد التي نزّلتها هذا الفصل للوصول لأدواتها ووظائفها فوراً.",
+        icon: "bi-journal-bookmark-fill",
+        bg: "rgba(2, 132, 199, 0.14)",
+        col: "#0284c7",
+        badge: "مخصّص",
+        action: "openMySemesterHub",
+      },
+      {
+        feat: "studyPlanMap",
+        title: "شجرة الخطة الدراسية",
+        desc: "مسار تفاعلي بأسهم يضوّي متطلبات كل مادة والمواد التي تفتحها لك للتخرج.",
+        icon: "bi-diagram-3-fill",
+        bg: "rgba(99, 102, 241, 0.14)",
+        col: "#4f46e5",
+        badge: "شجرة مسار",
+        action: "openStudyPlanMap",
+      },
+      {
         feat: "passCalculator",
         title: "حاسبة العلامة والنجاح",
         desc: "احسب علامتك النهائية (0.25 وظيفة + 0.75 امتحان) وكم تحتاج للنجاح.",
@@ -306,16 +621,6 @@
             ? "مفتوح الآن"
             : "تقديري",
         action: "openMofadalaRadar",
-      },
-      {
-        feat: "studyPlanMap",
-        title: "خريطة الخطة الدراسية",
-        desc: "علّم موادك المنجزة واعرف المواد المفتوحة لك والمتبقي للتخرج.",
-        icon: "bi-diagram-3-fill",
-        bg: "rgba(99, 102, 241, 0.14)",
-        col: "#4f46e5",
-        badge: "شخصي",
-        action: "openStudyPlanMap",
       },
       {
         feat: "mockExam",
@@ -402,6 +707,8 @@
       </div>`,
       )
       .join("");
+
+    renderHomeSemesterHub();
   }
 
   function renderBundlesSection() {
@@ -642,7 +949,7 @@
   }
   /* === نهاية الجزء 1 من 4 لملف svu-tools.js === */
   /* =========================================================
-     2. الأداة 1: حاسبة العلامة النهائية والنجاح (SVU)
+2. الأداة 1: حاسبة العلامة النهائية والنجاح (SVU)
         المعادلة المعتمدة: (الوظيفة * 0.25) + (الامتحان * 0.75) = العلامة النهائية
      ========================================================= */
   function openPassCalculator() {
@@ -870,7 +1177,7 @@
   }
 
   /* =========================================================
-     3. الأداة 2: رادار المفاضلة والرسوم التفاعلي (مربوط بقواعد لوحة التحكم)
+3. الأداة 2: رادار المفاضلة والرسوم التفاعلي (مربوط بقواعد لوحة التحكم)
      ========================================================= */
   function openMofadalaRadar() {
     const isOpenNow = Boolean(SVU_CONFIG.mofadalaActiveNow);
@@ -1004,8 +1311,228 @@
   }
 
   /* =========================================================
-     4. الأداة 3: خريطة الخطة الدراسية التفاعلية
-        (السنوات الدراسية + القائمة المنسدلة للمجموعات الاختيارية + مزامنة لحظية)
+3.5 نافذة «موادي هالفصل» (My Semester Hub) + التبديل السريع
+     ========================================================= */
+  function toggleEnrolledCourseQuick(rawCode) {
+    const stu = getStudent();
+    if (!stu) return;
+    const code = normCode(rawCode);
+    if (!code) return;
+
+    const set = new Set(loadEnrolledCourses(false));
+    const existed = set.has(code);
+    if (existed) set.delete(code);
+    else set.add(code);
+
+    saveEnrolledCourses(Array.from(set), false);
+    if (typeof svuVibrate === "function") svuVibrate(15);
+    renderHomeSemesterHub();
+
+    if (typeof showToast === "function") {
+      showToast(
+        existed
+          ? `تمت إزالة ${code} من قائمة «موادي هالفصل».`
+          : `تمت إضافة ${code} إلى قائمة «موادي هالفصل»!`,
+        existed ? "info" : "success",
+      );
+    }
+  }
+
+  function openMySemesterHub() {
+    const stu = getStudent();
+    if (!stu) {
+      openToolModal(
+        '<i class="bi bi-journal-bookmark-fill text-warning me-2"></i> موادي هالفصل',
+        `<div class="text-center py-4 px-2">
+          <div class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center" style="width:68px;height:68px;background:rgba(2,132,199,0.14);">
+            <i class="bi bi-person-lock fs-1 text-primary"></i>
+          </div>
+          <h6 class="fw-bold mb-2">سجّل دخولك لتخصيص «موادي هالفصل»</h6>
+          <p class="text-muted small mb-4">
+            اختر المواد التي نزّلتها هذا الفصل لتظهر لك ببطاقات تفاعلية سريعة بالصفحة الرئيسية وتُحفظ تلقائياً في حسابك.
+          </p>
+          <div class="d-grid d-sm-flex justify-content-center gap-2">
+            <a href="auth.html?redirect=index.html" class="btn btn-accent fw-bold px-4 rounded-3">
+              <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل الدخول
+            </a>
+            <a href="auth.html?tab=register&redirect=index.html" class="btn btn-outline-primary fw-semibold px-4 rounded-3">
+              <i class="bi bi-person-plus-fill me-1"></i> إنشاء حساب جديد
+            </a>
+          </div>
+        </div>`,
+        "modal-md",
+      );
+      return;
+    }
+
+    const progKey =
+      (stu.program && SVU_PROGRAMS[stu.program] && stu.program) ||
+      Object.keys(SVU_PROGRAMS || {})[0] ||
+      "tic";
+    const progName = SVU_PROGRAMS[progKey]?.name || progKey;
+
+    const bodyHtml = `
+      <div class="p-3 bg-light rounded-4 border mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <div class="small text-muted fw-semibold">الفرع الدراسي: <strong class="text-primary">${esc(progName)}</strong></div>
+          <div class="text-muted" style="font-size:0.74rem;">اختر المواد التي تدرسها هذا الفصل من خطتك أو أضف رمز مادة يدوياً.</div>
+        </div>
+        <button type="button" id="semOpenTreeBtn" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
+          <i class="bi bi-diagram-3-fill me-1"></i> عرض شجرة الخطة
+        </button>
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold small text-primary mb-0">
+            <i class="bi bi-bookmark-check-fill text-warning me-1"></i> موادي المختارة هذا الفصل (<span id="semModalCount">0</span>)
+          </h6>
+          <button type="button" id="semClearAllBtn" class="btn btn-link btn-sm text-danger text-decoration-none p-0 small">مسح الكل</button>
+        </div>
+        <div id="semSelectedCardsWrap" class="svu-sem-courses-grid"></div>
+      </div>
+
+      <hr class="my-3" />
+
+      <form id="semManualAddForm" class="input-group input-group-sm mb-3">
+        <input type="text" id="semManualCodeInput" class="form-control text-uppercase fw-bold" dir="ltr" placeholder="إضافة رمز مادة يدوياً (مثال: IPG203)..." />
+        <button type="submit" class="btn btn-primary fw-bold px-3">
+          <i class="bi bi-plus-lg me-1"></i> إضافة
+        </button>
+      </form>
+
+      <div class="mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold small text-muted">اختر من مواد خطة فرعك:</span>
+        <input type="text" id="semPickerSearch" class="form-control form-control-sm" style="max-width:220px;" placeholder="بحث بالرمز أو الاسم..." />
+      </div>
+      <div id="semPlanPickerWrap" class="row g-2" style="max-height:280px;overflow-y:auto;"></div>`;
+
+    openToolModal(
+      '<i class="bi bi-journal-bookmark-fill text-warning me-2"></i> إدارة «موادي هالفصل»',
+      bodyHtml,
+      "modal-lg",
+    );
+
+    const renderSemModal = () => {
+      const planCourses = getProgramPlanCourses(progKey);
+      const completedSet = new Set(loadCompletedCourses(progKey, false));
+      const enrolledList = loadEnrolledCourses(false);
+      const enrolledSet = new Set(enrolledList);
+
+      const cntEl = document.getElementById("semModalCount");
+      if (cntEl) cntEl.textContent = String(enrolledList.length);
+
+      const selWrap = document.getElementById("semSelectedCardsWrap");
+      if (selWrap) {
+        if (enrolledList.length === 0) {
+          selWrap.innerHTML =
+            '<div class="p-3 bg-light border rounded-3 text-center text-muted small" style="grid-column:1/-1;">لم تضف أي مادة لهذا الفصل بعد — اختر موادك من القائمة أدناه.</div>';
+        } else {
+          const resolved = enrolledList.map((code) => {
+            const match = planCourses.find((c) => normCode(c.code) === code);
+            return match || { code, name: code, level: 0 };
+          });
+          selWrap.innerHTML = resolved
+            .map((c) => buildSemesterCourseCardHtml(c, { showRemove: false }))
+            .join("");
+        }
+      }
+
+      const pickWrap = document.getElementById("semPlanPickerWrap");
+      if (!pickWrap) return;
+
+      const q = (document.getElementById("semPickerSearch")?.value || "")
+        .trim()
+        .toLowerCase();
+
+      const filtered = planCourses.filter((c) => {
+        if (!q) return true;
+        return `${c.code} ${c.name}`.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        pickWrap.innerHTML =
+          '<div class="col-12 text-center text-muted small py-3">لا توجد مواد مطابقة في خطة الفرع — يمكنك إضافة الرمز يدوياً بالأعلى.</div>';
+        return;
+      }
+
+      pickWrap.innerHTML = filtered
+        .map((c) => {
+          const code = normCode(c.code);
+          const isEnr = enrolledSet.has(code);
+          const isDone = completedSet.has(code);
+          return `
+            <div class="col-sm-6 col-md-4">
+              <button type="button" class="btn w-100 text-start p-2 px-3 rounded-3 border d-flex align-items-center justify-content-between gap-2 ${
+                isEnr
+                  ? "border-primary bg-primary bg-opacity-10 fw-bold"
+                  : isDone
+                    ? "bg-success bg-opacity-10 border-success border-opacity-25 opacity-75"
+                    : "bg-light"
+              }" data-sem-toggle="${esc(code)}">
+                <div class="text-truncate">
+                  <div class="d-flex align-items-center gap-1">
+                    <span class="badge ${isEnr ? "bg-primary" : isDone ? "bg-success" : "bg-secondary"}" dir="ltr">${esc(code)}</span>
+                    ${isDone ? '<span class="badge bg-success bg-opacity-25 text-success" style="font-size:0.62rem;">منجزة</span>' : ""}
+                  </div>
+                  <div class="small text-truncate mt-1">${esc(c.name)}</div>
+                </div>
+                <i class="bi ${isEnr ? "bi-bookmark-check-fill text-primary fs-5" : "bi-plus-circle text-muted"}"></i>
+              </button>
+            </div>`;
+        })
+        .join("");
+
+      pickWrap.querySelectorAll("[data-sem-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.getAttribute("data-sem-toggle");
+          const next = new Set(loadEnrolledCourses(false));
+          if (next.has(code)) next.delete(code);
+          else next.add(code);
+          saveEnrolledCourses(Array.from(next), false);
+          if (typeof svuVibrate === "function") svuVibrate(14);
+          renderSemModal();
+          renderHomeSemesterHub();
+        });
+      });
+    };
+
+    document
+      .getElementById("semPickerSearch")
+      ?.addEventListener("input", renderSemModal);
+
+    document
+      .getElementById("semManualAddForm")
+      ?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("semManualCodeInput");
+        const code = normCode(inp?.value);
+        if (!code) return;
+        const next = new Set(loadEnrolledCourses(false));
+        next.add(code);
+        saveEnrolledCourses(Array.from(next), false);
+        if (inp) inp.value = "";
+        if (typeof svuVibrate === "function") svuVibrate(16);
+        renderSemModal();
+        renderHomeSemesterHub();
+      });
+
+    document.getElementById("semClearAllBtn")?.addEventListener("click", () => {
+      saveEnrolledCourses([], true);
+      renderSemModal();
+      renderHomeSemesterHub();
+    });
+
+    document
+      .getElementById("semOpenTreeBtn")
+      ?.addEventListener("click", openStudyPlanMap);
+
+    renderSemModal();
+  }
+
+  /* =========================================================
+4. الأداة 3: شجرة المسار التفاعلية للخطة الدراسية (Interactive Skill Tree)
+        (خطوط ربط SVG + إضاءة المتطلبات والمواد المفتوحة + المجموعات الاختيارية + مزامنة لحظية)
      ========================================================= */
   function getPlanStorageKey(progKey) {
     const stu = getStudent();
@@ -1015,12 +1542,6 @@
   function getPlanGroupStorageKey(progKey) {
     const stu = getStudent();
     return "svu_elective_group_" + (stu ? stu.id : "guest") + "_" + progKey;
-  }
-
-  function sanitizeCodesList(arr) {
-    return Array.from(
-      new Set((Array.isArray(arr) ? arr : []).map(normCode).filter(Boolean)),
-    );
   }
 
   function setPlanSyncBadge(state, text) {
@@ -1270,14 +1791,14 @@
     const stu = getStudent();
     if (!stu) {
       openToolModal(
-        '<i class="bi bi-diagram-3-fill text-warning me-2"></i> خريطة الخطة الدراسية التفاعلية',
+        '<i class="bi bi-diagram-3-fill text-warning me-2"></i> شجرة الخطة الدراسية التفاعلية',
         `<div class="text-center py-4 px-2">
           <div class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center" style="width:68px;height:68px;background:rgba(99,102,241,0.12);">
             <i class="bi bi-person-lock fs-1 text-primary"></i>
           </div>
           <h6 class="fw-bold mb-2">هذه الأداة مخصّصة للطلاب المسجّلين فقط</h6>
           <p class="text-muted small mb-4">
-            سجّل دخولك بحسابك الطلابي لتظهر لك خريطة مواد فرعك الدراسي تلقائياً ويُحفظ تقدّمك نحو التخرج.
+            سجّل دخولك بحسابك الطلابي لتظهر لك شجرة مواد فرعك الدراسي تلقائياً ويُحفظ تقدّمك نحو التخرج.
           </p>
           <div class="d-grid d-sm-flex justify-content-center gap-2">
             <a href="auth.html?redirect=index.html" class="btn btn-accent fw-bold px-4 rounded-3">
@@ -1316,6 +1837,8 @@
       saveSelectedElectiveGroup(lockedProg, initialGroup);
     }
 
+    let selectedTreeCode = "";
+
     const bodyHtml = `
       <div class="row g-2 align-items-center p-3 bg-light rounded-4 border mb-3">
         <div class="col-md-7">
@@ -1327,9 +1850,12 @@
           </div>
           <div class="fw-bold text-primary">${esc(lockedProgName)}</div>
         </div>
-        <div class="col-md-5 d-flex justify-content-md-end gap-2">
+        <div class="col-md-5 d-flex flex-wrap justify-content-md-end gap-2">
+          <button type="button" id="toolPlanOpenSemBtn" class="btn btn-outline-primary btn-sm fw-bold rounded-3">
+            <i class="bi bi-journal-bookmark-fill me-1"></i> موادي هالفصل
+          </button>
           <button type="button" id="toolPlanResetBtn" class="btn btn-outline-danger btn-sm rounded-3">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> تصفير التحديد
+            <i class="bi bi-arrow-counterclockwise me-1"></i> تصفير
           </button>
         </div>
       </div>
@@ -1353,31 +1879,111 @@
 
       <div id="toolPlanProgressBox" class="p-3 rounded-4 border bg-white mb-3"></div>
 
-      <div class="d-flex flex-wrap gap-2 mb-3 small">
-        <span class="badge bg-success rounded-pill px-3 py-1"><i class="bi bi-check-circle-fill me-1"></i> منجزة</span>
-        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-unlock-fill me-1"></i> متاحة للتسجيل</span>
-        <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-1"><i class="bi bi-lock-fill me-1"></i> مغلقة (تحتاج متطلب قبلي)</span>
+      <!-- شريط مفتاح الألوان وتلميح الاستخدام -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 small">
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge bg-success rounded-pill px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i> منجزة</span>
+          <span class="badge bg-info text-dark rounded-pill px-2 py-1"><i class="bi bi-bookmark-fill me-1"></i> منزّلها هالفصل</span>
+          <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-1"><i class="bi bi-unlock-fill me-1"></i> متاحة</span>
+          <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-2 py-1"><i class="bi bi-lock-fill me-1"></i> مغلقة</span>
+        </div>
+        <span class="text-muted" style="font-size:0.73rem;">
+          <i class="bi bi-hand-index-thumb text-warning me-1"></i>اضغط على أي مادة لإضاءة مسار متطلباتها والمواد التي تفتحها
+        </span>
       </div>
 
-      <div id="toolPlanLevelsWrap" class="d-flex flex-column gap-3"></div>`;
+      <!-- شريط معاينة المادة المختارة في الشجرة -->
+      <div id="toolTreeInspectorBox" class="svu-tree-inspector d-none"></div>
+
+      <!-- شجرة المسار التفاعلية مع طبقة خطوط الربط SVG -->
+      <div id="toolPlanSkillTreeWrap" class="svu-skill-tree-wrap">
+        <svg id="toolPlanTreeSvg" class="svu-tree-svg-layer" aria-hidden="true"></svg>
+        <div id="toolPlanLevelsWrap" class="d-flex flex-column"></div>
+      </div>`;
 
     openToolModal(
-      '<i class="bi bi-diagram-3-fill text-warning me-2"></i> خريطة الخطة الدراسية التفاعلية',
+      '<i class="bi bi-diagram-3-fill text-warning me-2"></i> شجرة المسار التفاعلية للخطة الدراسية',
       bodyHtml,
       "modal-xl",
     );
 
+    const drawTreeConnections = (
+      courses,
+      activeCode,
+      prereqSet,
+      unlocksSet,
+    ) => {
+      const treeWrap = document.getElementById("toolPlanSkillTreeWrap");
+      const svg = document.getElementById("toolPlanTreeSvg");
+      if (!treeWrap || !svg) return;
+
+      const wrapRect = treeWrap.getBoundingClientRect();
+      if (wrapRect.width < 10 || wrapRect.height < 10) return;
+
+      svg.setAttribute("width", String(Math.ceil(wrapRect.width)));
+      svg.setAttribute("height", String(Math.ceil(wrapRect.height)));
+      svg.setAttribute(
+        "viewBox",
+        `0 0 ${Math.ceil(wrapRect.width)} ${Math.ceil(wrapRect.height)}`,
+      );
+
+      const nodeMap = {};
+      treeWrap.querySelectorAll("[data-tree-code]").forEach((el) => {
+        const code = el.getAttribute("data-tree-code");
+        const r = el.getBoundingClientRect();
+        nodeMap[code] = {
+          cx: r.left - wrapRect.left + r.width / 2,
+          top: r.top - wrapRect.top,
+          bottom: r.bottom - wrapRect.top,
+          cy: r.top - wrapRect.top + r.height / 2,
+        };
+      });
+
+      const paths = [];
+      courses.forEach((c) => {
+        const toCode = normCode(c.code);
+        const toPos = nodeMap[toCode];
+        if (!toPos) return;
+        const prereqs = Array.isArray(c.prereqs)
+          ? c.prereqs.map(normCode).filter(Boolean)
+          : [];
+
+        prereqs.forEach((fromCode) => {
+          const fromPos = nodeMap[fromCode];
+          if (!fromPos) return;
+
+          const isPrereqEdge =
+            activeCode && toCode === activeCode && prereqSet.has(fromCode);
+          const isUnlocksEdge =
+            activeCode && fromCode === activeCode && unlocksSet.has(toCode);
+          const cls = isPrereqEdge
+            ? "svu-tree-edge is-prereq"
+            : isUnlocksEdge
+              ? "svu-tree-edge is-unlocks"
+              : activeCode
+                ? "svu-tree-edge is-dimmed"
+                : "svu-tree-edge";
+
+          const x1 = fromPos.cx;
+          const y1 = fromPos.bottom;
+          const x2 = toPos.cx;
+          const y2 = toPos.top;
+          const midY = y1 + (y2 - y1) * 0.5;
+          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${midY.toFixed(1)}, ${x2.toFixed(1)} ${midY.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+          paths.push(`<path class="${cls}" d="${d}" />`);
+        });
+      });
+
+      svg.innerHTML = paths.join("");
+    };
+
     const renderPlan = (fromCloudEvent) => {
       const progKey = lockedProg;
-      const content =
-        typeof SVU_V2_MANAGER !== "undefined"
-          ? SVU_V2_MANAGER.getContent()
-          : {};
-      const allCourses = Array.isArray(content.studyPlans?.[progKey])
-        ? content.studyPlans[progKey]
-        : [];
+      const allCourses = getProgramPlanCourses(progKey);
       const progBox = document.getElementById("toolPlanProgressBox");
       const wrap = document.getElementById("toolPlanLevelsWrap");
+      const inspector = document.getElementById("toolTreeInspectorBox");
       const electiveBox = document.getElementById("toolPlanElectiveBox");
       const electiveSel = document.getElementById("toolPlanElectiveSelect");
       const electiveHint = document.getElementById("toolPlanElectiveHint");
@@ -1385,6 +1991,7 @@
 
       if (allCourses.length === 0) {
         electiveBox?.classList.add("d-none");
+        inspector?.classList.add("d-none");
         progBox.innerHTML = "";
         progBox.classList.add("d-none");
         wrap.innerHTML =
@@ -1420,7 +2027,7 @@
         if (electiveHint) {
           electiveHint.innerHTML = selectedGroup
             ? `يتم الآن عرض المواد الإجبارية بالإضافة إلى <strong>${groupCounts[selectedGroup]}</strong> مواد من <strong>${esc(selectedGroup)}</strong> فقط.`
-            : "لم تختر مجموعتك الاختيارية بعد — اخترها من القائمة لتظهر موادها ضمن خطتك.";
+            : "لم تختر مجموعتك الاختيارية بعد — اخترها من القائمة لتظهر موادها ضمن شجرتك.";
         }
       } else {
         electiveBox?.classList.add("d-none");
@@ -1435,9 +2042,97 @@
 
       progBox.classList.remove("d-none");
       const completedSet = new Set(loadCompletedCourses(progKey, false));
+      const enrolledSet = new Set(loadEnrolledCourses(false));
       const getCourseKey = (c, idx) =>
         normCode(c.code) || normCode(c.name) || "COURSE_" + idx;
 
+      const courseByCode = {};
+      const unlocksMap = {};
+      courses.forEach((c, idx) => {
+        const code = getCourseKey(c, idx);
+        courseByCode[code] = c;
+        if (!unlocksMap[code]) unlocksMap[code] = [];
+      });
+      courses.forEach((c, idx) => {
+        const code = getCourseKey(c, idx);
+        const prereqs = Array.isArray(c.prereqs)
+          ? c.prereqs.map(normCode).filter(Boolean)
+          : [];
+        prereqs.forEach((pr) => {
+          if (!unlocksMap[pr]) unlocksMap[pr] = [];
+          unlocksMap[pr].push(code);
+        });
+      });
+
+      if (selectedTreeCode && !courseByCode[selectedTreeCode]) {
+        selectedTreeCode = "";
+      }
+
+      const activeCourse = selectedTreeCode
+        ? courseByCode[selectedTreeCode]
+        : null;
+      const activePrereqSet = new Set(
+        activeCourse && Array.isArray(activeCourse.prereqs)
+          ? activeCourse.prereqs.map(normCode).filter(Boolean)
+          : [],
+      );
+      const activeUnlocksSet = new Set(
+        selectedTreeCode ? unlocksMap[selectedTreeCode] || [] : [],
+      );
+
+      // شريط المعاينة للمادة المختارة
+      if (inspector) {
+        if (activeCourse) {
+          const isDoneAct = completedSet.has(selectedTreeCode);
+          const isEnrAct = enrolledSet.has(selectedTreeCode);
+          const prereqNames = Array.from(activePrereqSet).map((code) =>
+            courseByCode[code] ? `${code} (${courseByCode[code].name})` : code,
+          );
+          const unlocksNames = Array.from(activeUnlocksSet).map((code) =>
+            courseByCode[code] ? `${code} (${courseByCode[code].name})` : code,
+          );
+
+          inspector.classList.remove("d-none");
+          inspector.innerHTML = `
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+              <div>
+                <span class="badge bg-warning text-dark me-1" dir="ltr">${esc(selectedTreeCode)}</span>
+                <strong class="small">${esc(activeCourse.name)}</strong>
+              </div>
+              <button type="button" id="treeClearSelectBtn" class="btn btn-sm btn-outline-light py-0 px-2" style="font-size:0.72rem;">
+                إلغاء التحديد ✕
+              </button>
+            </div>
+            <div class="row g-2 small mb-2" style="font-size:0.76rem;">
+              <div class="col-md-6">
+                <span class="text-warning fw-bold"><i class="bi bi-arrow-up-circle me-1"></i>متطلباتها القبلية:</span>
+                <span class="opacity-90">${prereqNames.length ? esc(prereqNames.join(" • ")) : "لا توجد (مفتوحة مباشرة)"}</span>
+              </div>
+              <div class="col-md-6">
+                <span class="text-info fw-bold"><i class="bi bi-arrow-down-circle me-1"></i>المواد التي تفتحها:</span>
+                <span class="opacity-90">${unlocksNames.length ? esc(unlocksNames.join(" • ")) : "مادة نهائية (لا تفتح مواد بعدها)"}</span>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" id="treeInspectDoneBtn" class="btn btn-sm ${isDoneAct ? "btn-success" : "btn-outline-light"} fw-bold rounded-3">
+                <i class="bi ${isDoneAct ? "bi-check-circle-fill" : "bi-circle"} me-1"></i>
+                ${isDoneAct ? "مُعلّمة كمنجزة ✓" : "تعليم كمنجزة"}
+              </button>
+              <button type="button" id="treeInspectEnrollBtn" class="btn btn-sm ${isEnrAct ? "btn-info text-dark" : "btn-outline-warning"} fw-bold rounded-3">
+                <i class="bi ${isEnrAct ? "bi-bookmark-check-fill" : "bi-bookmark-plus"} me-1"></i>
+                ${isEnrAct ? "ضمن «موادي هالفصل» 📌" : "أضفها لـ «موادي هالفصل»"}
+              </button>
+              <a href="order-request.html?service=assignment&course=${encodeURIComponent(selectedTreeCode)}" class="btn btn-sm btn-warning text-dark fw-bold rounded-3">
+                <i class="bi bi-send-check-fill me-1"></i> اطلب وظيفتها
+              </a>
+            </div>`;
+        } else {
+          inspector.classList.add("d-none");
+          inspector.innerHTML = "";
+        }
+      }
+
+      // شريط التقدّم العام
       const doneCount = courses.filter((c, idx) =>
         completedSet.has(getCourseKey(c, idx)),
       ).length;
@@ -1460,8 +2155,9 @@
             <span class="text-muted">(${doneCount} منجز من أصل ${totalCount} مادة${selectedGroup ? " — شامل " + esc(selectedGroup) : ""})</span>
           </div>
           <div class="d-flex flex-wrap gap-2 small">
-            <span class="badge bg-primary bg-opacity-10 text-primary">مفتوح لك الآن: ${unlockedCount} مادة</span>
-            <span class="badge bg-warning text-dark">متبقي للتخرج: ${remaining} مادة</span>
+            <span class="badge bg-info text-dark">منزّلها هالفصل: ${enrolledSet.size}</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary">مفتوح لك: ${unlockedCount}</span>
+            <span class="badge bg-warning text-dark">متبقي للتخرج: ${remaining}</span>
           </div>
         </div>
         <div class="progress rounded-pill" style="height:12px;">
@@ -1488,73 +2184,85 @@
         .map(Number)
         .sort((a, b) => a - b)
         .map((lvl) => {
-          const cardsHtml = byLevel[lvl]
+          const nodesHtml = byLevel[lvl]
             .map(({ course: c, key: code }) => {
               const prereqs = Array.isArray(c.prereqs)
                 ? c.prereqs.map(normCode).filter(Boolean)
                 : [];
+              const unlocksCount = (unlocksMap[code] || []).length;
               const isDone = completedSet.has(code);
+              const isEnr = enrolledSet.has(code);
               const missingPrereqs = prereqs.filter(
                 (pr) => !completedSet.has(pr),
               );
               const isLocked = !isDone && missingPrereqs.length > 0;
               const grpName = String(c.electiveGroup || "").trim();
 
-              let cardCls = "border bg-white";
-              let iconHtml = '<i class="bi bi-unlock-fill text-primary"></i>';
-              let statusHint = "مفتوحة للتسجيل";
+              const clsList = ["svu-tree-node"];
+              if (isDone) clsList.push("is-completed");
+              else if (isEnr) clsList.push("is-enrolled");
+              else if (isLocked) clsList.push("is-locked");
 
-              if (isDone) {
-                cardCls = "border-success border-2 bg-success bg-opacity-10";
-                iconHtml =
-                  '<i class="bi bi-check-circle-fill text-success"></i>';
-                statusHint = "منجزة ✓";
-              } else if (isLocked) {
-                cardCls = "border bg-light opacity-75";
-                iconHtml = '<i class="bi bi-lock-fill text-secondary"></i>';
-                statusHint = "تحتاج: " + missingPrereqs.join("، ");
+              if (selectedTreeCode) {
+                if (code === selectedTreeCode) clsList.push("is-selected");
+                else if (activePrereqSet.has(code)) {
+                  clsList.push("is-prereq-highlight");
+                } else if (activeUnlocksSet.has(code)) {
+                  clsList.push("is-unlocks-highlight");
+                } else {
+                  clsList.push("is-dimmed");
+                }
               }
 
+              const statusHint = isDone
+                ? "منجزة ✓"
+                : isEnr
+                  ? "منزّلها هالفصل 📌"
+                  : isLocked
+                    ? "تحتاج: " + missingPrereqs.join("، ")
+                    : unlocksCount > 0
+                      ? `متاحة • تفتح ${unlocksCount} مادة`
+                      : "متاحة للتسجيل";
+
               return `
-                <div class="col-sm-6 col-lg-4">
-                  <div class="p-2 px-3 rounded-3 h-100 d-flex flex-column justify-content-between gap-1 ${cardCls}"
-                    role="button" tabindex="0" data-plan-code="${esc(code)}"
-                    style="cursor:pointer;transition:transform 0.14s ease;">
-                    <div class="d-flex justify-content-between align-items-center gap-1">
-                      <div class="d-flex align-items-center gap-1 flex-wrap">
-                        <span class="badge ${isDone ? "bg-success" : isLocked ? "bg-secondary" : "bg-primary"}" dir="ltr">${esc(c.code || code)}</span>
-                        ${grpName ? `<span class="badge bg-warning bg-opacity-25 text-dark border border-warning border-opacity-50" style="font-size:0.64rem;">اختيارية • ${esc(grpName)}</span>` : ""}
-                      </div>
-                      ${iconHtml}
-                    </div>
-                    <div class="fw-bold small mt-1">${esc(c.name)}</div>
-                    <div class="${isDone ? "text-success" : isLocked ? "text-danger" : "text-muted"}" style="font-size:0.72rem;">
+                <div class="${clsList.join(" ")}" role="button" tabindex="0" data-tree-code="${esc(code)}">
+                  <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+                    <span class="badge ${isDone ? "bg-success" : isEnr ? "bg-info text-dark" : isLocked ? "bg-secondary" : "bg-primary"}" dir="ltr">${esc(c.code || code)}</span>
+                    <button type="button" class="btn btn-sm p-0 border-0 bg-transparent tree-quick-done-btn"
+                      data-quick-done="${esc(code)}" title="${isDone ? "إلغاء الإنجاز" : "تعليم كمنجزة فوراً"}">
+                      <i class="bi ${isDone ? "bi-check-circle-fill text-success" : isLocked ? "bi-lock-fill text-secondary" : "bi-check-circle text-muted"} fs-6"></i>
+                    </button>
+                  </div>
+                  <div class="fw-bold small lh-sm mb-1">${esc(c.name)}</div>
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-1">
+                    <span class="${isDone ? "text-success" : isEnr ? "text-info-emphasis fw-semibold" : isLocked ? "text-danger" : "text-muted"}" style="font-size:0.69rem;">
                       ${esc(statusHint)}
-                    </div>
+                    </span>
+                    ${grpName ? `<span class="badge bg-warning bg-opacity-25 text-dark" style="font-size:0.6rem;">${esc(grpName)}</span>` : ""}
                   </div>
                 </div>`;
             })
             .join("");
 
           return `
-            <div class="p-3 bg-light rounded-4 border">
-              <div class="fw-bold small text-primary mb-2">
-                <i class="bi bi-calendar2-range-fill me-1"></i> ${esc(yearLabels[lvl] || "السنة " + lvl)}
+            <div class="svu-tree-level">
+              <div class="svu-tree-level-head">
+                <i class="bi bi-diagram-3-fill"></i>
+                <span>${esc(yearLabels[lvl] || "السنة " + lvl)}</span>
               </div>
-              <div class="row g-2">${cardsHtml}</div>
+              <div class="svu-tree-nodes-grid">${nodesHtml}</div>
             </div>`;
         })
         .join("");
 
-      const handleToggle = (code) => {
+      const toggleDoneCourse = (code) => {
         if (!code) return;
         const cur = new Set(loadCompletedCourses(progKey, false));
         const wasDone = cur.has(code);
         if (wasDone) cur.delete(code);
         else cur.add(code);
 
-        const nextArr = Array.from(cur);
-        saveCompletedCourses(progKey, nextArr, false);
+        saveCompletedCourses(progKey, Array.from(cur), false);
         if (typeof svuVibrate === "function") svuVibrate(15);
         renderPlan(false);
 
@@ -1571,17 +2279,72 @@
         }
       };
 
-      wrap.querySelectorAll("[data-plan-code]").forEach((cardEl) => {
-        cardEl.addEventListener("click", () =>
-          handleToggle(cardEl.getAttribute("data-plan-code")),
-        );
-        cardEl.addEventListener("keydown", (e) => {
+      const toggleEnrolledFromTree = (code) => {
+        if (!code) return;
+        const cur = new Set(loadEnrolledCourses(false));
+        if (cur.has(code)) cur.delete(code);
+        else cur.add(code);
+        saveEnrolledCourses(Array.from(cur), false);
+        if (typeof svuVibrate === "function") svuVibrate(15);
+        renderPlan(false);
+        renderHomeSemesterHub();
+      };
+
+      wrap.querySelectorAll(".tree-quick-done-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleDoneCourse(btn.getAttribute("data-quick-done"));
+        });
+      });
+
+      wrap.querySelectorAll("[data-tree-code]").forEach((nodeEl) => {
+        const pickNode = () => {
+          const code = nodeEl.getAttribute("data-tree-code");
+          selectedTreeCode = selectedTreeCode === code ? "" : code;
+          if (typeof svuVibrate === "function") svuVibrate(10);
+          renderPlan(false);
+        };
+        nodeEl.addEventListener("click", pickNode);
+        nodeEl.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            handleToggle(cardEl.getAttribute("data-plan-code"));
+            pickNode();
           }
         });
       });
+
+      document
+        .getElementById("treeClearSelectBtn")
+        ?.addEventListener("click", () => {
+          selectedTreeCode = "";
+          renderPlan(false);
+        });
+      document
+        .getElementById("treeInspectDoneBtn")
+        ?.addEventListener("click", () => toggleDoneCourse(selectedTreeCode));
+      document
+        .getElementById("treeInspectEnrollBtn")
+        ?.addEventListener("click", () =>
+          toggleEnrolledFromTree(selectedTreeCode),
+        );
+
+      // رسم خطوط الربط SVG بعد استقرار تخطيط الشبكة
+      requestAnimationFrame(() => {
+        drawTreeConnections(
+          courses,
+          selectedTreeCode,
+          activePrereqSet,
+          activeUnlocksSet,
+        );
+      });
+      setTimeout(() => {
+        drawTreeConnections(
+          courses,
+          selectedTreeCode,
+          activePrereqSet,
+          activeUnlocksSet,
+        );
+      }, 280);
 
       if (
         fromCloudEvent &&
@@ -1593,6 +2356,13 @@
       }
     };
 
+    const onResizeRedraw = () => renderPlan(false);
+    window.addEventListener("resize", onResizeRedraw);
+
+    document
+      .getElementById("toolPlanOpenSemBtn")
+      ?.addEventListener("click", openMySemesterHub);
+
     document
       .getElementById("toolPlanElectiveSelect")
       ?.addEventListener("change", (e) => {
@@ -1603,7 +2373,7 @@
         if (typeof showToast === "function") {
           showToast(
             chosenGroup
-              ? `تم اختيار ${chosenGroup} وتحديث خريطة موادك!`
+              ? `تم اختيار ${chosenGroup} وتحديث شجرة موادك!`
               : "تم عرض المواد الإجبارية فقط.",
             "info",
           );
@@ -1620,7 +2390,6 @@
         }
       });
 
-    // مزامنة لحظية إذا حدّث الطالب مواده أو مجموعته من جهاز آخر بينما النافذة مفتوحة
     const onRemoteStudentSync = () => {
       if (
         Date.now() < (_planDirtyUntil[lockedProg] || 0) ||
@@ -1636,6 +2405,7 @@
     window.addEventListener("svu:students-updated", onRemoteStudentSync);
     window.addEventListener("svu:v2-content-updated", onRemoteStudentSync);
     registerModalCleanup(() => {
+      window.removeEventListener("resize", onResizeRedraw);
       window.removeEventListener("svu:students-updated", onRemoteStudentSync);
       window.removeEventListener("svu:v2-content-updated", onRemoteStudentSync);
       if (_planDebounceTimers[lockedProg]) {
@@ -1649,7 +2419,7 @@
   }
   /* === نهاية الجزء 2 من 4 لملف svu-tools.js === */
   /* =========================================================
-     5. الأداة 4: محاكي الامتحان الرسمي (Mock Exam Simulator)
+5. الأداة 4: محاكي الامتحان الرسمي (Mock Exam Simulator)
      ========================================================= */
   function openMockExam() {
     const data =
@@ -1914,7 +2684,7 @@
   }
 
   /* =========================================================
-     6. الأداة 5: دمج الصور إلى ملف PDF مباشرة على جهاز الطالب
+6. الأداة 5: دمج الصور إلى ملف PDF مباشرة على جهاز الطالب
      ========================================================= */
   function openPdfMerger() {
     let selectedImages = [];
@@ -2104,7 +2874,7 @@
   }
 
   /* =========================================================
-     7. الأداة 6: غرفة الدراسة والتركيز (Pomodoro + لوحة الشرف)
+7. الأداة 6: غرفة الدراسة والتركيز (Pomodoro + لوحة الشرف)
      ========================================================= */
   function getLocalStudyMins() {
     try {
@@ -2226,8 +2996,9 @@
       }
       running = false;
       const btn = document.getElementById("btnStudyStartPause");
-      if (btn)
+      if (btn) {
         btn.innerHTML = '<i class="bi bi-play-fill me-1"></i> متابعة التركيز';
+      }
     };
 
     document.querySelectorAll(".study-preset-btn").forEach((btn) => {
@@ -2243,9 +3014,10 @@
         btn.classList.remove("btn-outline-primary");
         btn.classList.add("btn-primary");
         const startBtn = document.getElementById("btnStudyStartPause");
-        if (startBtn)
+        if (startBtn) {
           startBtn.innerHTML =
             '<i class="bi bi-play-fill me-1"></i> ابدأ التركيز';
+        }
       });
     });
 
@@ -2258,8 +3030,9 @@
         }
         running = true;
         const btn = document.getElementById("btnStudyStartPause");
-        if (btn)
+        if (btn) {
           btn.innerHTML = '<i class="bi bi-pause-fill me-1"></i> إيقاف مؤقت';
+        }
 
         _activeTimerInterval = setInterval(async () => {
           remainingSecs -= 1;
@@ -2300,9 +3073,10 @@
       remainingSecs = selectedMins * 60;
       syncClock();
       const startBtn = document.getElementById("btnStudyStartPause");
-      if (startBtn)
+      if (startBtn) {
         startBtn.innerHTML =
           '<i class="bi bi-play-fill me-1"></i> ابدأ التركيز';
+      }
     });
   }
 
@@ -2334,9 +3108,9 @@
   }
   /* === نهاية الجزء 3 من 4 لملف svu-tools.js === */
   /* =========================================================
-     8. الأداة 7: ساحة «دوّر على شريك» (Partner Finder)
+8. الأداة 7: ساحة «دوّر على شريك» (Partner Finder)
      ========================================================= */
-  function openPartnerFinder() {
+  function openPartnerFinder(prefillCourse) {
     const stu = getStudent();
     if (!stu) {
       openToolModal(
@@ -2363,6 +3137,8 @@
       return;
     }
 
+    const cleanPrefill =
+      typeof prefillCourse === "string" ? normCode(prefillCourse) : "";
     const lockedProg =
       (stu.program && SVU_PROGRAMS[stu.program] && stu.program) ||
       Object.keys(SVU_PROGRAMS || {})[0] ||
@@ -2396,7 +3172,7 @@
               </div>
             </div>
             <div class="col-md-7">
-              <input type="text" id="pfFilterQuery" class="form-control form-control-sm" placeholder="ابحث برمز المادة (مثال: IPG203) أو نوع الوظيفة..." />
+              <input type="text" id="pfFilterQuery" class="form-control form-control-sm" value="${esc(cleanPrefill)}" placeholder="ابحث برمز المادة (مثال: IPG203) أو نوع الوظيفة..." />
             </div>
           </div>
           <div id="pfPostsListWrap" class="d-flex flex-column gap-2" style="max-height:360px;overflow-y:auto;"></div>
@@ -2412,7 +3188,7 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold mb-1">رمز المادة <span class="text-danger">*</span></label>
-                <input type="text" id="pfNewCourse" class="form-control form-control-sm text-uppercase" dir="ltr" placeholder="مثال: IWB101" required />
+                <input type="text" id="pfNewCourse" class="form-control form-control-sm text-uppercase" dir="ltr" value="${esc(cleanPrefill)}" placeholder="مثال: IWB101" required />
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold mb-1">نوع العمل المطلوب</label>
@@ -2720,7 +3496,7 @@
   }
 
   /* =========================================================
-     9. الأداة 8: نظام «كروب الشلّة» والطلبات الجماعية (Group Orders)
+9. الأداة 8: نظام «كروب الشلّة» والطلبات الجماعية (Group Orders)
      ========================================================= */
   function openGroupOrdersHub() {
     const stu = getStudent();
@@ -3147,7 +3923,7 @@
   }
 
   /* =========================================================
-     10. الأداة 9: الإسعاف السريع لطلاب الجامعة الافتراضية
+10. الأداة 9: الإسعاف السريع لطلاب الجامعة الافتراضية
      ========================================================= */
   function openQuickLinks() {
     const links =
@@ -3184,7 +3960,7 @@
   }
 
   /* =========================================================
-     11. مرشد اختيار الخدمة (30 ثانية) + جولة الضيف + البحث الموحّد + الثيمات
+11. مرشد اختيار الخدمة (30 ثانية) + جولة الضيف + البحث الموحّد + الثيمات
      ========================================================= */
   function openServiceQuiz() {
     const bodyHtml = `
@@ -3286,7 +4062,7 @@
         <div class="col-md-6">
           <div class="p-3 bg-light border rounded-4 h-100">
             <div class="fw-bold text-warning-emphasis small mb-1"><i class="bi bi-tools me-1"></i> أدوات مجانية بالكامل</div>
-            <div class="small text-muted">حاسبة النجاح، خريطة الخطة الدراسية، محاكي الامتحان، دمج PDF، وغرفة التركيز بدون أي رسوم.</div>
+            <div class="small text-muted">موادي هالفصل، حاسبة النجاح، شجرة الخطة الدراسية، محاكي الامتحان، دمج PDF، وغرفة التركيز بدون أي رسوم.</div>
           </div>
         </div>
         <div class="col-md-6">
@@ -3334,6 +4110,16 @@
 
       const quickTools = [
         {
+          feat: "studyPlanMap",
+          title: "موادي هالفصل (لوحة موادي السريعة)",
+          fn: "openMySemesterHub",
+        },
+        {
+          feat: "studyPlanMap",
+          title: "شجرة المسار والخطة الدراسية",
+          fn: "openStudyPlanMap",
+        },
+        {
           feat: "passCalculator",
           title: "حاسبة العلامة النهائية والنجاح",
           fn: "openPassCalculator",
@@ -3342,11 +4128,6 @@
           feat: "mofadalaRadar",
           title: "رادار المفاضلة والرسوم",
           fn: "openMofadalaRadar",
-        },
-        {
-          feat: "studyPlanMap",
-          title: "خريطة الخطة الدراسية",
-          fn: "openStudyPlanMap",
         },
         {
           feat: "mockExam",
@@ -3528,7 +4309,7 @@
   }
 
   /* =========================================================
-     12. التصويت الأسبوعي الحي + المساعد الذكي العائم (Smart Bot)
+12. التصويت الأسبوعي الحي + المساعد الذكي العائم (Smart Bot)
      ========================================================= */
   async function votePoll(pollId, optionId) {
     if (typeof SVU_V2_MANAGER === "undefined") return;
@@ -3802,11 +4583,15 @@
 
     closeBtn?.addEventListener("click", () => panel.classList.add("d-none"));
   }
+
   /* =========================================================
-     13. التهيئة التلقائية وتصدير الواجهة SVU_TOOLS
+13. التهيئة التلقائية وتصدير الواجهة SVU_TOOLS
      ========================================================= */
   window.SVU_TOOLS = {
     renderHomeV2Sections,
+    renderHomeSemesterHub,
+    openMySemesterHub,
+    toggleEnrolledCourseQuick,
     openPassCalculator,
     openMofadalaRadar,
     openStudyPlanMap,
@@ -3851,4 +4636,4 @@
     bootTools();
   }
 })();
-/* === نهاية ملف assets/js/svu-tools.js (v2.3 الكامل) === */
+/* === نهاية ملف assets/js/svu-tools.js (v2.4 الكامل) === */

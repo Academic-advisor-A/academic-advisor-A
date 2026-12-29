@@ -1,6 +1,6 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأجواء والثيمات الشاملة
-   الملف: assets/js/svu-effects.js (v2.3 - ساعة حية بالثواني والتاريخ + أيقونة ألوان موحّدة)
+   الملف: assets/js/svu-effects.js (v2.4.0 - موسم رأس السنة التفاعلي + التوافق مع السحب الأفقي)
    ========================================================= */
 
 (function () {
@@ -167,11 +167,13 @@
       : "تخفيف الحركة وإيقاف المؤثرات";
     btn.innerHTML = paused
       ? '<i class="bi bi-pause-circle"></i>'
-      : '<i class="bi bi-snow2"></i>';
+      : _currentSeason === "new_year"
+        ? '<i class="bi bi-stars"></i>'
+        : '<i class="bi bi-snow2"></i>';
   }
 
   /* =========================================================
-3. محرك الأجواء والمواسم الحيّة (9 أنماط عبر Canvas خفيف)
+3. محرك الأجواء والمواسم الحيّة (10 أنماط شاملة موسم رأس السنة)
      ========================================================= */
   function ensureSeasonCanvas() {
     if (_seasonCanvas && document.body.contains(_seasonCanvas)) {
@@ -191,8 +193,133 @@
     _seasonCanvas.height = window.innerHeight;
   }
 
+  function getFestiveYearNumber() {
+    const now = new Date();
+    return now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear();
+  }
+
+  function renderNewYearTreeWidget(season) {
+    let widget = document.getElementById("svuNewYearTreeWidget");
+    if (season !== "new_year" || isUserReducedMotion()) {
+      if (widget) widget.remove();
+      return;
+    }
+
+    if (widget) return;
+
+    const yearNum = getFestiveYearNumber();
+    widget = document.createElement("div");
+    widget.id = "svuNewYearTreeWidget";
+    widget.setAttribute("role", "button");
+    widget.setAttribute("tabindex", "0");
+    widget.setAttribute("title", "اضغط للاحتفال بالعام الجديد " + yearNum);
+    widget.setAttribute("aria-label", "شجرة رأس السنة التفاعلية");
+
+    widget.innerHTML =
+      '<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      "  <defs>" +
+      '    <linearGradient id="svuTreeGrad1" x1="0" y1="0" x2="0" y2="1">' +
+      '      <stop offset="0%" stop-color="#22c55e" />' +
+      '      <stop offset="100%" stop-color="#14532d" />' +
+      "    </linearGradient>" +
+      '    <linearGradient id="svuTreeGrad2" x1="0" y1="0" x2="0" y2="1">' +
+      '      <stop offset="0%" stop-color="#16a34a" />' +
+      '      <stop offset="100%" stop-color="#052e16" />' +
+      "    </linearGradient>" +
+      '    <linearGradient id="svuStarGrad" x1="0" y1="0" x2="1" y2="1">' +
+      '      <stop offset="0%" stop-color="#fef08a" />' +
+      '      <stop offset="100%" stop-color="#f59e0b" />' +
+      "    </linearGradient>" +
+      "  </defs>" +
+      // جذع الشجرة
+      '  <rect x="43" y="96" width="14" height="16" rx="3" fill="#78350f" />' +
+      '  <rect x="45" y="96" width="4" height="16" rx="2" fill="#92400e" opacity="0.6" />' +
+      // الطبقة السفلية
+      '  <path d="M50 56 L14 98 Q50 104 86 98 Z" fill="url(#svuTreeGrad2)" />' +
+      '  <path d="M22 92 Q50 97 78 92" fill="none" stroke="rgba(224,242,254,0.55)" stroke-width="2.2" stroke-linecap="round" />' +
+      // الطبقة الوسطى
+      '  <path d="M50 38 L21 75 Q50 81 79 75 Z" fill="url(#svuTreeGrad1)" />' +
+      '  <path d="M28 70 Q50 75 72 70" fill="none" stroke="rgba(253,224,71,0.55)" stroke-width="1.8" stroke-dasharray="3 4" stroke-linecap="round" />' +
+      // الطبقة العلوية
+      '  <path d="M50 20 L29 52 Q50 57 71 52 Z" fill="url(#svuTreeGrad1)" />' +
+      '  <path d="M35 47 Q50 51 65 47" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.8" stroke-linecap="round" />' +
+      // نجمة القمة
+      '  <polygon class="svu-ny-star" points="50,5 53.2,12 60.8,12.8 55,17.6 56.7,25 50,21 43.3,25 45,17.6 39.2,12.8 46.8,12" fill="url(#svuStarGrad)" />' +
+      // أضواء الزينة المتلألئة
+      '  <circle class="svu-ny-bulb b1" cx="44" cy="40" r="2.8" fill="#ef4444" style="color:#ef4444" />' +
+      '  <circle class="svu-ny-bulb b2" cx="57" cy="44" r="2.6" fill="#fde047" style="color:#fde047" />' +
+      '  <circle class="svu-ny-bulb b3" cx="37" cy="63" r="3" fill="#38bdf8" style="color:#38bdf8" />' +
+      '  <circle class="svu-ny-bulb b4" cx="51" cy="60" r="2.8" fill="#f59e0b" style="color:#f59e0b" />' +
+      '  <circle class="svu-ny-bulb b1" cx="63" cy="66" r="2.9" fill="#ef4444" style="color:#ef4444" />' +
+      '  <circle class="svu-ny-bulb b2" cx="30" cy="86" r="3.1" fill="#fde047" style="color:#fde047" />' +
+      '  <circle class="svu-ny-bulb b3" cx="46" cy="83" r="3.1" fill="#ec4899" style="color:#ec4899" />' +
+      '  <circle class="svu-ny-bulb b4" cx="60" cy="88" r="3" fill="#38bdf8" style="color:#38bdf8" />' +
+      '  <circle class="svu-ny-bulb b1" cx="72" cy="84" r="2.8" fill="#22c55e" style="color:#22c55e" />' +
+      // هدايا صغيرة أسفل الشجرة
+      '  <rect x="24" y="102" width="14" height="10" rx="2" fill="#dc2626" />' +
+      '  <rect x="30" y="102" width="2.5" height="10" fill="#fde047" />' +
+      '  <rect x="62" y="103" width="13" height="9" rx="2" fill="#2563eb" />' +
+      '  <rect x="67.5" y="103" width="2.5" height="9" fill="#f59e0b" />' +
+      "</svg>" +
+      '<span class="svu-ny-tree-badge">' +
+      yearNum +
+      " ✨</span>";
+
+    const celebrateTree = function () {
+      widget.classList.add("is-sparkling");
+      setTimeout(function () {
+        widget.classList.remove("is-sparkling");
+      }, 420);
+
+      const rect = widget.getBoundingClientRect();
+      launchConfetti({
+        count: 68,
+        x: rect.left + rect.width / 2,
+        y: rect.top + 24,
+        colors: ["#fde047", "#ef4444", "#22c55e", "#38bdf8", "#ffffff"],
+      });
+
+      if (typeof svuVibrate === "function") svuVibrate([18, 28, 18]);
+      if (typeof showToast === "function") {
+        showToast(
+          "كل عام وأنت بألف خير! نتمنى لك عام " +
+            yearNum +
+            " مليئاً بالتفوق والنجاح في SVU 🎄✨",
+          "success",
+          "عام جديد سعيد",
+        );
+      }
+    };
+
+    widget.addEventListener("click", celebrateTree);
+    widget.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        celebrateTree();
+      }
+    });
+
+    document.body.appendChild(widget);
+  }
+
   function renderSeasonTopDecor(season) {
     let wrap = document.getElementById("svuSeasonDecorTop");
+
+    if (season === "new_year" && !isUserReducedMotion()) {
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "svuSeasonDecorTop";
+        document.body.appendChild(wrap);
+      }
+      const dotsCount = window.innerWidth < 600 ? 10 : 20;
+      let dotsHtml = "";
+      for (let i = 0; i < dotsCount; i++) {
+        dotsHtml += '<span class="svu-ny-light-dot"></span>';
+      }
+      wrap.innerHTML = '<div class="svu-ny-garland">' + dotsHtml + "</div>";
+      return;
+    }
+
     const decorMap = {
       ramadan: [
         "bi-moon-stars-fill",
@@ -261,6 +388,7 @@
     const baseMap = {
       snow: isMobile ? 28 : 54,
       christmas: isMobile ? 28 : 52,
+      new_year: isMobile ? 28 : 54,
       ramadan: isMobile ? 22 : 42,
       graduation: isMobile ? 26 : 48,
       tech: isMobile ? 22 : 44,
@@ -300,6 +428,29 @@
       if (base.shape === "snow") {
         base.r = (9 + Math.random() * 11) * depth;
         base.rotSpeed = (Math.random() - 0.5) * 0.025;
+      }
+    } else if (season === "new_year") {
+      const roll = Math.random();
+      if (roll < 0.46) {
+        base.color = "#ffffff";
+        base.shape = "snow";
+        base.r = (8 + Math.random() * 10) * depth;
+        base.vy = (0.48 + Math.random() * 0.95) * depth;
+        base.rotSpeed = (Math.random() - 0.5) * 0.022;
+      } else if (roll < 0.8) {
+        const starPalette = ["#fde047", "#f59e0b", "#38bdf8", "#fef08a"];
+        base.color =
+          starPalette[Math.floor(Math.random() * starPalette.length)];
+        base.shape = "star";
+        base.r = 2.4 + Math.random() * 3.2;
+        base.vy = (0.35 + Math.random() * 0.7) * depth;
+      } else {
+        const festPalette = ["#ef4444", "#22c55e", "#fbbf24"];
+        base.color =
+          festPalette[Math.floor(Math.random() * festPalette.length)];
+        base.shape = "spark";
+        base.r = 2.2 + Math.random() * 2.8;
+        base.vy = (0.4 + Math.random() * 0.8) * depth;
       }
     } else if (season === "ramadan") {
       base.color = Math.random() > 0.35 ? "#fbbf24" : "#fef08a";
@@ -463,7 +614,9 @@
     }
     const decor = document.getElementById("svuSeasonDecorTop");
     if (decor) decor.remove();
-    document.body.classList.remove("svu-season-snow");
+    const tree = document.getElementById("svuNewYearTreeWidget");
+    if (tree) tree.remove();
+    document.body.classList.remove("svu-season-snow", "svu-season-new_year");
   }
 
   function startSeason(season, intensity) {
@@ -478,10 +631,13 @@
 
     if (_currentSeason === "snow" || _currentSeason === "christmas") {
       document.body.classList.add("svu-season-snow");
+    } else if (_currentSeason === "new_year") {
+      document.body.classList.add("svu-season-new_year");
     }
 
     const canvas = ensureSeasonCanvas();
     renderSeasonTopDecor(_currentSeason);
+    renderNewYearTreeWidget(_currentSeason);
     const count = getParticleCount(_currentSeason, _currentIntensity);
     _particles = [];
     for (let i = 0; i < count; i++) {
@@ -601,11 +757,19 @@
 
     let key = mode;
     if (key === "auto") {
-      const h = new Date().getHours();
-      if (h >= 5 && h < 11) key = "morning";
-      else if (h >= 11 && h < 17) key = "noon";
-      else if (h >= 17 && h < 20) key = "sunset";
-      else key = "night";
+      if (
+        shouldRunSeasonOnThisPage() &&
+        typeof SVU_CONFIG !== "undefined" &&
+        SVU_CONFIG.seasonEffect === "new_year"
+      ) {
+        key = "new_year";
+      } else {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 11) key = "morning";
+        else if (h >= 11 && h < 17) key = "noon";
+        else if (h >= 17 && h < 20) key = "sunset";
+        else key = "night";
+      }
     }
 
     const map = {
@@ -644,6 +808,12 @@
         icon: "bi-brightness-high-fill",
         label: "أجواء صيفية مشرقة",
         stars: false,
+      },
+      new_year: {
+        cls: "sky-newyear",
+        icon: "bi-stars",
+        label: "عام " + getFestiveYearNumber() + " سعيد ومليء بالتفوق 🎄",
+        stars: true,
       },
     };
     return map[key] || map.night;
@@ -1245,6 +1415,7 @@
   window._svuPtrBound = true;
 
   const THRESHOLD = 72; // مسافة السحب المطلوبة للتحديث
+  let startX = 0;
   let startY = 0;
   let pulling = false;
   let readyTriggered = false;
@@ -1273,9 +1444,9 @@
     "touchstart",
     function (e) {
       if (refreshing) return;
-      // لا يعمل إذا لم نكن بأعلى الصفحة أو إذا كانت هناك نافذة Modal مفتوحة
       if (window.scrollY > 2 || document.querySelector(".modal.show")) return;
       if (!e.touches || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       pulling = true;
       readyTriggered = false;
@@ -1287,8 +1458,17 @@
     "touchmove",
     function (e) {
       if (!pulling || refreshing) return;
+      const currentX = e.touches[0].clientX;
       const currentY = e.touches[0].clientY;
+      const dx = Math.abs(currentX - startX);
       const delta = currentY - startY;
+
+      // السماح بإيماءة السحب الأفقي للتنقل بين التبويبات دون تداخل
+      if (dx > 12 && dx > delta) {
+        pulling = false;
+        resetPtr();
+        return;
+      }
 
       if (delta <= 6 || window.scrollY > 2) {
         if (ptrEl) resetPtr();
@@ -1301,7 +1481,6 @@
       const ring = el.querySelector(".svu-ptr-icon-ring");
       const label = el.querySelector(".svu-ptr-label");
 
-      // مقاومة مطّاطية ناعمة تشبه التطبيقات الأصلية
       const damped = Math.min(110, Math.pow(delta, 0.84));
       const progress = Math.min(1, damped / THRESHOLD);
 
@@ -1355,6 +1534,7 @@
     { passive: true },
   );
 })();
+
 /* =========================================================
    الحركات التفاعلية الإضافية (شريط التقدّم + الاهتزاز اللمسي + عدّاد الأرقام)
    ========================================================= */
@@ -1484,6 +1664,7 @@
     bootInteractivePolish();
   }
 })();
+
 /* =========================================================
    حزمة الاحترافية v2.3
    (شيمر التحميل + سحب Bottom Sheet + شاشة الانطلاق + بطاقة التثبيت + تفاعل النسخ)
@@ -1653,7 +1834,6 @@
 
     try {
       const lastDismiss = Number(localStorage.getItem(DISMISS_KEY) || 0);
-      // لا تظهر مجدداً لمدة 5 أيام إذا أغلقها الطالب
       if (lastDismiss && Date.now() - lastDismiss < 5 * 24 * 60 * 60 * 1000) {
         return;
       }
@@ -1730,7 +1910,6 @@
       }, 2400);
     });
 
-    // عرض الإرشاد الخفيف لمستخدمي الآيفون على Safari
     const ua = navigator.userAgent || "";
     const isIosSafari =
       /iPhone|iPad|iPod/i.test(ua) &&

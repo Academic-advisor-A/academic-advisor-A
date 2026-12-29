@@ -1,9 +1,9 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - Service Worker ذكي (Network-First)
-   الإصدار v2.1 المحصّن (Firebase Auth + عزل الجلسات)
+   الإصدار v2.4 المحصّن (Firebase Auth + عزل الجلسات + تحديث v2.4)
    ========================================================= */
 
-const CACHE_NAME = "svu-advisor-v2-4-4";
+const CACHE_NAME = "svu-advisor-v2-4-5";
 
 const PRECACHE_URLS = [
   "./",

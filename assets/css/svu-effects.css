@@ -1,6 +1,6 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأجواء والثيمات الشاملة
-   الملف: assets/css/svu-effects.css (v2.3.7)
+   الملف: assets/css/svu-effects.css (v2.4.0)
    يعمل على: الواجهة الرئيسية + لوحة الطالب + صفحة التنزيل + لوحة التحكم
    ========================================================= */
 
@@ -495,7 +495,7 @@ body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
   z-index: 10050;
 }
 
-/* زينة أعلى الشاشة (رمضان / الأعياد / التخرج) */
+/* زينة أعلى الشاشة (رمضان / الأعياد / التخرج / رأس السنة) */
 #svuSeasonDecorTop {
   position: fixed;
   top: 0;
@@ -551,12 +551,14 @@ body.dark-mode[data-svu-theme]:not([data-svu-theme="default"])
   }
 }
 
-/* تراكم ثلج خفيف وأنيق على حواف البطاقات عند تفعيل موسم الثلج */
-body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge {
+/* تراكم ثلج خفيف وأنيق على حواف البطاقات عند تفعيل موسم الثلج أو رأس السنة */
+body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge,
+body.svu-season-new_year:not(.svu-reduced-motion) .svu-snow-edge {
   position: relative;
 }
 
-body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge::after {
+body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge::after,
+body.svu-season-new_year:not(.svu-reduced-motion) .svu-snow-edge::after {
   content: "";
   position: absolute;
   top: 0;
@@ -730,6 +732,11 @@ body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge::after {
 
 .svu-sky-banner.sky-summer {
   background: linear-gradient(125deg, #0f766e 0%, #0ea5e9 55%, #f59e0b 120%);
+}
+
+.svu-sky-banner.sky-newyear {
+  background: linear-gradient(125deg, #052e16 0%, #0f2942 52%, #7f1d1d 125%);
+  border-color: rgba(253, 224, 71, 0.35);
 }
 
 .svu-sky-orb {
@@ -1041,7 +1048,8 @@ body.svu-season-snow:not(.svu-reduced-motion) .svu-snow-edge::after {
 10. احترام تفضيل تخفيف الحركة (للمستخدم أو للنظام)
    ========================================================= */
 body.svu-reduced-motion #svuSeasonCanvas,
-body.svu-reduced-motion #svuSeasonDecorTop {
+body.svu-reduced-motion #svuSeasonDecorTop,
+body.svu-reduced-motion #svuNewYearTreeWidget {
   opacity: 0 !important;
   display: none !important;
 }
@@ -1049,14 +1057,19 @@ body.svu-reduced-motion #svuSeasonDecorTop {
 body.svu-reduced-motion .svu-aurora-blob,
 body.svu-reduced-motion .svu-btn-shimmer::after,
 body.svu-reduced-motion .svu-marquee-track,
-body.svu-reduced-motion .svu-bell-ringing {
+body.svu-reduced-motion .svu-bell-ringing,
+body.svu-reduced-motion .svu-ny-bulb,
+body.svu-reduced-motion .svu-ny-star,
+body.svu-reduced-motion .svu-tracker-step.is-active .svu-tracker-dot {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .svu-aurora-blob,
   .svu-btn-shimmer::after,
-  .svu-decor-hang {
+  .svu-decor-hang,
+  .svu-ny-bulb,
+  .svu-ny-star {
     animation: none !important;
   }
 }
@@ -1276,10 +1289,8 @@ body[data-svu-page="admin"] main .card {
 }
 
 /* =========================================================
-12. إخفاء زر المؤثرات تلقائياً داخل الأدوات والصفحات الداخلية + وضوح خانات الأرقام بالموبايل
+12. إخفاء زر المؤثرات داخل الصفحات الداخلية + حزمة الاحترافية v2.3
    ========================================================= */
-
-/* إخفاء زر المؤثرات تلقائياً فور فتح أي أداة أو نافذة منبثقة أو المساعد الذكي */
 body.modal-open #svuMotionToggleBtn,
 body:has(.modal.show) #svuMotionToggleBtn,
 body:has(.offcanvas.show) #svuMotionToggleBtn,
@@ -1290,7 +1301,6 @@ body:has(#svuSmartBotPanel:not(.d-none)) #svuMotionToggleBtn {
   transform: scale(0.8);
 }
 
-/* حصر زر المؤثرات بالواجهة الرئيسية فقط (يختفي في تقديم الطلب وحسابي وطلباتي والدخول) */
 body:has(#orderRequestForm) #svuMotionToggleBtn,
 body:has(#orderAuthGuard) #svuMotionToggleBtn,
 body:has(#profileMainContent) #svuMotionToggleBtn,
@@ -1301,7 +1311,6 @@ body:has(#studentLoginForm) #svuMotionToggleBtn {
   display: none !important;
 }
 
-/* ضمان وضوح الأرقام داخل حقول رتب الولاء وشرائح طلب الشلّة على شاشات الموبايل */
 #mcLoyaltyTiersEditor input[type="number"],
 #mcGroupTiersEditor input[type="number"] {
   min-width: 68px !important;
@@ -1314,13 +1323,12 @@ body:has(#studentLoginForm) #svuMotionToggleBtn {
   white-space: nowrap;
   font-size: 0.78rem;
 }
-/* إلغاء سهم التحديث الافتراضي للمتصفح */
+
 html,
 body {
   overscroll-behavior-y: contain;
 }
 
-/* حاوية السحب للتحديث التفاعلي A+ */
 .svu-ptr-indicator {
   position: fixed;
   top: 0;
@@ -1379,11 +1387,7 @@ body {
     transform: rotate(360deg);
   }
 }
-/* =========================================================
-   الحركات التفاعلية الإضافية (بدون السحب للتحديث)
-   ========================================================= */
 
-/* 1. انتقال سلس بين صفحات المنصة (Chrome / Android PWA) */
 @view-transition {
   navigation: auto;
 }
@@ -1394,7 +1398,6 @@ body {
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 2. شريط التقدّم الذهبي الرفيع أعلى الشاشة (RTL من اليمين لليسار) */
 .svu-scroll-progress {
   position: fixed;
   top: 0;
@@ -1408,7 +1411,6 @@ body {
   transition: width 0.08s linear;
 }
 
-/* 3. ارتداد مطّاطي وخط ذهبي لشريط التنقل السفلي */
 .svu-bottom-nav .svu-bottom-item {
   position: relative;
   transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1447,18 +1449,13 @@ body {
   }
 }
 
-/* 4. لمسة ضغط مرنة للبطاقات والصفوف التفاعلية على الموبايل */
 .svu-tool-card:active,
 .svu-service-row:active,
 .dash-stat-card:active,
 .svu-order-card:active {
   transform: scale(0.97) !important;
 }
-/* =========================================================
-   حزمة الاحترافية v2.3 (شيمر + Bottom Sheet + Splash + Install + Copy)
-   ========================================================= */
 
-/* 1. هياكل التحميل الشيمر (Skeleton Shimmer) */
 .svu-skel-card {
   background-color: var(--surface);
   border: 1px solid var(--border-color);
@@ -1508,7 +1505,6 @@ body.dark-mode .svu-skel-box::after {
   }
 }
 
-/* 2. تحويل النوافذ المنبثقة على الموبايل إلى Bottom Sheets منزلقة من الأسفل */
 @media (max-width: 575.98px) {
   .modal:not(#homeImageZoomModal) .modal-dialog {
     margin: 0 !important;
@@ -1542,7 +1538,6 @@ body.dark-mode .svu-skel-box::after {
     cursor: grab;
   }
 
-  /* مقبض السحب الصغير أعلى النافذة السفلية */
   .modal:not(#homeImageZoomModal) .modal-header::before {
     content: "";
     position: absolute;
@@ -1566,7 +1561,6 @@ body.dark-mode .svu-skel-box::after {
   }
 }
 
-/* 3. شاشة الانطلاق السريعة بشعار التطبيق (Splash Screen) */
 .svu-splash-overlay {
   position: fixed;
   inset: 0;
@@ -1636,7 +1630,6 @@ body.dark-mode .svu-skel-box::after {
   }
 }
 
-/* 4. بطاقة تثبيت التطبيق الذكية (PWA Install Banner) */
 .svu-install-banner {
   position: fixed;
   bottom: 78px;
@@ -1674,7 +1667,6 @@ body.dark-mode .svu-skel-box::after {
   }
 }
 
-/* 5. تفاعل أزرار النسخ (Copy Micro-Feedback) */
 .svu-btn-copied {
   background-color: #16a34a !important;
   border-color: #16a34a !important;
@@ -1683,4 +1675,775 @@ body.dark-mode .svu-skel-box::after {
   transition:
     background-color 0.2s ease,
     transform 0.16s ease !important;
+}
+/* =========================================================
+13. موسم رأس السنة — شجرة رأس السنة المضيئة + حبل الزينة المتلألئ
+   ========================================================= */
+.svu-ny-garland {
+  position: relative;
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 0 12px;
+}
+
+.svu-ny-garland::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(253, 224, 71, 0.2),
+    rgba(253, 224, 71, 0.72),
+    rgba(253, 224, 71, 0.2)
+  );
+}
+
+.svu-ny-light-dot {
+  position: relative;
+  width: 10px;
+  height: 14px;
+  margin-top: 5px;
+  border-radius: 50% 50% 60% 60%;
+  background: var(--ny-c, #fbbf24);
+  box-shadow: 0 0 12px var(--ny-c, #fbbf24);
+  animation: svuNyBlink 1.8s ease-in-out infinite alternate;
+}
+
+.svu-ny-light-dot:nth-child(3n + 1) {
+  --ny-c: #ef4444;
+  animation-delay: 0.15s;
+}
+.svu-ny-light-dot:nth-child(3n + 2) {
+  --ny-c: #fbbf24;
+  animation-delay: 0.65s;
+}
+.svu-ny-light-dot:nth-child(3n) {
+  --ny-c: #38bdf8;
+  animation-delay: 1.15s;
+}
+.svu-ny-light-dot:nth-child(4n) {
+  --ny-c: #22c55e;
+  animation-delay: 0.45s;
+}
+
+@keyframes svuNyBlink {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.88);
+    filter: brightness(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.12);
+    filter: brightness(1.3);
+  }
+}
+
+/* مجسّم شجرة رأس السنة التفاعلي في زاوية الشاشة */
+#svuNewYearTreeWidget {
+  position: fixed;
+  bottom: 18px;
+  right: 16px;
+  z-index: 1020;
+  width: 82px;
+  height: 106px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.34));
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.25s ease;
+}
+
+#svuNewYearTreeWidget:hover {
+  transform: scale(1.07) translateY(-3px);
+}
+
+#svuNewYearTreeWidget.is-sparkling {
+  transform: scale(1.14) translateY(-6px);
+}
+
+#svuNewYearTreeWidget svg {
+  width: 78px;
+  height: 96px;
+  overflow: visible;
+}
+
+.svu-ny-star {
+  transform-origin: 50px 15px;
+  animation: svuNyStarGlow 2.2s ease-in-out infinite;
+}
+
+@keyframes svuNyStarGlow {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 6px #fde047);
+  }
+  50% {
+    transform: scale(1.16) rotate(10deg);
+    filter: drop-shadow(0 0 14px #f59e0b);
+  }
+}
+
+.svu-ny-bulb {
+  animation: svuNyBulbPulse 1.6s ease-in-out infinite alternate;
+}
+
+.svu-ny-bulb.b2 {
+  animation-delay: 0.4s;
+}
+.svu-ny-bulb.b3 {
+  animation-delay: 0.85s;
+}
+.svu-ny-bulb.b4 {
+  animation-delay: 1.2s;
+}
+
+@keyframes svuNyBulbPulse {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 5px currentColor);
+  }
+}
+
+.svu-ny-tree-badge {
+  margin-top: -6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b91c1c, #dc2626);
+  border: 1px solid rgba(253, 224, 71, 0.7);
+  color: #fef08a;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.45);
+}
+
+/* ضبط موضع الشجرة في الموبايل وصفحة التحميل ولوحة التحكم */
+@media (max-width: 991.98px) {
+  body.has-bottom-nav #svuNewYearTreeWidget {
+    bottom: 74px;
+    right: 8px;
+    width: 64px;
+    height: 84px;
+  }
+
+  body.has-bottom-nav #svuNewYearTreeWidget svg {
+    width: 60px;
+    height: 76px;
+  }
+
+  body[data-svu-page="admin"] #svuNewYearTreeWidget {
+    bottom: 72px;
+    right: 8px;
+    width: 58px;
+    height: 76px;
+    opacity: 0.92;
+  }
+}
+
+body[data-svu-page="admin"] #svuNewYearTreeWidget {
+  left: 18px;
+  right: auto;
+}
+
+body.modal-open #svuNewYearTreeWidget,
+body:has(.modal.show) #svuNewYearTreeWidget,
+body:has(.offcanvas.show) #svuNewYearTreeWidget,
+body:has(#svuSmartBotPanel:not(.d-none)) #svuNewYearTreeWidget {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: scale(0.75);
+}
+
+/* =========================================================
+14. بطاقة هوية الطالب الرقمية 3D الهولوغرافية (profile.html)
+   ========================================================= */
+.svu-id-card-scene {
+  perspective: 1100px;
+  width: 100%;
+}
+
+.svu-id-card-3d {
+  --id-rx: 0deg;
+  --id-ry: 0deg;
+  --id-gx: 50%;
+  --id-gy: 50%;
+  position: relative;
+  border-radius: 22px;
+  padding: 20px 20px 18px;
+  color: #f8fafc;
+  background:
+    radial-gradient(
+      circle at 12% 15%,
+      rgba(245, 158, 11, 0.28),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 88% 85%,
+      rgba(56, 189, 248, 0.24),
+      transparent 52%
+    ),
+    linear-gradient(135deg, #091727 0%, #0f2942 48%, #1e3a8a 100%);
+  border: 1px solid rgba(253, 224, 71, 0.34);
+  box-shadow:
+    0 20px 42px rgba(7, 17, 31, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--id-rx)) rotateY(var(--id-ry));
+  transition:
+    transform 0.16s ease-out,
+    box-shadow 0.25s ease;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.svu-id-card-3d::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 120deg at var(--id-gx) var(--id-gy),
+    transparent 0deg,
+    rgba(253, 224, 71, 0.16) 55deg,
+    rgba(56, 189, 248, 0.14) 115deg,
+    rgba(192, 132, 252, 0.12) 175deg,
+    transparent 230deg
+  );
+  opacity: 0.72;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.svu-id-card-glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--id-gx) var(--id-gy),
+    rgba(255, 255, 255, 0.26),
+    transparent 65%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.svu-id-card-inner {
+  position: relative;
+  z-index: 2;
+  transform: translateZ(16px);
+}
+
+.svu-id-chip-gold {
+  width: 38px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.25);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.svu-id-chip-gold::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  border-radius: 3px;
+}
+
+.svu-id-qr-box {
+  width: 82px;
+  height: 82px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.svu-id-qr-box img,
+.svu-id-qr-box canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.svu-id-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+/* =========================================================
+15. شريط التتبع الحي المتحرك للطلبات (student-dashboard.html)
+   ========================================================= */
+.svu-order-tracker {
+  background: rgba(15, 41, 66, 0.04);
+  border: 1px solid var(--border-color, rgba(15, 41, 66, 0.1));
+  border-radius: 14px;
+  padding: 12px 12px 10px;
+  margin-bottom: 12px;
+}
+
+body.dark-mode .svu-order-tracker {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.svu-tracker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+}
+
+.svu-tracker-pct {
+  font-weight: 800;
+  color: var(--svu-fx-primary, #0f2942);
+  background: rgba(245, 158, 11, 0.16);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+body.dark-mode .svu-tracker-pct {
+  color: #fde68a;
+}
+
+.svu-tracker-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  align-items: start;
+}
+
+.svu-tracker-rail::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 12%;
+  left: 12%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  z-index: 0;
+}
+
+.svu-tracker-progress-fill {
+  position: absolute;
+  top: 14px;
+  right: 12%;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #f59e0b);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  z-index: 1;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.svu-tracker-step {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+.svu-tracker-dot {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--surface, #ffffff);
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  transition: all 0.25s ease;
+}
+
+.svu-tracker-step.is-done .svu-tracker-dot {
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  border-color: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+}
+
+.svu-tracker-step.is-active .svu-tracker-dot {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fde68a;
+  color: #ffffff;
+  animation: svuTrackerPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes svuTrackerPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.58);
+    transform: scale(1);
+  }
+  55% {
+    box-shadow: 0 0 0 9px rgba(245, 158, 11, 0);
+    transform: scale(1.08);
+  }
+}
+
+.svu-tracker-label {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  line-height: 1.25;
+}
+
+.svu-tracker-step.is-done .svu-tracker-label {
+  color: #16a34a;
+}
+
+.svu-tracker-step.is-active .svu-tracker-label {
+  color: var(--svu-fx-primary, #0f2942);
+}
+
+body.dark-mode .svu-tracker-step.is-active .svu-tracker-label {
+  color: #fde68a;
+}
+
+.svu-order-tracker.is-cancelled {
+  background: rgba(220, 38, 38, 0.07);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+/* =========================================================
+16. شجرة المسار التفاعلية للمواد + قسم «موادي هالفصل» (svu-tools.js)
+   ========================================================= */
+.svu-semester-hub {
+  background: linear-gradient(
+    135deg,
+    rgba(15, 41, 66, 0.05) 0%,
+    rgba(245, 158, 11, 0.08) 100%
+  );
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 18px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+body.dark-mode .svu-semester-hub {
+  background: linear-gradient(
+    135deg,
+    rgba(15, 41, 66, 0.45) 0%,
+    rgba(245, 158, 11, 0.12) 100%
+  );
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.svu-sem-courses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.svu-sem-course-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-color, rgba(15, 41, 66, 0.12));
+  border-right: 4px solid #0284c7;
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 9px;
+  box-shadow: 0 4px 14px rgba(15, 41, 66, 0.05);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.svu-sem-course-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(15, 41, 66, 0.11);
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+body.dark-mode .svu-sem-course-card {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+  border-right-color: #38bdf8;
+}
+
+.svu-sem-action-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.svu-sem-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid var(--border-color, rgba(15, 41, 66, 0.14));
+  background: var(--surface-alt, #f8fafc);
+  color: var(--text-dark, #0f172a);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.svu-sem-chip-btn:hover {
+  background: var(--svu-fx-primary, #0f2942);
+  color: #ffffff;
+  border-color: var(--svu-fx-primary, #0f2942);
+}
+
+body.dark-mode .svu-sem-chip-btn {
+  background: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* شجرة المسار التفاعلية للخطة الدراسية */
+.svu-skill-tree-wrap {
+  position: relative;
+  padding: 10px 4px 6px;
+}
+
+.svu-tree-svg-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+.svu-tree-edge {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.32);
+  stroke-width: 2;
+  transition:
+    stroke 0.22s ease,
+    stroke-width 0.22s ease,
+    opacity 0.22s ease;
+}
+
+.svu-tree-edge.is-prereq {
+  stroke: #f59e0b;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.55));
+}
+
+.svu-tree-edge.is-unlocks {
+  stroke: #0ea5e9;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px rgba(14, 165, 233, 0.55));
+}
+
+.svu-tree-edge.is-dimmed {
+  opacity: 0.14;
+}
+
+.svu-tree-level {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 18px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(15, 41, 66, 0.03);
+  border: 1px dashed rgba(148, 163, 184, 0.32);
+}
+
+body.dark-mode .svu-tree-level {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.svu-tree-level-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--svu-fx-primary, #0f2942);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.svu-tree-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.svu-tree-node {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px 11px;
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--border-color, rgba(15, 41, 66, 0.14));
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+  user-select: none;
+}
+
+.svu-tree-node:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 41, 66, 0.12);
+}
+
+body.dark-mode .svu-tree-node {
+  background: #102036;
+  border-color: rgba(255, 255, 255, 0.13);
+}
+
+.svu-tree-node.is-completed {
+  border-color: #16a34a;
+  background: linear-gradient(
+    145deg,
+    rgba(22, 163, 74, 0.1),
+    var(--surface, #ffffff) 65%
+  );
+}
+
+body.dark-mode .svu-tree-node.is-completed {
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.22), #102036 70%);
+}
+
+.svu-tree-node.is-enrolled {
+  border-color: #0284c7;
+  background: linear-gradient(
+    145deg,
+    rgba(14, 165, 233, 0.12),
+    var(--surface, #ffffff) 65%
+  );
+}
+
+body.dark-mode .svu-tree-node.is-enrolled {
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.24), #102036 70%);
+}
+
+.svu-tree-node.is-locked {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+.svu-tree-node.is-selected {
+  border-color: #f59e0b !important;
+  box-shadow:
+    0 0 0 3px rgba(245, 158, 11, 0.34),
+    0 10px 24px rgba(0, 0, 0, 0.15) !important;
+  transform: translateY(-3px) scale(1.02);
+  opacity: 1 !important;
+}
+
+.svu-tree-node.is-prereq-highlight {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+  opacity: 1 !important;
+}
+
+.svu-tree-node.is-unlocks-highlight {
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.3);
+  opacity: 1 !important;
+}
+
+.svu-tree-node.is-dimmed {
+  opacity: 0.35;
+}
+
+.svu-tree-inspector {
+  border-radius: 14px;
+  padding: 11px 14px;
+  background: linear-gradient(135deg, #0f2942, #1e3a8a);
+  color: #ffffff;
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  margin-bottom: 12px;
+}
+
+/* =========================================================
+17. مؤشر إيماءة السحب الأفقي للتنقل بين التبويبات بالموبايل (app.js)
+   ========================================================= */
+.svu-swipe-nav-hint {
+  position: fixed;
+  top: 50%;
+  z-index: 10020;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(15, 41, 66, 0.92);
+  color: #fde68a;
+  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.svu-swipe-nav-hint.from-right {
+  right: 12px;
+  transform: translate(24px, -50%);
+}
+
+.svu-swipe-nav-hint.from-left {
+  left: 12px;
+  transform: translate(-24px, -50%);
+}
+
+.svu-swipe-nav-hint.is-visible {
+  opacity: 1;
+  transform: translate(0, -50%);
 }

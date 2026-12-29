@@ -521,9 +521,9 @@
               >اسم المستخدم</label
             >
             <div class="input-group svu-glow-group">
-              <span class="input-group-text"
-                ><i class="bi bi-person-fill text-warning"></i
-              ></span>
+              <span class="input-group-text">
+                <i class="bi bi-person-fill text-warning"></i>
+              </span>
               <input
                 type="text"
                 id="adminUsername"
@@ -540,9 +540,9 @@
               >كلمة المرور</label
             >
             <div class="input-group svu-glow-group">
-              <span class="input-group-text"
-                ><i class="bi bi-key-fill text-warning"></i
-              ></span>
+              <span class="input-group-text">
+                <i class="bi bi-key-fill text-warning"></i>
+              </span>
               <input
                 type="password"
                 id="adminPassword"
@@ -783,15 +783,7 @@
             type="button"
             id="adminSidebarMotionBtn"
             class="btn btn-outline-info btn-sm w-100 mb-1 rounded-3"
-            onclick="
-              const btn = document.getElementById('svuMotionToggleBtn');
-              if (btn) btn.click();
-              const isOff =
-                document.body.classList.contains('svu-reduced-motion');
-              this.innerHTML = isOff
-                ? '<i class=&quot;bi bi-snow2 me-1&quot;></i> تشغيل المؤثرات والأجواء'
-                : '<i class=&quot;bi bi-pause-circle me-1&quot;></i> إيقاف المؤثرات والأجواء';
-            "
+            onclick="toggleAdminMotionFromSidebar(this)"
           >
             <i class="bi bi-snow2 me-1"></i> تشغيل / إيقاف المؤثرات
           </button>
@@ -1750,10 +1742,10 @@
                       class="form-select form-select-sm"
                     >
                       <option value="all">جميع الحالات</option>
-                      <option value="pending">قيد المراجعة</option>
-                      <option value="paid">تم تأكيد الدفع</option>
-                      <option value="progress">قيد الإنجاز</option>
-                      <option value="done">جاهز للاستلام</option>
+                      <option value="pending">استلمنا الطلب (مراجعة)</option>
+                      <option value="paid">تم توثيق الدفع</option>
+                      <option value="progress">قيد الإنجاز مع المختص</option>
+                      <option value="done">جاهز للتحميل والاستلام</option>
                       <option value="cancelled">ملغي من الطالب</option>
                     </select>
                   </div>
@@ -1819,7 +1811,7 @@
                       class="d-flex justify-content-between align-items-center pb-2 border-bottom"
                     >
                       <span class="fw-bold small text-warning">
-                        <i class="bi bi-hourglass-split me-1"></i> قيد المراجعة
+                        <i class="bi bi-inbox-fill me-1"></i> استلمنا الطلب
                       </span>
                       <span
                         class="badge bg-warning text-dark rounded-pill"
@@ -1838,8 +1830,8 @@
                       class="d-flex justify-content-between align-items-center pb-2 border-bottom"
                     >
                       <span class="fw-bold small text-info">
-                        <i class="bi bi-credit-card-2-front-fill me-1"></i> تم
-                        تأكيد الدفع
+                        <i class="bi bi-patch-check-fill me-1"></i> تم توثيق
+                        الدفع
                       </span>
                       <span
                         class="badge bg-info text-dark rounded-pill"
@@ -1858,7 +1850,7 @@
                       class="d-flex justify-content-between align-items-center pb-2 border-bottom"
                     >
                       <span class="fw-bold small text-primary">
-                        <i class="bi bi-gear-wide-connected me-1"></i> قيد
+                        <i class="bi bi-rocket-takeoff-fill me-1"></i> قيد
                         الإنجاز
                       </span>
                       <span
@@ -1878,8 +1870,7 @@
                       class="d-flex justify-content-between align-items-center pb-2 border-bottom"
                     >
                       <span class="fw-bold small text-success">
-                        <i class="bi bi-check-circle-fill me-1"></i> جاهز
-                        للاستلام
+                        <i class="bi bi-stars me-1"></i> جاهز للاستلام
                       </span>
                       <span
                         class="badge bg-success rounded-pill"
@@ -2880,6 +2871,7 @@
                     </div>
                   </div>
                 </div>
+
                 <!-- تبويب 4: بيانات الموقع ورقمي الدعم وروابط القنوات وكروب فيسبوك وبانر العروض -->
                 <div class="tab-pane fade" id="pane-site" role="tabpanel">
                   <form
@@ -3027,6 +3019,7 @@
                         />
                       </div>
                     </div>
+
                     <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
                       <i class="bi bi-megaphone-fill me-1"></i> بانر العروض في
                       الصفحة الرئيسية
@@ -3258,6 +3251,9 @@
                           class="form-select fw-bold"
                         >
                           <option value="none">عادي (بدون مؤثرات جوية)</option>
+                          <option value="new_year">
+                            🎄 موسم رأس السنة (شجرة مضيئة وزينة)
+                          </option>
                           <option value="snow">تساقط الثلج التفاعلي ❄</option>
                           <option value="ramadan">
                             أجواء رمضان (فوانيس وهلال)
@@ -3305,7 +3301,10 @@
                         >
                         <select id="mcSkyHeaderModeSelect" class="form-select">
                           <option value="auto">
-                            تلقائي حسب وقت اليوم (صباح/غروب/ليل)
+                            تلقائي حسب وقت اليوم (أو الموسم النشط)
+                          </option>
+                          <option value="new_year">
+                            احتفالي لرأس السنة (أضواء ونجوم 🎄)
                           </option>
                           <option value="morning">صباحي مشرق دائماً</option>
                           <option value="noon">نهاري ساطع</option>
@@ -4368,6 +4367,7 @@
                         </div>
                       </form>
                     </div>
+
                     <div class="col-lg-7">
                       <div class="admin-card overflow-hidden">
                         <div
@@ -5324,9 +5324,9 @@
                       <label
                         for="teamRoleSelect"
                         class="form-label small fw-bold text-danger"
-                        ><i class="bi bi-award-fill me-1"></i> رتبة
-                        الحساب</label
                       >
+                        <i class="bi bi-award-fill me-1"></i> رتبة الحساب
+                      </label>
                       <select
                         id="teamRoleSelect"
                         class="form-select form-select-sm fw-bold"
@@ -5698,7 +5698,7 @@
                 </div>
               </div>
 
-              <!-- بطاقة حساب عمولات ومستحقات المشرفين (جديد v2.0) -->
+              <!-- بطاقة حساب عمولات ومستحقات المشرفين -->
               <div id="adminCommissionsCard" class="admin-card p-3 p-md-4 mb-4">
                 <div
                   class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom"
@@ -6066,10 +6066,10 @@
                   >حالة الطلب</label
                 >
                 <select id="detailStatusSelect" class="form-select">
-                  <option value="pending">قيد المراجعة</option>
-                  <option value="paid">تم تأكيد الدفع</option>
-                  <option value="progress">قيد الإنجاز</option>
-                  <option value="done">جاهز للاستلام</option>
+                  <option value="pending">استلمنا الطلب (مراجعة)</option>
+                  <option value="paid">تم توثيق الدفع — جاري التجهيز</option>
+                  <option value="progress">قيد الإنجاز مع المختص</option>
+                  <option value="done">جاهز للتحميل والاستلام</option>
                   <option value="cancelled">ملغي من الطالب</option>
                 </select>
               </div>
@@ -6085,7 +6085,7 @@
               </div>
             </div>
 
-            <!-- شريط نسبة الإنجاز التفصيلية + المعاينة المموّهة للعربون (v2.0) -->
+            <!-- شريط نسبة الإنجاز التفصيلية + المعاينة المموّهة للعربون -->
             <div class="p-3 rounded-3 border bg-light mb-3 small">
               <div class="fw-bold text-primary mb-2">
                 <i class="bi bi-speedometer2 me-1"></i> شريط مراحل الإنجاز
@@ -6347,17 +6347,17 @@
                     <strong id="stuModalStudentId" class="text-dark"
                       >---</strong
                     >
-                    - <span id="stuModalProgram">---</span>
+                    • <span id="stuModalProgram">---</span>
                   </div>
                   <div class="small mt-1 d-flex flex-wrap gap-2">
-                    <span dir="ltr" class="text-success fw-semibold"
-                      ><i class="bi bi-whatsapp me-1"></i
-                      ><span id="stuModalPhone">---</span></span
-                    >
-                    <span dir="ltr" class="text-primary fw-semibold"
-                      ><i class="bi bi-envelope-fill me-1"></i
-                      ><span id="stuModalEmail">غير مضاف</span></span
-                    >
+                    <span dir="ltr" class="text-success fw-semibold">
+                      <i class="bi bi-whatsapp me-1"></i>
+                      <span id="stuModalPhone">---</span>
+                    </span>
+                    <span dir="ltr" class="text-primary fw-semibold">
+                      <i class="bi bi-envelope-fill me-1"></i>
+                      <span id="stuModalEmail">غير مضاف</span>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -6621,12 +6621,10 @@
             </div>
 
             <div class="mb-3">
-              <label for="solLinkInput" class="form-label small fw-bold"
-                >رابط التحميل (Google Drive / MediaFire / Telegram) —
-                <span class="text-success"
-                  >مُوصى به للملفات الكبيرة</span
-                ></label
-              >
+              <label for="solLinkInput" class="form-label small fw-bold">
+                رابط التحميل (Google Drive / MediaFire / Telegram) —
+                <span class="text-success">مُوصى به للملفات الكبيرة</span>
+              </label>
               <input
                 type="url"
                 id="solLinkInput"
@@ -6660,8 +6658,8 @@
                 for="solMarkDoneCheck"
               >
                 تحويل حالة الطلب تلقائياً إلى
-                <strong>"جاهز للاستلام"</strong> (سيبقى زر التحميل مقفولاً
-                تلقائياً لو كان هناك متبقي عربون)
+                <strong>"جاهز للتحميل والاستلام"</strong> (سيبقى زر التحميل
+                مقفولاً تلقائياً لو كان هناك متبقي عربون)
               </label>
             </div>
           </div>
@@ -6835,7 +6833,7 @@
     <script src="assets/js/admin.js"></script>
     <script src="assets/js/svu-admin-pro.js"></script>
 
-    <!-- تفعيل الوضع الليلي + التصدير الشامل وسجل الدفعات بصيغة Excel حقيقية (.xlsx) -->
+    <!-- تفعيل الوضع الليلي + زر المؤثرات + التصدير الشامل وسجل الدفعات بصيغة Excel حقيقية (.xlsx) -->
     <script>
       function syncAdminThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
@@ -6859,6 +6857,26 @@
           } catch (e) {}
         }
         syncAdminThemeIcons();
+      }
+
+      function toggleAdminMotionFromSidebar(btnEl) {
+        const motionBtn = document.getElementById("svuMotionToggleBtn");
+        if (motionBtn) {
+          motionBtn.click();
+        } else if (
+          window.SVU_EFFECTS &&
+          typeof window.SVU_EFFECTS.setReducedMotion === "function"
+        ) {
+          window.SVU_EFFECTS.setReducedMotion(
+            !window.SVU_EFFECTS.isReducedMotion(),
+          );
+        }
+        if (btnEl) {
+          const isOff = document.body.classList.contains("svu-reduced-motion");
+          btnEl.innerHTML = isOff
+            ? '<i class="bi bi-snow2 me-1"></i> تشغيل المؤثرات والأجواء'
+            : '<i class="bi bi-pause-circle me-1"></i> إيقاف المؤثرات والأجواء';
+        }
       }
 
       document.addEventListener("DOMContentLoaded", function () {

@@ -1,7 +1,7 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - منطق واجهة الطلاب (app.js)
-   الإصدار v2.0 المحصّن (Firebase Auth + استعادة الجلسة الدائمة +
-   بطاقة عجلة الحظ بالرئيسية + ميزات v2.0)
+   الإصدار v2.4 المحصّن (Firebase Auth + استعادة الجلسة الدائمة +
+   بطاقة عجلة الحظ + التتبع الحي للطلبات + السحب الأفقي بين التبويبات)
    (الجزء 1 من 3)
    ========================================================= */
 
@@ -58,6 +58,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   initDarkMode();
   initShareButton();
   initGlobalHapticFeedback();
+  initMobileSwipeTabNavigation();
 
   if (document.getElementById("studentLoginForm")) {
     initAuthPage();
@@ -620,6 +621,7 @@ function compareAppVersions(v1, v2) {
   }
   return 0;
 }
+
 function checkAndRenderAppUpdateBanner() {
   if (typeof SVU_CONFIG === "undefined") return;
   const remoteVer = String(SVU_CONFIG.appVersion || "2.0").trim();
@@ -891,7 +893,8 @@ function renderDynamicSiteBranding() {
       a.href = SVU_CONFIG.whatsappChannel;
     });
   }
-const fbUrl = String(SVU_CONFIG.facebookGroup || "").trim();
+
+  const fbUrl = String(SVU_CONFIG.facebookGroup || "").trim();
   document.querySelectorAll(".svu-facebook-link").forEach(function (a) {
     if (fbUrl) {
       a.href = fbUrl;
@@ -911,6 +914,7 @@ const fbUrl = String(SVU_CONFIG.facebookGroup || "").trim();
     }
   });
 }
+
 function renderHomeServicesAndOffer() {
   const grid = document.getElementById("homeServicesGrid");
   if (grid) {
@@ -2003,6 +2007,7 @@ function initAuthPage() {
     }
   });
 }
+
 /* ---------------------------------------------------------
 5. صفحة تقديم الطلب + الضغط العالي + المواصفات الذكية + الولاء + المحفظة + الباقات
    --------------------------------------------------------- */
@@ -2821,6 +2826,8 @@ function initOrderRequestPage() {
   );
   const preselectedService = urlQuery.get("service");
   const preselectedProgram = urlQuery.get("program");
+  const preselectedCourse = (urlQuery.get("course") || "").trim();
+
   if (
     !hasLockedStudentProgram &&
     preselectedProgram &&
@@ -2834,6 +2841,9 @@ function initOrderRequestPage() {
     SVU_SERVICES[preselectedService].active !== false
   ) {
     serviceSelect.value = preselectedService;
+  }
+  if (preselectedCourse && courseCodeInput) {
+    courseCodeInput.value = preselectedCourse;
   }
 
   const renderPaymentDetails = function () {
@@ -2899,7 +2909,7 @@ function initOrderRequestPage() {
       ) {
         serviceSelect.value = draft.service;
       }
-      if (draft.courseCode && courseCodeInput) {
+      if (!preselectedCourse && draft.courseCode && courseCodeInput) {
         courseCodeInput.value = draft.courseCode;
       }
       if (
@@ -3116,7 +3126,7 @@ function initOrderRequestPage() {
       showStatusPopupNotification(
         "pending",
         createdOrder.id,
-        "تم تسجيل طلبك بنجاح وهو الآن قيد المراجعة.",
+        "وصل طلبك لفريقنا بنجاح! نراجعه الآن وسنؤكّده لك خلال أقرب وقت.",
       );
 
       const progName =
@@ -3244,12 +3254,13 @@ function initOrderRequestPage() {
 
 /* === نهاية الجزء 2 من 3 لملف assets/js/app.js === */
 /* =========================================================
-   الجزء 3 من 3: لوحة متابعة طلبات الطالب v2.0 + الشات الداخلي +
-   تعديل الطلب + المعاينة المموّهة + عجلة الحظ المحصّنة + تعديل الملف الشخصي
+   الجزء 3 من 3: لوحة متابعة طلبات الطالب + التتبع الحي المتحرك +
+   الشات الداخلي + تعديل الطلب + عجلة الحظ + تعديل الملف الشخصي +
+   إيماءة السحب الأفقي للتنقل بين التبويبات بالموبايل
    ========================================================= */
 
 /* ---------------------------------------------------------
-6. لوحة متابعة طلبات الطالب + ميزات v2.0 التفاعلية
+6. لوحة متابعة طلبات الطالب + ميزات v2.4 التفاعلية
    --------------------------------------------------------- */
 function initStudentDashboardPage() {
   const authGuard = document.getElementById("dashboardAuthGuard");
@@ -3810,6 +3821,7 @@ function openEditOrderModal(orderId) {
   document.getElementById("editOrdDetails").value = order.details || "";
   bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
+
 function openStudentTeaserZoomModal(imgSrc, caption) {
   let modalEl = document.getElementById("svuTeaserZoomModal");
   if (!modalEl) {
@@ -4197,7 +4209,7 @@ function openSecondPaymentModal(orderId) {
 }
 
 /* ---------------------------------------------------------
-   العداد التنازلي + حدث التقويم + بطاقة الطلب المطوّرة v2.0
+   العداد التنازلي + حدث التقويم + بطاقة الطلب بالتتبع الحي المتحرك
    --------------------------------------------------------- */
 function getDeadlineEndTimestamp(deadlineStr) {
   if (!deadlineStr) return 0;
@@ -4321,14 +4333,16 @@ function downloadOrderCalendarEvent(order) {
   playNotificationSound("success");
   showToast("تم تجهيز ملف التقويم (.ics) بنجاح!", "success");
 }
+
 function buildStudentOrderCard(order) {
   const statusInfo = SVU_STATUSES[order.status] || SVU_STATUSES.pending;
-  const currentStep = statusInfo.step;
+  const currentStep = Number(statusInfo.step || 1);
   const statusKey = order.status || "pending";
   const isCancelled = statusKey === "cancelled";
   const canCancel = statusKey === "pending" || statusKey === "paid";
   const isReady = statusKey === "done";
   const fin = getOrderFinancials(order);
+  const detailPct = Number(order.progressPercent || 0);
 
   const progName = SVU_PROGRAMS[order.program]?.name || order.program;
   const srvName = SVU_SERVICES[order.service]?.name || order.service;
@@ -4364,52 +4378,112 @@ function buildStudentOrderCard(order) {
       '"><i class="bi bi-calendar-plus me-1"></i> أضف للتقويم</button></div>';
   }
 
+  // شريط التتبع الحي المتحرك بنمط المراحل المضيئة ونسبة الإنجاز
   let progressSectionHtml = "";
   if (isCancelled) {
     progressSectionHtml =
-      '<div class="alert alert-danger border-0 rounded-3 mb-3 small"><i class="bi bi-x-octagon-fill me-1"></i><strong>تم إلغاء هذا الطلب.</strong>' +
+      '<div class="svu-order-tracker is-cancelled">' +
+      '<div class="d-flex align-items-center gap-2 text-danger fw-bold small">' +
+      '<i class="bi bi-x-octagon-fill fs-5"></i>' +
+      "<span>تم إلغاء هذا الطلب</span>" +
+      "</div>" +
       (order.cancelReason
-        ? '<div class="opacity-75 mt-1">السبب: ' +
+        ? '<div class="small text-muted mt-1">السبب: ' +
           escapeHtml(order.cancelReason) +
           "</div>"
         : "") +
       "</div>";
   } else {
-    const steps = [
-      { label: "مراجعة", step: 1 },
-      { label: "تم الدفع", step: 2 },
-      { label: "إنجاز", step: 3 },
-      { label: "جاهز", step: 4 },
+    const trackerSteps = [
+      {
+        step: 1,
+        label: SVU_STATUSES.pending?.shortLabel || "استلمنا الطلب",
+        icon: "bi-inbox-fill",
+      },
+      {
+        step: 2,
+        label: SVU_STATUSES.paid?.shortLabel || "توثيق الدفع",
+        icon: "bi-patch-check-fill",
+      },
+      {
+        step: 3,
+        label: SVU_STATUSES.progress?.shortLabel || "قيد الإنجاز",
+        icon: "bi-rocket-takeoff-fill",
+      },
+      {
+        step: 4,
+        label: SVU_STATUSES.done?.shortLabel || "جاهز للاستلام",
+        icon: "bi-stars",
+      },
     ];
-    const pct = ((currentStep - 1) / 3) * 100;
+
+    let livePct = 25;
+    if (currentStep === 2) livePct = 50;
+    else if (currentStep === 3) {
+      livePct =
+        detailPct > 0
+          ? Math.max(55, Math.min(95, Math.round(50 + detailPct * 0.45)))
+          : 75;
+    } else if (currentStep >= 4) {
+      livePct = 100;
+    }
+
+    const railFillWidth = Math.min(
+      76,
+      Math.max(0, ((currentStep - 1) / 3) * 76),
+    ).toFixed(1);
+    const stageDescText =
+      order.progressNote || statusInfo.stageDesc || statusInfo.studentMsg || "";
+
     progressSectionHtml =
-      '<div class="position-relative mb-3 pt-1 pb-1"><div class="progress position-absolute start-0 end-0" style="height:3px;top:19px;z-index:1;margin:0 12%;"><div class="progress-bar bg-primary" style="width:' +
-      pct +
-      '%;"></div></div>' +
-      '<div class="d-flex justify-content-between position-relative">' +
-      steps
+      '<div class="svu-order-tracker">' +
+      '<div class="svu-tracker-head">' +
+      '<span class="d-inline-flex align-items-center gap-2 fw-bold">' +
+      (!isReady ? '<span class="svu-live-dot"></span>' : "") +
+      "<span>" +
+      escapeHtml(statusInfo.label) +
+      "</span></span>" +
+      '<span class="svu-tracker-pct">' +
+      livePct +
+      "%</span>" +
+      "</div>" +
+      '<div class="svu-tracker-rail">' +
+      '<div class="svu-tracker-progress-fill" style="width:' +
+      railFillWidth +
+      '%;"></div>' +
+      trackerSteps
         .map(function (s) {
-          const done = currentStep >= s.step;
+          const isDoneStep = currentStep > s.step || (isReady && s.step === 4);
+          const isActiveStep = !isReady && currentStep === s.step;
+          const stepCls = isDoneStep
+            ? "is-done"
+            : isActiveStep
+              ? "is-active"
+              : "";
           return (
-            '<div class="text-center" style="z-index:2;width:25%;"><div class="mx-auto rounded-circle border d-flex align-items-center justify-content-center mb-1 ' +
-            (done
-              ? "bg-primary text-white border-primary"
-              : "bg-light text-muted border") +
-            '" style="width:30px;height:30px;font-size:0.8rem;">' +
-            (done ? '<i class="bi bi-check-lg"></i>' : s.step) +
-            '</div><div class="' +
-            (currentStep === s.step ? "fw-bold text-primary" : "text-muted") +
-            '" style="font-size:0.74rem;">' +
-            s.label +
+            '<div class="svu-tracker-step ' +
+            stepCls +
+            '">' +
+            '<div class="svu-tracker-dot"><i class="bi ' +
+            (isDoneStep ? "bi-check-lg" : s.icon) +
+            '"></i></div>' +
+            '<div class="svu-tracker-label">' +
+            escapeHtml(s.label) +
             "</div></div>"
           );
         })
         .join("") +
-      "</div></div>";
+      "</div>" +
+      (stageDescText
+        ? '<div class="text-muted mt-2 pt-2 border-top d-flex align-items-center gap-1" style="font-size:0.73rem;">' +
+          '<i class="bi bi-info-circle text-primary flex-shrink-0"></i><span>' +
+          escapeHtml(stageDescText) +
+          "</span></div>"
+        : "") +
+      "</div>";
   }
 
   let detailedProgressHtml = "";
-  const detailPct = Number(order.progressPercent || 0);
   if (
     !isCancelled &&
     isAppFeatureOn("liveOrderTracker") &&
@@ -4422,7 +4496,7 @@ function buildStudentOrderCard(order) {
         ? '<span class="fw-semibold text-primary"><i class="bi bi-person-badge-fill me-1"></i>المشرف المتابع: <strong>' +
           escapeHtml(order.assignedAdminName) +
           "</strong></span>"
-        : '<span class="fw-semibold text-primary"><i class="bi bi-activity me-1"></i>تقدّم العمل</span>') +
+        : '<span class="fw-semibold text-primary"><i class="bi bi-activity me-1"></i>تقدّم التنفيذ التفصيلي</span>') +
       (detailPct > 0
         ? '<span class="badge bg-primary rounded-pill">' +
           detailPct +
@@ -4435,11 +4509,6 @@ function buildStudentOrderCard(order) {
           '" style="width:' +
           detailPct +
           '%;"></div></div>'
-        : "") +
-      (order.progressNote
-        ? '<div class="text-muted" style="font-size:0.75rem;"><i class="bi bi-chat-left-text me-1"></i>' +
-          escapeHtml(order.progressNote) +
-          "</div>"
         : "") +
       "</div>";
   }
@@ -4583,7 +4652,7 @@ function buildStudentOrderCard(order) {
   } else {
     actionButtonsHtml =
       '<div class="d-flex flex-wrap align-items-center gap-2">' +
-      '<button type="button" class="btn btn-light btn-sm text-muted border px-3 py-2 rounded-3" disabled><i class="bi bi-gear-wide-connected me-1"></i> جاري التنفيذ</button>' +
+      '<button type="button" class="btn btn-light btn-sm text-muted border px-3 py-2 rounded-3" disabled><i class="bi bi-rocket-takeoff-fill text-primary me-1"></i> جاري الإنجاز مع المختص</button>' +
       (fin.remainingAmount > 0 && !fin.hasPendingSecondPayment
         ? '<button type="button" class="btn btn-outline-warning text-dark btn-sm fw-bold px-3 py-2 rounded-3 btn-submit-second-payment" data-orderid="' +
           escapeHtml(order.id) +
@@ -4656,7 +4725,7 @@ function buildStudentOrderCard(order) {
     '<span class="d-inline-flex align-items-center gap-1 small fw-bold flex-shrink-0"><i class="bi ' +
     statusInfo.icon +
     '"></i> ' +
-    statusInfo.label +
+    escapeHtml(statusInfo.label) +
     "</span></div>" +
     '<div class="svu-order-card-body p-3 p-md-4">' +
     '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">' +
@@ -4794,7 +4863,7 @@ function downloadOrderReceiptImage(order) {
   ctx.fillText("رقم الطلب: " + order.id, 650, 248);
   ctx.textAlign = "left";
   ctx.fillStyle = "#0d6efd";
-  ctx.font = "bold 24px Tahoma, Arial, sans-serif";
+  ctx.font = "bold 22px Tahoma, Arial, sans-serif";
   ctx.fillText(statusLabel, 70, 248);
 
   const rows = [
@@ -4866,6 +4935,7 @@ function downloadOrderReceiptImage(order) {
   playNotificationSound("success");
   showToast("تم حفظ إيصال الطلب كصورة بنجاح!", "success");
 }
+
 /* ---------------------------------------------------------
 7. نافذة تعديل بيانات الطالب والصورة وتوثيق البريد الإلكتروني (Firebase Auth)
    --------------------------------------------------------- */
@@ -5366,6 +5436,232 @@ function openStudentProfileModal() {
 }
 
 /* ---------------------------------------------------------
+8. إيماءة السحب الأفقي (يمين / يسار) للتنقل بين تبويبات الموبايل
+   --------------------------------------------------------- */
+function initMobileSwipeTabNavigation() {
+  if (window._svuSwipeTabsBound) return;
+  if (!isAppFeatureOn("swipeGestures")) return;
+
+  const bottomNav = document.querySelector(".svu-bottom-nav");
+  if (!bottomNav) return;
+  if (document.body?.getAttribute("data-svu-page") === "admin") return;
+
+  window._svuSwipeTabsBound = true;
+
+  let hintEl = null;
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let tracking = false;
+  let lockedHorizontal = false;
+  let candidateTarget = null;
+
+  const getTabLinks = function () {
+    return Array.from(
+      bottomNav.querySelectorAll("a.svu-bottom-item[href]"),
+    ).filter(function (a) {
+      const h = (a.getAttribute("href") || "").trim();
+      return h && h !== "#" && !h.startsWith("javascript:");
+    });
+  };
+
+  const getCurrentTabIndex = function (tabs) {
+    const activeIdx = tabs.findIndex(function (a) {
+      return a.classList.contains("active");
+    });
+    if (activeIdx !== -1) return activeIdx;
+
+    const curFile = (
+      window.location.pathname.split("/").pop() || "index.html"
+    ).toLowerCase();
+    return tabs.findIndex(function (a) {
+      const targetFile = (a.getAttribute("href") || "")
+        .split("?")[0]
+        .split("#")[0]
+        .split("/")
+        .pop()
+        .toLowerCase();
+      return targetFile === curFile;
+    });
+  };
+
+  const hasHorizontalScrollParent = function (node) {
+    let el = node;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (
+        el.classList &&
+        (el.classList.contains("table-responsive") ||
+          el.classList.contains("svu-marquee-wrap") ||
+          el.classList.contains("svu-id-card-3d") ||
+          el.classList.contains("kanban-board"))
+      ) {
+        return true;
+      }
+      const style = window.getComputedStyle(el);
+      if (
+        (style.overflowX === "auto" || style.overflowX === "scroll") &&
+        el.scrollWidth > el.clientWidth + 6
+      ) {
+        return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
+  const ensureHintEl = function () {
+    if (hintEl && document.body.contains(hintEl)) return hintEl;
+    hintEl = document.createElement("div");
+    hintEl.id = "svuSwipeNavHint";
+    hintEl.className = "svu-swipe-nav-hint";
+    document.body.appendChild(hintEl);
+    return hintEl;
+  };
+
+  const hideHint = function () {
+    if (!hintEl) return;
+    hintEl.classList.remove("is-visible", "from-left", "from-right");
+  };
+
+  window.addEventListener(
+    "touchstart",
+    function (e) {
+      if (window.innerWidth >= 992) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      if (
+        document.querySelector(
+          ".modal.show, .offcanvas.show, #svuSmartBotPanel:not(.d-none)",
+        )
+      ) {
+        return;
+      }
+
+      const target = e.target;
+      if (
+        target.closest("input, textarea, select, [contenteditable='true']") ||
+        hasHorizontalScrollParent(target)
+      ) {
+        return;
+      }
+
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startTime = Date.now();
+      tracking = true;
+      lockedHorizontal = false;
+      candidateTarget = null;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    "touchmove",
+    function (e) {
+      if (!tracking || !e.touches || e.touches.length !== 1) return;
+
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!lockedHorizontal) {
+        if (Math.abs(dy) > 16 && Math.abs(dy) >= Math.abs(dx)) {
+          tracking = false;
+          hideHint();
+          return;
+        }
+        if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          lockedHorizontal = true;
+        } else {
+          return;
+        }
+      }
+
+      const tabs = getTabLinks();
+      const curIdx = getCurrentTabIndex(tabs);
+      if (curIdx === -1 || tabs.length < 2) {
+        tracking = false;
+        hideHint();
+        return;
+      }
+
+      // في واجهة RTL: التبويبات مرتبة من اليمين (0) إلى اليسار (N)
+      // السحب لليمين (dx > 0) ينقلك للتبويب التالي يساراً، والسحب لليسار (dx < 0) يعيدك للتبويب السابق يميناً
+      const nextIdx = dx > 0 ? curIdx + 1 : curIdx - 1;
+      if (nextIdx < 0 || nextIdx >= tabs.length) {
+        candidateTarget = null;
+        hideHint();
+        return;
+      }
+
+      const nextTab = tabs[nextIdx];
+      candidateTarget = nextTab;
+      const tabLabel = (
+        nextTab.querySelector("span:not(.svu-bottom-badge)")?.textContent ||
+        nextTab.textContent ||
+        ""
+      ).trim();
+
+      const el = ensureHintEl();
+      const sideCls = dx > 0 ? "from-left" : "from-right";
+      const arrowIc =
+        dx > 0 ? "bi-arrow-left-circle-fill" : "bi-arrow-right-circle-fill";
+      const ready = Math.abs(dx) >= 82;
+
+      el.className = "svu-swipe-nav-hint is-visible " + sideCls;
+      el.innerHTML =
+        '<i class="bi ' +
+        arrowIc +
+        (ready ? " text-warning" : "") +
+        '"></i>' +
+        "<span>" +
+        escapeHtml(tabLabel) +
+        "</span>";
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    "touchend",
+    function (e) {
+      if (!tracking) return;
+      tracking = false;
+
+      const endX = e.changedTouches?.[0]?.clientX ?? startX;
+      const dx = endX - startX;
+      const dt = Date.now() - startTime;
+      const target = candidateTarget;
+
+      candidateTarget = null;
+      hideHint();
+
+      if (!lockedHorizontal || !target) return;
+
+      const passedDistance = Math.abs(dx) >= 82;
+      const passedFlick = Math.abs(dx) >= 54 && dt < 260;
+
+      if (passedDistance || passedFlick) {
+        if (typeof svuVibrate === "function") svuVibrate(16);
+        const dest = target.getAttribute("href");
+        if (dest) {
+          window.location.href = dest;
+        }
+      }
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    "touchcancel",
+    function () {
+      tracking = false;
+      lockedHorizontal = false;
+      candidateTarget = null;
+      hideHint();
+    },
+    { passive: true },
+  );
+}
+
+/* ---------------------------------------------------------
    أدوات البحث والتنسيق والوضع الليلي والمشاركة
    --------------------------------------------------------- */
 function normalizeArabicDigits(str) {
@@ -5513,9 +5809,10 @@ function initShareButton() {
   });
   navArea.prepend(btn);
 }
+
 document.addEventListener("hide.bs.modal", function (e) {
   if (document.activeElement && e.target.contains(document.activeElement)) {
     document.activeElement.blur();
   }
 });
-/* === نهاية ملف assets/js/app.js (الإصدار v2.0 المحصّن الكامل) === */
+/* === نهاية ملف assets/js/app.js (الإصدار v2.4 المحصّن الكامل) === */

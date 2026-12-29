@@ -1,7 +1,7 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - البيانات والربط مع Firebase Auth + Firestore
-   الإصدار الشامل v2.3 المحصّن (فصل admins عن catalog + Firebase Auth +
-   فهرس دخول محمي login_index + أداة ترحيل انتقائية + المجموعات الاختيارية)
+   الإصدار الشامل v2.4 المحصّن (فصل admins عن catalog + Firebase Auth +
+   فهرس دخول محمي login_index + حالات الطلب التفاعلية + موسم رأس السنة)
    (الجزء 1 من 4)
    ========================================================= */
 const SVU_BRAND_CACHE_KEY = "svu_brand_cache_v4";
@@ -45,6 +45,7 @@ const DEFAULT_SVU_CONFIG = {
   appVersion: "2.0",
   appUpdateNotice: "",
   apkDownloadUrl: "Academic-Advisor-A+.apk",
+
   // =========================================================
   // 1. مركز التحكم الشامل بإظهار وإخفاء جميع الميزات (Feature Flags)
   // =========================================================
@@ -365,6 +366,11 @@ const SVU_CONFIG = JSON.parse(JSON.stringify(DEFAULT_SVU_CONFIG));
 
 const SVU_SEASONS_LIST = [
   { id: "none", label: "عادي (بدون مؤثرات جوية)", icon: "bi-slash-circle" },
+  {
+    id: "new_year",
+    label: "🎄 موسم رأس السنة (شجرة مضيئة وزينة)",
+    icon: "bi-stars",
+  },
   { id: "snow", label: "تساقط الثلج التفاعلي", icon: "bi-snow2" },
   {
     id: "ramadan",
@@ -498,7 +504,7 @@ const DEFAULT_SVU_FAQS = [
     id: "faq_4",
     question: "كيف أتابع حالة طلبي وأستلم الحل النهائي؟",
     answer:
-      'فور إرسال الطلب ستحصل على رقم طلب خاص بك، ويمكنك متابعة حالته لحظياً من صفحة "متابعة طلباتي" ومعرفة انتقاله بين مراحل العمل حتى يصبح "جاهزاً" لتحميل ملف الحل مباشرة.',
+      'فور إرسال الطلب ستحصل على رقم طلب خاص بك، ويمكنك متابعة حالته لحظياً من صفحة "متابعة طلباتي" ومعرفة انتقاله بين مراحل العمل حتى يصبح "جاهزاً للتحميل والاستلام" لتحميل ملف الحل مباشرة.',
   },
   {
     id: "faq_5",
@@ -626,43 +632,57 @@ const SVU_PAYMENT_METHODS = {
 
 const SVU_STATUSES = {
   pending: {
-    label: "قيد المراجعة",
+    label: "استلمنا طلبك ✨",
+    shortLabel: "استلمنا الطلب",
+    stageDesc: "وصل طلبك بأمان لفريقنا وجاري التدقيق السريع للبدء.",
     badgeClass: "badge-pending",
     step: 1,
-    icon: "bi-hourglass-split",
+    icon: "bi-inbox-fill",
     color: "#b45309",
     toastType: "warning",
-    studentMsg: "تم استلام طلبك وهو الآن قيد المراجعة من قبل الفريق.",
+    studentMsg:
+      "وصل طلبك لفريقنا بنجاح! نراجعه الآن وسنؤكّده لك خلال أقرب وقت.",
   },
   paid: {
-    label: "تم تأكيد الدفع",
+    label: "تم توثيق الدفع — جاري التجهيز",
+    shortLabel: "توثيق الدفع",
+    stageDesc: "تم توثيق الدفعة بنجاح ويتم تسليم الطلب للمختص المناسب.",
     badgeClass: "badge-paid",
     step: 2,
-    icon: "bi-credit-card-2-front-fill",
+    icon: "bi-patch-check-fill",
     color: "#0369a1",
     toastType: "info",
-    studentMsg: "تم تأكيد استلام الدفعة بنجاح وسيتم المباشرة بالعمل قريباً.",
+    studentMsg:
+      "تم توثيق دفعتك بنجاح! نجهّز طلبك الآن لتسليمه للمختص الأفضل بمادتك.",
   },
   progress: {
-    label: "قيد الإنجاز",
+    label: "قيد الإنجاز مع المختص 🚀",
+    shortLabel: "قيد الإنجاز",
+    stageDesc: "فريقنا المختص يعمل حالياً على إعداد وتدقيق طلبك بدقة عالية.",
     badgeClass: "badge-progress",
     step: 3,
-    icon: "bi-gear-wide-connected",
+    icon: "bi-rocket-takeoff-fill",
     color: "#1d4ed8",
     toastType: "info",
-    studentMsg: "بدأ المختص بالعمل الفعلي على طلبك الآن!",
+    studentMsg:
+      "طلبك الآن بين أيدي المختص والعمل عليه مستمر بدقة واحترافية عالية!",
   },
   done: {
-    label: "جاهز للاستلام",
+    label: "جاهز للتحميل والاستلام 🎉",
+    shortLabel: "جاهز للاستلام",
+    stageDesc: "تم التدقيق النهائي بنجاح وملف الحل جاهز للتحميل الفوري.",
     badgeClass: "badge-done",
     step: 4,
-    icon: "bi-check-circle-fill",
+    icon: "bi-stars",
     color: "#15803d",
     toastType: "success",
-    studentMsg: "مبارك! طلبك أصبح جاهزاً للاستلام الآن من لوحة المتابعة.",
+    studentMsg:
+      "مبارك! أنجزنا طلبك بالكامل وأصبح جاهزاً للتحميل الآن من لوحة المتابعة.",
   },
   cancelled: {
-    label: "ملغي من الطالب",
+    label: "تم إلغاء الطلب",
+    shortLabel: "ملغي",
+    stageDesc: "تم إغلاق هذا الطلب بناءً على الإلغاء المسجّل.",
     badgeClass: "badge-cancelled",
     step: 0,
     icon: "bi-x-circle-fill",
@@ -2820,7 +2840,7 @@ let _v2ContentCache = {
     },
     {
       q: "كيف أعرف أن طلبي جهز؟",
-      a: "يصلك تنبيه فوري داخل جرس التطبيق وتتغير حالة طلبك في صفحة «متابعة طلباتي» إلى جاهز للاستلام.",
+      a: "يصلك تنبيه فوري داخل جرس التطبيق وتتغير حالة طلبك في صفحة «متابعة طلباتي» إلى جاهز للتحميل والاستلام.",
     },
   ],
 };
@@ -4157,6 +4177,25 @@ const SVU_AUTH = {
     });
   },
 
+  async updateStudentEnrolledCourses(accountId, codesArr) {
+    const stu = this.getStudentById(accountId);
+    if (!stu) return { ok: false };
+    const cleanList = Array.from(
+      new Set(
+        (codesArr || [])
+          .map(function (c) {
+            return String(c || "")
+              .trim()
+              .toUpperCase();
+          })
+          .filter(Boolean),
+      ),
+    );
+    return this.patchStudentFields(accountId, {
+      enrolledCourses: cleanList,
+    });
+  },
+
   async updateStudentElectiveGroup(accountId, programKey, groupName) {
     const stu = this.getStudentById(accountId);
     if (!stu || !programKey) return { ok: false };
@@ -4604,7 +4643,7 @@ const SVU_AUTH = {
 /* =========================================================
    الجزء 4 من 4: إدارة الطلبات المحصّنة (SVU_DB) + محرك v2.0 الشامل
    + أداة الترحيل الانتقائية إلى Firebase Auth (SVU_AUTH_MIGRATION)
-   + النسخ الاحتياطي + حاسبة السعر + أدوات الواجهة
+   + النسخ الاحتياطي + حاسبة السعر + أدوات الواجهة + معالج زر الرجوع
    ========================================================= */
 
 const SVU_DB = {
@@ -7578,7 +7617,7 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
-/* === نهاية ملف assets/js/data.js (الإصدار v2.3 المحصّن الكامل) === */
+
 /* =========================================================
    إدارة زر الرجوع وإيماءة السحب على الموبايل وتطبيق الـ APK
    - يُغلق البوت الذكي أو النوافذ المنبثقة (Modals) بدل الخروج
@@ -7747,3 +7786,4 @@ if ("serviceWorker" in navigator) {
     }
   });
 })();
+/* === نهاية ملف assets/js/data.js (الإصدار v2.4 المحصّن الكامل) === */
