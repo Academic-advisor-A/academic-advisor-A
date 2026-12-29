@@ -1,6 +1,6 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — محرك الأجواء والثيمات الشاملة
-   الملف: assets/js/svu-effects.js (v2.4.0 - موسم رأس السنة التفاعلي + التوافق مع السحب الأفقي)
+   الملف: assets/js/svu-effects.js (v2.4.1 - شجرة رأس السنة داخل بانر التهنئة)
    ========================================================= */
 
 (function () {
@@ -198,18 +198,28 @@
     return now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear();
   }
 
-  function renderNewYearTreeWidget(season) {
-    let widget = document.getElementById("svuNewYearTreeWidget");
-    if (season !== "new_year" || isUserReducedMotion()) {
-      if (widget) widget.remove();
-      return;
-    }
+  function ensureBannerTreeStyles() {
+    if (document.getElementById("svuBannerTreeInlineStyle")) return;
+    const st = document.createElement("style");
+    st.id = "svuBannerTreeInlineStyle";
+    st.textContent =
+      ".svu-sky-banner.has-ny-tree{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;}" +
+      ".svu-sky-banner.has-ny-tree .svu-sky-main-group{flex:1 1 0;min-width:0;}" +
+      ".svu-ny-tree-in-banner{position:relative;z-index:2;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;user-select:none;padding:2px 4px;border-radius:14px;transition:transform 0.22s cubic-bezier(0.22,1,0.36,1),filter 0.22s ease;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.35));}" +
+      ".svu-ny-tree-in-banner:hover{transform:translateY(-2px) scale(1.05);}" +
+      ".svu-ny-tree-in-banner:active,.svu-ny-tree-in-banner.is-sparkling{transform:scale(1.12);filter:drop-shadow(0 0 14px rgba(253,224,71,0.75));}" +
+      ".svu-ny-tree-in-banner svg{width:54px;height:62px;display:block;overflow:visible;}" +
+      ".svu-ny-tree-in-banner .svu-ny-tree-badge{margin-top:-4px;font-size:0.62rem;font-weight:800;line-height:1.2;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fef08a;border:1px solid rgba(253,224,71,0.65);box-shadow:0 2px 6px rgba(0,0,0,0.28);white-space:nowrap;}" +
+      "@media (max-width:767.98px){.svu-sky-banner.has-ny-tree .svu-sky-clock-wrap{order:3;margin-inline:auto;}}" +
+      "@media (min-width:768px){.svu-ny-tree-in-banner svg{width:60px;height:68px;}.svu-sky-banner.has-ny-tree .svu-sky-clock-wrap{order:2;}.svu-sky-banner.has-ny-tree .svu-ny-tree-in-banner{order:3;}}";
+    document.head.appendChild(st);
+  }
 
-    if (widget) return;
-
+  function createBannerNewYearTreeEl() {
+    ensureBannerTreeStyles();
     const yearNum = getFestiveYearNumber();
-    widget = document.createElement("div");
-    widget.id = "svuNewYearTreeWidget";
+    const widget = document.createElement("div");
+    widget.className = "svu-ny-tree-in-banner";
     widget.setAttribute("role", "button");
     widget.setAttribute("tabindex", "0");
     widget.setAttribute("title", "اضغط للاحتفال بالعام الجديد " + yearNum);
@@ -275,7 +285,7 @@
       launchConfetti({
         count: 68,
         x: rect.left + rect.width / 2,
-        y: rect.top + 24,
+        y: rect.top + rect.height / 2,
         colors: ["#fde047", "#ef4444", "#22c55e", "#38bdf8", "#ffffff"],
       });
 
@@ -299,7 +309,36 @@
       }
     });
 
-    document.body.appendChild(widget);
+    return widget;
+  }
+
+  function renderNewYearTreeWidget(season) {
+    // إزالة أي شجرة عائمة قديمة بالزاوية نهائياً
+    const legacyFloating = document.getElementById("svuNewYearTreeWidget");
+    if (legacyFloating) legacyFloating.remove();
+
+    const banners = document.querySelectorAll(".svu-sky-banner");
+    const shouldShow = season === "new_year" && !isUserReducedMotion();
+
+    banners.forEach(function (banner) {
+      const existing = banner.querySelector(".svu-ny-tree-in-banner");
+      if (!shouldShow) {
+        if (existing) existing.remove();
+        banner.classList.remove("has-ny-tree");
+        return;
+      }
+
+      banner.classList.add("has-ny-tree");
+      if (!existing) {
+        const treeEl = createBannerNewYearTreeEl();
+        const clockWrap = banner.querySelector(".svu-sky-clock-wrap");
+        if (clockWrap) {
+          banner.insertBefore(treeEl, clockWrap);
+        } else {
+          banner.appendChild(treeEl);
+        }
+      }
+    });
   }
 
   function renderSeasonTopDecor(season) {
@@ -614,8 +653,7 @@
     }
     const decor = document.getElementById("svuSeasonDecorTop");
     if (decor) decor.remove();
-    const tree = document.getElementById("svuNewYearTreeWidget");
-    if (tree) tree.remove();
+    renderNewYearTreeWidget("none");
     document.body.classList.remove("svu-season-snow", "svu-season-new_year");
   }
 
@@ -812,7 +850,7 @@
       new_year: {
         cls: "sky-newyear",
         icon: "bi-stars",
-        label: "عام " + getFestiveYearNumber() + " سعيد ومليء بالتفوق 🎄",
+        label: "عام " + getFestiveYearNumber() + " سعيد ومليء بالتفوق",
         stars: true,
       },
     };
@@ -904,7 +942,7 @@
       sky.cls +
       '">' +
       (sky.stars ? '<div class="svu-sky-stars"></div>' : "") +
-      '<div class="d-flex align-items-center gap-2 position-relative" style="z-index:2;">' +
+      '<div class="svu-sky-main-group d-flex align-items-center gap-2 position-relative" style="z-index:2;">' +
       '<span class="svu-sky-orb"><i class="bi ' +
       sky.icon +
       '"></i></span>' +
@@ -918,6 +956,12 @@
       '<div class="svu-sky-clock-wrap position-relative" style="z-index:2;">' +
       formatSkyClockHtml(new Date()) +
       "</div></div>";
+
+    const activeSeason =
+      shouldRunSeasonOnThisPage() && typeof SVU_CONFIG !== "undefined"
+        ? SVU_CONFIG.seasonEffect || _currentSeason
+        : "none";
+    renderNewYearTreeWidget(activeSeason);
 
     startSkyLiveClock();
   }
