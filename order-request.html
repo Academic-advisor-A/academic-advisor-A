@@ -41,7 +41,7 @@
 
     <style>
       /* =========================================================
-         تنسيقات صفحة تقديم الطلب — ستايل الأصيل المبسط v2.4.7 (نهاري + ليلي)
+         تنسيقات صفحة تقديم الطلب — ستايل الأصيل المبسط v2.4.8 (نهاري + ليلي)
          ========================================================= */
       .order-surface-card {
         background-color: var(--surface);
@@ -132,10 +132,32 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 9px 11px;
+        padding: 8px 10px;
         border-radius: 12px;
         background-color: rgba(30, 86, 160, 0.07);
         border: 1px solid rgba(30, 86, 160, 0.22);
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      .calc-selected-chip-info {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      #calcSelectedServiceName {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      #calcClearServiceBtn {
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       body.dark-mode .calc-selected-chip {
@@ -1019,21 +1041,19 @@
                   id="calcSelectedServiceWrap"
                   class="calc-selected-chip mb-3 d-none"
                 >
-                  <div class="d-flex align-items-center gap-2 min-w-0">
+                  <div class="calc-selected-chip-info">
                     <i
                       class="bi bi-check-circle-fill text-success flex-shrink-0"
                     ></i>
-                    <span
-                      id="calcSelectedServiceName"
-                      class="small fw-bold text-truncate"
+                    <span id="calcSelectedServiceName" class="small fw-bold"
                       >---</span
                     >
                   </div>
                   <button
                     type="button"
                     id="calcClearServiceBtn"
-                    class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 flex-shrink-0 fw-semibold"
-                    style="font-size: 0.74rem"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 fw-semibold"
+                    style="font-size: 0.74rem; line-height: 1.1"
                     title="إلغاء تحديد الخدمة"
                   >
                     <i class="bi bi-x-lg"></i> إلغاء
@@ -1081,12 +1101,14 @@
                 <hr />
 
                 <div
-                  class="d-flex justify-content-between align-items-center mb-1"
+                  class="d-flex justify-content-between align-items-center gap-2 mb-1"
                 >
                   <span class="fw-bold small"
                     >التكلفة الإجمالية التقديرية:</span
                   >
-                  <span id="calcFinalPrice" class="fw-bold fs-4 text-primary"
+                  <span
+                    id="calcFinalPrice"
+                    class="fw-bold fs-5 text-primary text-nowrap"
                     >0 ل.س</span
                   >
                 </div>
@@ -1665,8 +1687,16 @@
           if (inlineClear) inlineClear.classList.toggle("d-none", !hasService);
 
           if (hasService && chipName) {
+            const srvObj =
+              typeof SVU_SERVICES !== "undefined"
+                ? SVU_SERVICES[serviceSelect.value]
+                : null;
             const opt = serviceSelect.options[serviceSelect.selectedIndex];
-            chipName.textContent = opt ? opt.textContent.trim() : "";
+            const cleanName =
+              (srvObj && srvObj.name) ||
+              (opt ? opt.textContent.trim() : "");
+            chipName.textContent = cleanName;
+            chipName.title = cleanName;
           }
 
           if (!hasService) {
