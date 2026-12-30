@@ -246,6 +246,9 @@
 
         <!-- لوحة متابعة الطلبات للطالب المسجّل -->
         <div id="dashboardMainContent" class="d-none">
+          <!-- شريط مزامنة التوقيت الجامعي التلقائي v3.0 -->
+          <div id="svuV3TzMiniBar" class="mb-3 d-none"></div>
+
           <!-- شريط ترحيب خفيف + أدوات البحث والفلترة المتجاوبة -->
           <div class="dash-surface-card svu-snow-edge p-3 p-md-4 mb-3">
             <div
@@ -383,7 +386,7 @@
           <!-- قائمة بطاقات الطلبات -->
           <div id="studentOrdersContainer" class="row g-3 g-md-4 mb-4"></div>
 
-          <!-- منظّم مواعيد الامتحانات والتنبيهات (v2.0) -->
+          <!-- منظّم مواعيد الامتحانات والتنبيهات (v3.0 مع تحويل التوقيت المحلي) -->
           <section id="dashExamRemindersSection" class="mb-4 d-none">
             <div class="dash-surface-card p-3 p-md-4">
               <div
@@ -395,20 +398,33 @@
                     منظّم مواعيد الامتحانات
                   </h5>
                   <div class="text-muted small">
-                    أضف مواعيد امتحاناتك لتصلك تنبيهات العدّ التنازلي وإضافتها
-                    لتقويم هاتفك
+                    أضف مواعيد امتحاناتك لتظهر بتوقيتك المحلي تلقائياً مع العدّ
+                    التنازلي وملف التقويم
                   </div>
                 </div>
-                <button
-                  type="button"
-                  id="dashPassCalcBtn"
-                  class="btn btn-outline-primary btn-sm rounded-3 fw-semibold"
-                  onclick="
-                    window.SVU_TOOLS && window.SVU_TOOLS.openPassCalculator()
-                  "
-                >
-                  <i class="bi bi-calculator me-1"></i> حاسبة النجاح
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    id="dashSessionRadarBtn"
+                    class="btn btn-outline-info btn-sm rounded-3 fw-semibold"
+                    onclick="
+                      window.SVU_STUDENT_PRO &&
+                        SVU_STUDENT_PRO.openSessionRadarModal()
+                    "
+                  >
+                    <i class="bi bi-calendar2-week me-1"></i> رادار الجلسات
+                  </button>
+                  <button
+                    type="button"
+                    id="dashPassCalcBtn"
+                    class="btn btn-outline-primary btn-sm rounded-3 fw-semibold"
+                    onclick="
+                      window.SVU_TOOLS && window.SVU_TOOLS.openPassCalculator()
+                    "
+                  >
+                    <i class="bi bi-calculator me-1"></i> حاسبة النجاح
+                  </button>
+                </div>
               </div>
 
               <form id="dashExamReminderForm" class="row g-2 mb-3">
@@ -421,7 +437,7 @@
                     required
                   />
                 </div>
-                <div class="col-md-4">
+                <div class="col-6 col-md-3">
                   <input
                     type="date"
                     id="examRemDate"
@@ -429,7 +445,15 @@
                     required
                   />
                 </div>
-                <div class="col-md-4 d-grid">
+                <div class="col-6 col-md-2">
+                  <input
+                    type="time"
+                    id="examRemTime"
+                    class="form-control form-control-sm"
+                    title="وقت الامتحان بتوقيت الجامعة (اختياري)"
+                  />
+                </div>
+                <div class="col-md-3 d-grid">
                   <button
                     type="submit"
                     id="dashExamRemSubmitBtn"
@@ -530,6 +554,7 @@
               <li><a href="index.html">الصفحة الرئيسية</a></li>
               <li><a href="order-request.html">تقديم طلب جديد</a></li>
               <li><a href="student-dashboard.html">لوحة متابعة الطالب</a></li>
+              <li><a href="track.html">متابعة طلب برمز سريع</a></li>
               <li><a href="profile.html">حسابي</a></li>
             </ul>
           </div>
@@ -668,6 +693,7 @@
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
     <script src="assets/js/svu-tools.js"></script>
+    <script src="assets/js/svu-student-pro.js"></script>
 
     <script>
       function isDashFeatOn(key) {
@@ -707,6 +733,21 @@
         const nowStamp =
           new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
         const safeId = String(rem.id || "exam").replace(/[^a-zA-Z0-9_-]/g, "");
+
+        let startHHMM = "0900";
+        let endHHMM = "1030";
+        if (rem.time && /^\d{1,2}:\d{2}$/.test(rem.time)) {
+          const parts = rem.time.split(":").map(Number);
+          const startMin = parts[0] * 60 + parts[1];
+          const endMin = Math.min(23 * 60 + 59, startMin + 90);
+          startHHMM =
+            String(parts[0]).padStart(2, "0") +
+            String(parts[1]).padStart(2, "0");
+          endHHMM =
+            String(Math.floor(endMin / 60)).padStart(2, "0") +
+            String(endMin % 60).padStart(2, "0");
+        }
+
         const ics = [
           "BEGIN:VCALENDAR",
           "VERSION:2.0",
@@ -714,8 +755,8 @@
           "BEGIN:VEVENT",
           "UID:svu-exam-" + safeId + "@svu-advisor",
           "DTSTAMP:" + nowStamp,
-          "DTSTART:" + dateClean + "T090000",
-          "DTEND:" + dateClean + "T103000",
+          "DTSTART:" + dateClean + "T" + startHHMM + "00",
+          "DTEND:" + dateClean + "T" + endHHMM + "00",
           "SUMMARY:امتحان " + (rem.course || "مادة SVU"),
           "BEGIN:VALARM",
           "TRIGGER:-P1D",
@@ -787,6 +828,11 @@
           calcBtn.classList.toggle("d-none", !isDashFeatOn("passCalculator"));
         }
 
+        const radarBtn = document.getElementById("dashSessionRadarBtn");
+        if (radarBtn) {
+          radarBtn.classList.toggle("d-none", !isDashFeatOn("sessionRadar"));
+        }
+
         const reminders = getLocalExamReminders(student).sort(function (a, b) {
           return new Date(a.date || 0) - new Date(b.date || 0);
         });
@@ -817,13 +863,40 @@
                 : days === 0
                   ? "اليوم!"
                   : "بعد " + days + " يوم";
+
+            let timeBadgesHtml = "";
+            if (
+              r.time &&
+              window.SVU_STUDENT_PRO?.timezone?.convertUniTimeToLocal
+            ) {
+              const conv =
+                window.SVU_STUDENT_PRO.timezone.convertUniTimeToLocal(
+                  r.time,
+                  r.date,
+                );
+              if (conv) {
+                timeBadgesHtml =
+                  ' <span class="badge bg-light text-dark border ms-1">' +
+                  escapeHtml(conv.uni12) +
+                  " (UTC+3)</span>";
+                if (!conv.isSameAsUni) {
+                  timeBadgesHtml +=
+                    ' <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 ms-1">محلياً: ' +
+                    escapeHtml(conv.local12) +
+                    "</span>";
+                }
+              }
+            }
+
             return (
               '<div class="p-2 px-3 bg-light border rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">' +
               "<div><strong>" +
               escapeHtml(r.course || "مادة") +
               '</strong> <span class="text-muted ms-2">' +
               formatArabicDate(r.date) +
-              "</span></div>" +
+              "</span>" +
+              timeBadgesHtml +
+              "</div>" +
               '<div class="d-flex align-items-center gap-1">' +
               '<span class="badge ' +
               badgeCls +
@@ -905,6 +978,9 @@
         }
 
         renderExamRemindersWidget(student);
+        if (window.SVU_STUDENT_PRO?.syncAll) {
+          window.SVU_STUDENT_PRO.syncAll();
+        }
       }
 
       document.addEventListener("DOMContentLoaded", async function () {
@@ -934,6 +1010,7 @@
               .getElementById("examRemCourse")
               ?.value.trim();
             const date = document.getElementById("examRemDate")?.value;
+            const time = document.getElementById("examRemTime")?.value || "";
             if (!course || !date) return;
 
             const submitBtn = document.getElementById("dashExamRemSubmitBtn");
@@ -950,6 +1027,7 @@
                 id: "REM-" + Date.now().toString(36),
                 course: course,
                 date: date,
+                time: time,
               });
               await saveExamReminders(stu, current);
               e.target.reset();
@@ -971,10 +1049,16 @@
         syncDashboardMobileShell();
       });
 
-      window.addEventListener("svu:orders-updated", syncDashboardMobileShell);
-      window.addEventListener("svu:students-updated", syncDashboardMobileShell);
-      window.addEventListener("svu:catalog-updated", syncDashboardMobileShell);
-      window.addEventListener("svu:auth-state-ready", syncDashboardMobileShell);
+      [
+        "svu:orders-updated",
+        "svu:students-updated",
+        "svu:catalog-updated",
+        "svu:v3-timezone-updated",
+        "svu:v3-maintenance-updated",
+        "svu:auth-state-ready",
+      ].forEach(function (evt) {
+        window.addEventListener(evt, syncDashboardMobileShell);
+      });
     </script>
   </body>
 </html>

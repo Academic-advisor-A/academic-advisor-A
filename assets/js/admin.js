@@ -1,7 +1,8 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - منطق لوحة تحكم الأدمن (admin.js)
-   الإصدار الشامل v2.0 المحصّن (Firebase Auth + عزل وحفظ الجلسة الدائم +
-   ترحيل آمن + مركز التحكم الشامل + المحفظة + العمولات + الكانبان + الرسوم)
+   الإصدار الشامل v3.0 المحصّن (Firebase Auth + مركز أدوات v3.0 +
+   الطلبات اليدوية ورابط المتابعة + كاشف الإشعارات المكرّرة في الجداول +
+   بوابة الجودة + المحفظة + العمولات + الكانبان + الرسوم البيانية)
    ========================================================= */
 
 const SVU_ADMIN_EMAIL_SCRIPT_URL =
@@ -27,10 +28,41 @@ let uploadSolutionModal = null;
 let imageZoomModal = null;
 let adminEmailModal = null;
 
-// دوال مساعدة مشتركة لملف svu-admin-pro.js
+// دوال مساعدة مشتركة لملفَي svu-admin-pro.js و svu-admin-v3.js
 window.getCurrentDetailOrderId = () => currentDetailOrderId;
 window.getCurrentStudentModalId = () => currentStudentModalId;
 window.getCurrentAdminSection = () => currentActiveSection;
+
+function getOrderServiceDisplayName(order) {
+  if (!order) return "خدمة أكاديمية";
+  if (order.customServiceTitle && String(order.customServiceTitle).trim()) {
+    return String(order.customServiceTitle).trim();
+  }
+  return SVU_SERVICES[order.service]?.name || order.service || "خدمة أكاديمية";
+}
+
+function getOrderDuplicateMatches(order) {
+  if (
+    !order ||
+    order.status === "cancelled" ||
+    typeof SVU_V3_MANAGER === "undefined" ||
+    typeof SVU_V3_MANAGER.findDuplicateReceipt !== "function"
+  ) {
+    return [];
+  }
+  if (
+    typeof SVU_FEATURES !== "undefined" &&
+    SVU_FEATURES.isEnabled &&
+    !SVU_FEATURES.isEnabled("adminFraudGuard")
+  ) {
+    return [];
+  }
+  return SVU_V3_MANAGER.findDuplicateReceipt(
+    order.paymentRef,
+    order.receiptHash,
+    order.id,
+  );
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
   renderAdminInitialSkeletons();
@@ -102,8 +134,9 @@ function getPublicPlatformUrl(pageName) {
   const isLocal = ["localhost", "127.0.0.1", ""].includes(
     window.location.hostname,
   );
-  if (isLocal)
+  if (isLocal) {
     return `https://academic-advisor-a.github.io/academic-advisor-A/${pageName}`;
+  }
   return (
     window.location.origin +
     window.location.pathname.replace(/[^/]*$/, pageName)
@@ -170,7 +203,7 @@ function ensureAdminAppStatsStrip() {
             >
               <span class="text-nowrap">
                 الإصدار المنشور:
-                <strong id="adminAppVersionLabel" class="text-primary">v2.0</strong>
+                <strong id="adminAppVersionLabel" class="text-primary">v3.0</strong>
               </span>
               <span id="adminTopExchangeBadge" class="d-inline-block text-nowrap"></span>
             </div>
@@ -221,7 +254,7 @@ function renderAdminAppStatsStrip() {
     Number(stats.downloads || 0).toLocaleString("en-US"),
   );
 
-  const rawVer = String(SVU_CONFIG.appVersion || "2.0").trim();
+  const rawVer = String(SVU_CONFIG.appVersion || "3.0").trim();
   setText(
     "adminAppVersionLabel",
     rawVer.toLowerCase().startsWith("v") ? rawVer : "v" + rawVer,
@@ -241,10 +274,11 @@ function updateAdminLiveBadgeUI(isOnline) {
   if (!badge) return;
   badge.classList.toggle("is-offline", !isOnline);
   const textEl = badge.querySelector(".svu-live-text");
-  if (textEl)
+  if (textEl) {
     textEl.textContent = isOnline
       ? "متصل لحظياً بالخادم"
       : "غير متصل بالإنترنت";
+  }
 }
 
 function initAdminNetworkIndicator() {
@@ -254,7 +288,7 @@ function initAdminNetworkIndicator() {
 }
 
 /* ---------------------------------------------------------
-1. شاشة القفل والدخول والخروج وتطبيق الصلاحيات والرتب (مربوط بـ Firebase Auth)
+1. شاشة القفل والدخول والخروج وتطبيق الصلاحيات والرتب (Firebase Auth)
    --------------------------------------------------------- */
 function initAdminLockScreen() {
   const loginForm = document.getElementById("adminLoginForm");
@@ -409,6 +443,10 @@ function unlockAdminDashboard(showWelcomeToast) {
   ensureAdminGreetingAndLiveBar();
   switchAdminSection(getFirstAllowedSection());
 
+  if (window.SVU_ADMIN_V3?.hub?.refreshAll) {
+    window.SVU_ADMIN_V3.hub.refreshAll();
+  }
+
   if (showWelcomeToast !== false) {
     const greet = getTimeGreeting(admin.name);
     showToast(greet.fullText, "success", "تم فتح لوحة التحكم");
@@ -501,6 +539,7 @@ function updateAdminNotificationsBadges() {
 function getFirstAllowedSection() {
   const order = [
     ["overview", "viewOverview"],
+    ["v3-hub", "viewOverview"],
     ["notifications", "viewOverview"],
     ["orders", "viewOrders"],
     ["payments", "reviewPayments"],
@@ -519,6 +558,7 @@ function getPermForSection(sectionName) {
   return (
     {
       overview: "viewOverview",
+      "v3-hub": "viewOverview",
       notifications: "viewOverview",
       orders: "viewOrders",
       payments: "reviewPayments",
@@ -567,7 +607,7 @@ function updateOrdersSearchPlaceholder() {
     course: "ابحث برمز أو اسم المادة...",
     phone: "ابحث برقم الواتساب...",
     paymentRef: "ابحث برقم الإشعار أو الحوالة...",
-    all: "بحث شامل في الطلبات...",
+    all: "بحث شامل في الطلبات (رقم، طالب، عرض خاص، رمز متابعة)...",
   };
   input.placeholder = map[sel.value] || "ابحث في الطلبات...";
 }
@@ -673,6 +713,7 @@ function switchAdminSection(sectionName) {
   else if (sectionName === "catalog") renderCatalogSection();
   else if (sectionName === "team") renderTeamSection();
   else if (sectionName === "notifications") renderNotificationsSection();
+  else if (sectionName === "v3-hub") window.SVU_ADMIN_V3?.hub?.refreshAll();
   else renderAllAdminViews();
 
   if (
@@ -718,6 +759,9 @@ function renderAllAdminViews() {
     typeof window.SVU_ADMIN_PRO.renderAll === "function"
   ) {
     window.SVU_ADMIN_PRO.renderAll();
+  }
+  if (window.SVU_ADMIN_V3?.hub?.refreshAll) {
+    window.SVU_ADMIN_V3.hub.refreshAll();
   }
 }
 
@@ -835,11 +879,13 @@ function renderFilteredRevenueStats() {
       revenueFilterFrom === revenueFilterTo
         ? `المحصّل يوم ${revenueFilterFrom}`
         : `من ${revenueFilterFrom} إلى ${revenueFilterTo}`;
-  } else if (revenueFilterFrom)
+  } else if (revenueFilterFrom) {
     labelEl.textContent = `المحصّل من ${revenueFilterFrom} حتى اليوم`;
-  else if (revenueFilterTo)
+  } else if (revenueFilterTo) {
     labelEl.textContent = `المحصّل حتى ${revenueFilterTo}`;
-  else labelEl.textContent = "المحصّل فعلياً (كل الفترات)";
+  } else {
+    labelEl.textContent = "المحصّل فعلياً (كل الفترات)";
+  }
 }
 
 function setKpiNumber(elId, val) {
@@ -965,11 +1011,22 @@ function renderOverviewSection() {
       : activeOrders
           .map((o) => {
             const st = SVU_STATUSES[o.status] || SVU_STATUSES.pending;
-            const srvName = SVU_SERVICES[o.service]?.name || o.service;
+            const srvName = getOrderServiceDisplayName(o);
+            const dupMatches = getOrderDuplicateMatches(o);
+            const manualMini =
+              o.isManualOrder || o.guestToken
+                ? ' <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" style="font-size:0.65rem;">يدوي</span>'
+                : "";
+            const dupMini =
+              dupMatches.length > 0
+                ? ` <span class="badge bg-danger rounded-pill" style="font-size:0.65rem;cursor:pointer;" title="تطابق إشعار مع الطلب ${escapeHtml(dupMatches[0].order.id)}" onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.fraudGuard.openModal()"><i class="bi bi-shield-exclamation me-1"></i>مكرّر!</span>`
+                : "";
             return `
               <tr class="${lastAddedOrderIds[o.id] ? "svu-incoming-glow" : ""}">
-                <td><span class="badge bg-primary svu-copy-id-btn" title="اضغط للنسخ" onclick="svuCopyText('${escapeJs(o.id)}', 'تم نسخ رقم الطلب ${escapeJs(o.id)}')">${escapeHtml(o.id)}</span></td>
-                <td><div class="fw-bold">${escapeHtml(o.studentName)}</div><small class="text-muted">${escapeHtml(o.studentId)}</small></td>
+                <td>
+                  <span class="badge bg-primary svu-copy-id-btn" title="اضغط للنسخ" onclick="svuCopyText('${escapeJs(o.id)}', 'تم نسخ رقم الطلب ${escapeJs(o.id)}')">${escapeHtml(o.id)}</span>${manualMini}${dupMini}
+                </td>
+                <td><div class="fw-bold">${escapeHtml(o.studentName)}</div><small class="text-muted">${escapeHtml(o.studentId || "خارج التطبيق")}</small></td>
                 <td><div class="fw-semibold">${escapeHtml(o.courseCode)}</div><small class="text-muted">${escapeHtml(srvName)}</small></td>
                 <td>${buildDeadlineHtml(o.deadline, o.status)}</td>
                 <td><span class="badge ${st.badgeClass} rounded-pill px-3 py-2">${st.label}</span></td>
@@ -981,12 +1038,13 @@ function renderOverviewSection() {
 
 /* === نهاية الجزء 1 من 3 لملف admin.js === */
 /* =========================================================
-   الجزء 2 من 3: مركز الإشعارات + جدول الطلبات + مراجعة الدفع
-   + حسابات الطلاب والولاء والمحفظة + استعادة كلمة المرور عبر Auth
+   الجزء 2 من 3 (v3.0): مركز الإشعارات + جدول الطلبات المطور
+   (شارات يدوي/عرض خاص/جودة + كاشف تكرار الإشعار + رابط المتابعة) +
+   مراجعة الدفع + حسابات الطلاب والمحفظة + مراسلة الإيميل
    ========================================================= */
 
 /* ---------------------------------------------------------
-   مركز الإشعارات الدائم + الإرسال الجماعي للطلاب (بدون OneSignal)
+   مركز الإشعارات الدائم + الإرسال الجماعي للطلاب
    --------------------------------------------------------- */
 function initNotificationsHandlers() {
   document
@@ -1037,15 +1095,17 @@ function initNotificationsHandlers() {
           : targetType === "student"
             ? document.getElementById("bcTargetStudent")?.value || ""
             : "";
-      if (targetType !== "all" && !targetValue)
+      if (targetType !== "all" && !targetValue) {
         return showToast("يرجى اختيار الفئة أو الطالب المستهدف.", "warning");
+      }
 
       const category =
         document.getElementById("bcCategory")?.value || "announcement";
       const title = document.getElementById("bcTitle")?.value.trim();
       const message = document.getElementById("bcMessage")?.value.trim();
-      if (!title || !message)
+      if (!title || !message) {
         return showToast("يرجى كتابة عنوان ونص الإشعار.", "warning");
+      }
 
       const btn = document.getElementById("bcSubmitBtn");
       const oldHtml = btn ? btn.innerHTML : "";
@@ -1095,6 +1155,11 @@ function getNotifCategoryMeta(cat) {
         label: "طلب جديد",
         icon: "bi-bag-plus-fill",
         cls: "bg-primary bg-opacity-10 text-primary",
+      },
+      manual_order: {
+        label: "طلب يدوي / واتساب",
+        icon: "bi-whatsapp",
+        cls: "bg-success text-white",
       },
       order_edited: {
         label: "تعديل طلب",
@@ -1237,11 +1302,11 @@ function renderNotificationsSection() {
             .slice(0, 60)
             .map((s) => {
               let targetLbl = "جميع الطلاب";
-              if (s.targetType === "program")
+              if (s.targetType === "program") {
                 targetLbl =
                   "فرع: " +
                   (SVU_PROGRAMS[s.targetValue]?.name || s.targetValue);
-              else if (s.targetType === "student") {
+              } else if (s.targetType === "student") {
                 const stu = SVU_AUTH.getStudents().find(
                   (x) => x.id === s.targetValue,
                 );
@@ -1297,12 +1362,14 @@ async function adminDeleteStudentBroadcast(notifId) {
 }
 
 /* ---------------------------------------------------------
-4. جدول الطلبات الواردة + المالية والعربون + الإسناد + الإيميل + الكانبان
+4. جدول الطلبات الواردة + شارات v3.0 (يدوي / مكرّر / عرض خاص / جودة)
+   + رابط المتابعة المباشر + الإسناد + الإيميل + الكانبان
    --------------------------------------------------------- */
 function getStudentEmailForOrder(order) {
   if (!order) return "";
-  if (order.email && String(order.email).trim())
+  if (order.email && String(order.email).trim()) {
     return String(order.email).trim();
+  }
   const matched = SVU_AUTH.getStudents().find(
     (s) =>
       (order.studentAccountId && s.id === order.studentAccountId) ||
@@ -1318,14 +1385,21 @@ function getStudentEmailForOrder(order) {
 }
 
 function buildReadyReminderWhatsAppUrl(order) {
-  const srvName = SVU_SERVICES[order.service]?.name || order.service;
+  const srvName = getOrderServiceDisplayName(order);
   const fin = getOrderFinancials(order);
+  const guestUrl =
+    order.guestToken && window.SVU_ADMIN_V3?.manualOrder?.getTrackLinkForOrder
+      ? window.SVU_ADMIN_V3.manualOrder.getTrackLinkForOrder(order)
+      : "";
+
   const lines = [
     `مرحباً ${order.studentName}،`,
     `نود إعلامك بأن خدمتك في الطلب رقم (${order.id}) لمادة (${order.courseCode} - ${srvName}) قد أصبحت جاهزة للاستلام الآن عبر منصة ${SVU_CONFIG.brandName}.`,
     fin.isDownloadLocked
-      ? `يرجى سداد المبلغ المتبقي (${formatPrice(fin.remainingAmount)}) ورفع إشعار الدفعة الثانية من لوحة طلباتك لفتح تحميل الملف مباشرة.`
-      : 'يمكنك الدخول إلى قسم "متابعة طلباتي" داخل التطبيق لتحميل الحل النهائي مباشرة.',
+      ? `يرجى سداد المبلغ المتبقي (${formatPrice(fin.remainingAmount)}) لتسليمك الحل النهائي مباشرة.`
+      : guestUrl
+        ? `يمكنك متابعة حالة طلبك وتقييم الخدمة مباشرة عبر هذا الرابط:\n${guestUrl}`
+        : 'يمكنك الدخول إلى قسم "متابعة طلباتي" داخل التطبيق لتحميل الحل النهائي مباشرة.',
     "مع تمنياتنا لك بالتوفيق والنجاح!",
   ];
   return `https://wa.me/${formatWhatsAppPhone(order.phone)}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -1349,8 +1423,7 @@ function sendReadyServiceReminder(orderId) {
 
 async function sendOrderReadyEmailNotice(order, studentEmail, fileName) {
   if (!order || !studentEmail) return;
-  const srvName =
-    SVU_SERVICES[order.service]?.name || order.service || "الخدمة الأكاديمية";
+  const srvName = getOrderServiceDisplayName(order);
   try {
     const response = await fetch(SVU_ADMIN_EMAIL_SCRIPT_URL, {
       method: "POST",
@@ -1369,8 +1442,9 @@ async function sendOrderReadyEmailNotice(order, studentEmail, fileName) {
     });
     if (!response.ok) throw new Error("HTTP error");
     const result = await response.json();
-    if (!result || result.status !== "success")
+    if (!result || result.status !== "success") {
       throw new Error(result?.message || "Email error");
+    }
     SVU_DB.updateOrder(
       order.id,
       { lastEmailSentAt: new Date().toISOString() },
@@ -1450,9 +1524,10 @@ function renderOrdersTable() {
   tbody.innerHTML = filtered
     .map((o) => {
       const progName = SVU_PROGRAMS[o.program]?.name || o.program;
-      const srvName = SVU_SERVICES[o.service]?.name || o.service;
+      const srvName = getOrderServiceDisplayName(o);
       const st = SVU_STATUSES[o.status] || SVU_STATUSES.pending;
       const fin = getOrderFinancials(o);
+      const dupMatches = getOrderDuplicateMatches(o);
       const waPhone = formatWhatsAppPhone(o.phone);
       const studentEmail = getStudentEmailForOrder(o);
       const waMsg = encodeURIComponent(
@@ -1477,6 +1552,22 @@ function renderOrdersTable() {
             <option value="cancelled" ${o.status === "cancelled" ? "selected" : ""}>ملغي من الطالب</option>
           </select>`
         : `<span class="badge ${st.badgeClass} rounded-pill px-3 py-2">${st.label}</span>`;
+
+      // شارات v3.0: الطلب اليدوي + العرض الخاص + تنبيه الإشعار المكرّر + الجودة
+      const manualBadge =
+        o.isManualOrder || o.guestToken
+          ? `<div class="mt-1"><span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" style="font-size:0.68rem;"><i class="bi bi-whatsapp me-1"></i>يدوي</span></div>`
+          : "";
+      const quoteBadge = o.quoteId
+        ? `<div class="mt-1"><span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill" style="font-size:0.66rem;"><i class="bi bi-link-45deg me-1"></i>عرض خاص</span></div>`
+        : "";
+      const dupBadge =
+        dupMatches.length > 0
+          ? `<div class="mt-1"><button type="button" class="btn btn-danger btn-sm py-0 px-2 rounded-pill fw-bold" style="font-size:0.66rem;" title="تطابق مع الطلب ${escapeHtml(dupMatches[0].order.id)} (${escapeHtml(dupMatches[0].reasons.join(" + "))}) — اضغط لفتح الفاحص" onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.fraudGuard.openModal()"><i class="bi bi-shield-exclamation me-1"></i>إشعار مكرّر!</button></div>`
+          : "";
+      const qualityBadge = o.qualityVerifiedAt
+        ? `<div class="mt-1"><span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" style="font-size:0.65rem;" title="تم فحص الجودة بواسطة ${escapeHtml(o.qualityVerifiedBy || "المشرف")}"><i class="bi bi-patch-check-fill me-1"></i>جودة ✓</span></div>`
+        : "";
 
       const ratingHtml = o.rating
         ? `<div class="small mt-1"><span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>${o.rating}/5</span></div>`
@@ -1505,32 +1596,45 @@ function renderOrdersTable() {
           ? `<div class="mt-1"><span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25" style="font-size:0.68rem;">إنجاز ${Number(o.progressPercent)}%</span></div>`
           : "";
 
+      // أزرار رابط المتابعة المباشر للطلبات اليدوية (نسخ + إرسال واتساب)
+      const guestTrackBtns = o.guestToken
+        ? `<button type="button" class="btn btn-sm btn-outline-success" title="نسخ رابط المتابعة والتقييم للطالب" onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.copyOrderGuestTrackUrl('${escapeJs(o.id)}')"><i class="bi bi-link-45deg"></i></button>
+           <button type="button" class="btn btn-sm btn-success" title="إرسال رابط المتابعة للطالب عبر واتساب" onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.sendOrderGuestTrackWhatsApp('${escapeJs(o.id)}')"><i class="bi bi-send-check"></i></button>`
+        : "";
+
       let finSubHtml = "";
-      if (o.couponCode)
+      if (o.couponCode) {
         finSubHtml += `<div><span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25" style="font-size:0.68rem;"><i class="bi bi-ticket-perforated me-1"></i>${escapeHtml(o.couponCode)}</span></div>`;
-      if (Number(o.walletUsed || 0) > 0)
+      }
+      if (Number(o.walletUsed || 0) > 0) {
         finSubHtml += `<div class="text-success" style="font-size:0.7rem;"><i class="bi bi-wallet2 me-1"></i>محفظة: ${formatPrice(o.walletUsed)}</div>`;
-      if (fin.isPartiallyPaid)
+      }
+      if (fin.isPartiallyPaid) {
         finSubHtml += `<div class="mt-1" style="font-size:0.72rem;"><span class="text-success fw-semibold">مدفوع: ${formatPrice(fin.paidAmount)}</span><br><span class="text-danger fw-bold">متبقي: ${formatPrice(fin.remainingAmount)}</span></div>`;
-      else if (fin.isDepositPlan && o.status === "pending")
+      } else if (fin.isDepositPlan && o.status === "pending") {
         finSubHtml += `<div class="mt-1"><span class="badge bg-warning text-dark" style="font-size:0.68rem;">عربون ${fin.depositPercent}%</span></div>`;
-      if (fin.hasPendingSecondPayment)
+      }
+      if (fin.hasPendingSecondPayment) {
         finSubHtml += `<div class="mt-1"><span class="badge bg-success" style="font-size:0.68rem;">وصلت الدفعة الثانية!</span></div>`;
-      if (fin.isDownloadLocked)
+      }
+      if (fin.isDownloadLocked) {
         finSubHtml += `<div class="mt-1 text-danger" style="font-size:0.7rem;"><i class="bi bi-lock-fill me-1"></i>التحميل مقفول</div>`;
+      }
 
       const rowClasses = [];
       if (o.status === "cancelled") rowClasses.push("table-light opacity-75");
+      else if (dupMatches.length > 0) rowClasses.push("table-danger");
       if (lastAddedOrderIds[o.id]) rowClasses.push("svu-incoming-glow");
 
       return `
         <tr class="${rowClasses.join(" ")}">
           <td>
             <span class="badge svu-copy-id-btn ${o.status === "cancelled" ? "bg-danger" : "bg-primary"}" title="اضغط لنسخ رقم الطلب" onclick="svuCopyText('${escapeJs(o.id)}', 'تم نسخ رقم الطلب ${escapeJs(o.id)}')">${escapeHtml(o.id)}</span>
+            ${manualBadge}${quoteBadge}${dupBadge}
             ${o.solutionFileName ? '<div class="small text-success mt-1"><i class="bi bi-file-earmark-check"></i> مرفق حل</div>' : ""}
-            ${groupBadge}${progressBadge}${ratingHtml}${chatBadge}${secretBadge}
+            ${qualityBadge}${groupBadge}${progressBadge}${ratingHtml}${chatBadge}${secretBadge}
           </td>
-          <td><div class="fw-bold">${escapeHtml(o.studentName)}</div><div class="small text-muted">${escapeHtml(o.studentId)} • ${escapeHtml(progName)}</div></td>
+          <td><div class="fw-bold">${escapeHtml(o.studentName)}</div><div class="small text-muted">${escapeHtml(o.studentId || "خارج التطبيق")} • ${escapeHtml(progName)}</div></td>
           <td><div class="fw-semibold">${escapeHtml(o.courseCode)}</div><div class="small text-muted">${escapeHtml(srvName)}</div></td>
           <td>${buildDeadlineHtml(o.deadline, o.status)}</td>
           <td class="text-nowrap"><div class="fw-bold text-primary">${formatPrice(fin.totalPrice)}</div>${finSubHtml}</td>
@@ -1539,6 +1643,7 @@ function renderOrdersTable() {
           <td>
             <div class="d-flex flex-nowrap gap-1">
               <button type="button" class="btn btn-sm btn-outline-primary" title="التفاصيل والشات والملاحظات" onclick="openOrderDetailsModal('${escapeJs(o.id)}')"><i class="bi bi-eye"></i></button>
+              ${guestTrackBtns}
               ${canWork ? `<button type="button" class="btn btn-sm btn-outline-success" title="رفع الحل النهائي" onclick="openUploadSolutionModal('${escapeJs(o.id)}')"><i class="bi bi-cloud-arrow-up"></i></button>` : ""}
               ${o.status !== "cancelled" ? `<button type="button" class="btn btn-sm ${o.status === "done" ? "btn-warning text-dark" : "btn-outline-warning"}" title="تذكير بجاهزية الخدمة" onclick="sendReadyServiceReminder('${escapeJs(o.id)}')"><i class="bi bi-bell-fill"></i></button>` : ""}
               <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" class="btn btn-sm btn-outline-success" title="واتساب"><i class="bi bi-whatsapp"></i></a>
@@ -1552,8 +1657,9 @@ function renderOrdersTable() {
 }
 
 function quickAssignOrder(orderId, adminId) {
-  if (!SVU_ADMIN_AUTH.hasPermission("assignOrders"))
+  if (!SVU_ADMIN_AUTH.hasPermission("assignOrders")) {
     return showToast("ليس لديك صلاحية إسناد الطلبات.", "warning");
+  }
   const targetAdmin = SVU_ADMIN_AUTH.getAdmins().find((a) => a.id === adminId);
   const assignedName = targetAdmin ? targetAdmin.name : "";
   SVU_DB.updateOrder(
@@ -1578,8 +1684,9 @@ function quickAssignOrder(orderId, adminId) {
 }
 
 function quickChangeOrderStatus(orderId, newStatus) {
-  if (!SVU_ADMIN_AUTH.hasPermission("manageOrderWork"))
+  if (!SVU_ADMIN_AUTH.hasPermission("manageOrderWork")) {
     return showToast("ليس لديك صلاحية تغيير حالة الطلب.", "warning");
+  }
   const order = SVU_DB.getOrderById(orderId);
   const updates = { status: newStatus };
   if (
@@ -1592,17 +1699,23 @@ function quickChangeOrderStatus(orderId, newStatus) {
   }
   const label = SVU_STATUSES[newStatus]?.label || newStatus;
   SVU_DB.updateOrder(orderId, updates, `تغيير حالة الطلب إلى "${label}"`);
-  showStatusPopupNotification(
-    newStatus,
-    orderId,
-    `تم تحديث حالة الطلب إلى "${label}" وإشعار الطالب.`,
-  );
+
+  // إذا اعترضت بوابة الجودة الإجبارية التحويل إلى "done" نعيد ضبط القائمة ريثما يعتمد المشرف البنود
+  const after = SVU_DB.getOrderById(orderId);
+  if (after && after.status === newStatus) {
+    showStatusPopupNotification(
+      newStatus,
+      orderId,
+      `تم تحديث حالة الطلب إلى "${label}" وإشعار الطالب.`,
+    );
+  }
   renderAllAdminViews();
 }
 
 async function adminDeleteOrder(orderId) {
-  if (!SVU_ADMIN_AUTH.hasPermission("deleteOrders"))
+  if (!SVU_ADMIN_AUTH.hasPermission("deleteOrders")) {
     return showToast("ليس لديك صلاحية حذف الطلبات.", "warning");
+  }
   const ok = await svuConfirm({
     title: "حذف الطلب نهائياً",
     message: `هل أنت متأكد من محاولة حذف الطلب ${orderId}؟\n(ملاحظة: قواعد الأمان المشدّدة تمنع الحذف من المتصفح لحماية السجلات المالية).`,
@@ -1626,7 +1739,7 @@ async function adminDeleteOrder(orderId) {
 }
 
 /* ---------------------------------------------------------
-5. مراجعة إشعارات الدفع (الدفعة الأولى + العربون + الدفعة الثانية + الشلّة)
+5. مراجعة إشعارات الدفع (الدفعة الأولى + العربون + الدفعة الثانية + الشلّة + كاشف التكرار)
    --------------------------------------------------------- */
 function renderPaymentsSection() {
   const allOrders = SVU_ADMIN_AUTH.getVisibleOrders();
@@ -1665,7 +1778,7 @@ function renderPaymentsSection() {
                 <span class="small fw-bold"><i class="bi bi-unlock-fill me-1"></i> دفعة ثانية (${escapeHtml(payName)})</span>
               </div>
               <div class="card-body d-flex flex-column">
-                <h6 class="fw-bold mb-1">${escapeHtml(o.studentName)} <small class="text-muted">(${escapeHtml(o.studentId)})</small></h6>
+                <h6 class="fw-bold mb-1">${escapeHtml(o.studentName)} <small class="text-muted">(${escapeHtml(o.studentId || "يدوي")})</small></h6>
                 <div class="small text-muted mb-2">${escapeHtml(o.courseCode)}</div>
                 <div class="bg-light rounded-3 p-2 px-3 small mb-2 border">
                   <div>الإجمالي: <strong>${formatPrice(fin.totalPrice)}</strong> • مدفوع سابقاً: <strong class="text-primary">${formatPrice(fin.paidAmount)}</strong></div>
@@ -1699,9 +1812,10 @@ function renderPaymentsSection() {
         : pendingOrders
             .map((o) => {
               const fin = getOrderFinancials(o);
+              const dupMatches = getOrderDuplicateMatches(o);
               const payName =
                 SVU_PAYMENT_METHODS[o.paymentMethod]?.name || o.paymentMethod;
-              const srvName = SVU_SERVICES[o.service]?.name || o.service;
+              const srvName = getOrderServiceDisplayName(o);
               const expectedNow = fin.isDepositPlan
                 ? fin.depositExpected
                 : fin.totalPrice;
@@ -1711,15 +1825,28 @@ function renderPaymentsSection() {
               const planBanner = fin.isDepositPlan
                 ? `<div class="alert alert-warning py-2 px-3 small mb-2 fw-bold"><i class="bi bi-pie-chart-fill me-1"></i> نظام عربون (${fin.depositPercent}%) — المتوقع الآن: ${formatDualPriceHtml(fin.depositExpected, o.exchangeRateAtOrder)}</div>`
                 : "";
+              const dupBanner =
+                dupMatches.length > 0
+                  ? `<div class="alert alert-danger py-2 px-3 small mb-2 d-flex align-items-center justify-content-between gap-2">
+                      <div><i class="bi bi-shield-exclamation me-1"></i><strong>إشعار مكرّر!</strong> مطابق لـ ${escapeHtml(dupMatches[0].order.id)} (${escapeHtml(dupMatches[0].reasons.join(" + "))})</div>
+                      <button type="button" class="btn btn-sm btn-danger py-0 px-2 flex-shrink-0" onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.fraudGuard.openModal()">مقارنة</button>
+                    </div>`
+                  : "";
+              const manualTag =
+                o.isManualOrder || o.guestToken
+                  ? ' <span class="badge bg-success ms-1" style="font-size:0.68rem;">يدوي</span>'
+                  : "";
+
               return `
                 <div class="col-md-6 col-xl-4">
-                  <div class="card border-0 shadow-sm rounded-4 h-100 bg-white overflow-hidden">
-                    <div class="card-header bg-warning bg-opacity-25 border-0 py-3 d-flex justify-content-between align-items-center">
-                      <span class="badge bg-dark fs-6">${escapeHtml(o.id)}</span>
-                      <span class="small fw-bold text-dark">${escapeHtml(payName)}</span>
+                  <div class="card ${dupMatches.length > 0 ? "border-danger border-2" : "border-0"} shadow-sm rounded-4 h-100 bg-white overflow-hidden">
+                    <div class="card-header ${dupMatches.length > 0 ? "bg-danger text-white" : "bg-warning bg-opacity-25 text-dark"} border-0 py-3 d-flex justify-content-between align-items-center">
+                      <div><span class="badge bg-dark fs-6">${escapeHtml(o.id)}</span>${manualTag}</div>
+                      <span class="small fw-bold">${escapeHtml(payName)}</span>
                     </div>
                     <div class="card-body d-flex flex-column">
-                      <h6 class="fw-bold mb-1">${escapeHtml(o.studentName)} <small class="text-muted">(${escapeHtml(o.studentId)})</small></h6>
+                      ${dupBanner}
+                      <h6 class="fw-bold mb-1">${escapeHtml(o.studentName)} <small class="text-muted">(${escapeHtml(o.studentId || "خارج التطبيق")})</small></h6>
                       <div class="small text-muted mb-2">${escapeHtml(o.courseCode)} • ${escapeHtml(srvName)}</div>
                       ${planBanner}
                       <div class="mb-2">${buildDeadlineHtml(o.deadline, o.status)}</div>
@@ -1760,7 +1887,7 @@ function renderPaymentsSection() {
         <div class="col-md-6">
           <div class="card border-danger border-opacity-25 shadow-sm rounded-4 p-3 bg-white">
             <div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-danger">${escapeHtml(o.id)}</span><span class="small fw-bold text-primary">${formatPrice(o.price)}</span></div>
-            <div class="fw-bold small">${escapeHtml(o.studentName)} (${escapeHtml(o.studentId)})</div>
+            <div class="fw-bold small">${escapeHtml(o.studentName)} (${escapeHtml(o.studentId || "يدوي")})</div>
             <div class="small text-muted mb-1">الدفع: ${escapeHtml(payName)} • الإشعار: <strong>${escapeHtml(o.paymentRef || "-")}</strong></div>
             <div class="small text-danger mb-2">السبب: ${escapeHtml(o.cancelReason || "إلغاء قبل بدء العمل")}</div>
             <div class="d-flex gap-2">
@@ -1774,8 +1901,9 @@ function renderPaymentsSection() {
 }
 
 function approveOrderPayment(orderId, nextStatus) {
-  if (!SVU_ADMIN_AUTH.hasPermission("reviewPayments"))
+  if (!SVU_ADMIN_AUTH.hasPermission("reviewPayments")) {
     return showToast("ليس لديك صلاحية تأكيد الدفع.", "warning");
+  }
   const order = SVU_DB.getOrderById(orderId);
   if (!order) return;
 
@@ -1811,8 +1939,9 @@ function approveOrderPayment(orderId, nextStatus) {
 }
 
 function approveSecondPayment(orderId, customReceivedAmount) {
-  if (!SVU_ADMIN_AUTH.hasPermission("reviewPayments"))
+  if (!SVU_ADMIN_AUTH.hasPermission("reviewPayments")) {
     return showToast("ليس لديك صلاحية تأكيد الدفع.", "warning");
+  }
   const order = SVU_DB.getOrderById(orderId);
   if (!order) return;
   const fin = getOrderFinancials(order);
@@ -1945,10 +2074,11 @@ function renderStudentsTable() {
       const loyaltyHtml = getStudentLoyaltyBadgeHtml(s, true);
 
       const privBadges = [];
-      if (s.allowDeposit)
+      if (s.allowDeposit) {
         privBadges.push(
           `<span class="badge bg-warning text-dark" style="font-size:0.68rem;"><i class="bi bi-pie-chart-fill me-1"></i>عربون ${s.depositPercent || 50}%</span>`,
         );
+      }
       if (Number(s.personalDiscountValue || 0) > 0) {
         const dTxt =
           s.personalDiscountType === "percent"
@@ -2053,8 +2183,9 @@ function openStudentProfileAdminModal(studentAccountId) {
   if (avatarWrap) avatarWrap.innerHTML = getStudentAvatarHtml(student, 64);
 
   const loyaltyWrap = document.getElementById("stuModalLoyaltyWrap");
-  if (loyaltyWrap)
+  if (loyaltyWrap) {
     loyaltyWrap.innerHTML = getStudentLoyaltyBadgeHtml(student, false);
+  }
 
   setText("stuModalFullName", student.fullName);
   setText("stuModalStudentId", student.studentId);
@@ -2136,7 +2267,7 @@ function openStudentProfileAdminModal(studentAccountId) {
             .map((o) => {
               const st = SVU_STATUSES[o.status] || SVU_STATUSES.pending;
               const fin = getOrderFinancials(o);
-              const srv = SVU_SERVICES[o.service]?.name || o.service;
+              const srv = getOrderServiceDisplayName(o);
               return `
                 <div class="p-2 px-3 border rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
                   <div>
@@ -2320,8 +2451,9 @@ function ensureAdminEmailModal() {
   document
     .getElementById("adminCopyStudentEmailBtn")
     .addEventListener("click", () => {
-      if (currentEmailContext?.email)
+      if (currentEmailContext?.email) {
         svuCopyText(currentEmailContext.email, "تم نسخ البريد الإلكتروني!");
+      }
     });
 
   modalEl.querySelectorAll(".admin-email-tpl-btn").forEach((btn) => {
@@ -2400,8 +2532,9 @@ function ensureAdminEmailModal() {
         });
         if (!response.ok) throw new Error("HTTP error");
         const result = await response.json();
-        if (!result || result.status !== "success")
+        if (!result || result.status !== "success") {
           throw new Error(result?.message || "Error");
+        }
         if (currentEmailContext.orderId) {
           SVU_DB.updateOrder(
             currentEmailContext.orderId,
@@ -2455,8 +2588,9 @@ function ensureAdminEmailModal() {
 }
 
 function openAdminEmailModal(context) {
-  if (!context?.email)
+  if (!context?.email) {
     return showToast("لا يوجد بريد إلكتروني مسجّل لهذا الطالب.", "warning");
+  }
   ensureAdminEmailModal();
   currentEmailContext = context;
   document.getElementById("adminEmailErrorBox")?.classList.add("d-none");
@@ -2476,8 +2610,9 @@ function openAdminEmailModal(context) {
 
 function openAdminEmailForStudent(studentAccountId) {
   const s = SVU_AUTH.getStudents().find((x) => x.id === studentAccountId);
-  if (!s?.email)
+  if (!s?.email) {
     return showToast("لا يوجد بريد إلكتروني مسجّل لهذا الطالب.", "warning");
+  }
   openAdminEmailModal({
     email: s.email,
     studentName: s.fullName,
@@ -2492,8 +2627,9 @@ function openAdminEmailForOrder(orderId) {
   const o = SVU_DB.getOrderById(orderId);
   if (!o) return;
   const email = getStudentEmailForOrder(o);
-  if (!email)
+  if (!email) {
     return showToast("لا يوجد بريد إلكتروني مسجّل لهذا الطالب.", "warning");
+  }
   openAdminEmailModal({
     email,
     studentName: o.studentName,
@@ -2506,9 +2642,12 @@ function openAdminEmailForOrder(orderId) {
 
 /* === نهاية الجزء 2 من 3 لملف admin.js === */
 /* =========================================================
-   الجزء 3 من 3: الكتالوج وكروب فيسبوك + إعدادات شام كاش + الفريق والعمولات
-   + أداة ترحيل وتحصين Firebase Auth (جلسة svuAuth المعزولة) + النوافذ + التصدير والأفاتار
+   الجزء 3 من 3 (v3.0): الكتالوج وكروب فيسبوك + إعدادات شام كاش +
+   الفريق والعمولات + أداة الترحيل والتحصين + النوافذ وتكامل بوابة الجودة +
+   المزامنة اللحظية لـ v3.0 + التصدير والبحث والأفاتار
    ========================================================= */
+
+let _pendingReadyEmailAfterGate = {};
 
 /* ---------------------------------------------------------
 7. الخدمات + سعر الصرف + الكوبونات + الأفرع + الأسئلة + الموقع وكروب فيسبوك
@@ -2520,8 +2659,9 @@ function updateExchangeRateLivePreview() {
   const step = Number(
     document.getElementById("exRateRoundingSelect")?.value || 0.5,
   );
-  if (!rate || rate <= 0)
+  if (!rate || rate <= 0) {
     return (previewEl.textContent = "أدخل سعر صرف صحيح لمعاينة التحويل.");
+  }
   const calc = (syp) => {
     const raw = syp / rate;
     return formatUsdPrice(
@@ -2540,8 +2680,9 @@ function ensureDynamicCatalogBlocks() {
   if (
     !catalogSection ||
     document.getElementById("dynamicHomeContentAdminBlock")
-  )
+  ) {
     return;
+  }
 
   const block = document.createElement("div");
   block.id = "dynamicHomeContentAdminBlock";
@@ -2629,12 +2770,13 @@ function ensureDynamicCatalogBlocks() {
       const editIdxRaw = document.getElementById("faqEditIndex").value.trim();
       if (editIdxRaw !== "") {
         const idx = parseInt(editIdxRaw, 10);
-        if (!isNaN(idx) && SVU_FAQS[idx])
+        if (!isNaN(idx) && SVU_FAQS[idx]) {
           SVU_FAQS[idx] = {
             id: SVU_FAQS[idx].id || SVU_CATALOG.generateKey("faq"),
             question: qText,
             answer: aText,
           };
+        }
       } else {
         SVU_FAQS.push({
           id: SVU_CATALOG.generateKey("faq"),
@@ -2655,7 +2797,7 @@ function ensureDynamicCatalogBlocks() {
       e.preventDefault();
       if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
       SVU_CONFIG.appVersion =
-        document.getElementById("appVersionInput").value.trim() || "2.0";
+        document.getElementById("appVersionInput").value.trim() || "3.0";
       SVU_CONFIG.apkDownloadUrl =
         document.getElementById("apkDownloadUrlInput").value.trim() ||
         "Academic-Advisor-A+.apk";
@@ -2749,8 +2891,9 @@ function initCatalogHandlers() {
         active: document.getElementById("cpnActiveCheck").checked,
         visible: document.getElementById("cpnActiveCheck").checked,
       });
-      if (!res.ok)
+      if (!res.ok) {
         return (playNotificationSound("error"), showToast(res.error, "danger"));
+      }
       resetCouponForm();
       playNotificationSound("success");
       showToast("تم حفظ كود الحسم وتحديثه فوراً!", "success");
@@ -2915,7 +3058,7 @@ function initCatalogHandlers() {
       showToast(
         notifyOffer
           ? "تم حفظ بيانات الموقع وإرسال إشعار العرض للطلاب!"
-          : "تم حفظ بيانات الموقع وأرقام الدعم ورابط فيسبوك بنجاح!",
+          : "تم حفظ بيانات الموقع وأرقام الدعم والروابط بنجاح!",
         "success",
       );
     });
@@ -2928,19 +3071,32 @@ function renderCatalogSection() {
   setText("catalogServicesCount", `${srvEntries.length} خدمة`);
   const srvBody = document.getElementById("catalogServicesTableBody");
   if (srvBody) {
+    const maint =
+      typeof SVU_V3_MANAGER !== "undefined"
+        ? SVU_V3_MANAGER.getMaintenance()
+        : { enabled: false, services: [] };
     srvBody.innerHTML =
       srvEntries.length === 0
         ? '<tr><td colspan="4" class="text-center py-4 text-muted">لا توجد خدمات مضافة.</td></tr>'
         : srvEntries
-            .map(
-              ([key, s]) => `
+            .map(([key, s]) => {
+              const isMaint =
+                maint.enabled &&
+                Array.isArray(maint.services) &&
+                maint.services.includes(key);
+              const stateBadge = isMaint
+                ? '<span class="badge bg-warning text-dark rounded-pill px-3"><i class="bi bi-cone-striped me-1"></i>قيد الصيانة</span>'
+                : s.active !== false
+                  ? '<span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">ظاهرة</span>'
+                  : '<span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3">مخفية</span>';
+              return `
                 <tr>
                   <td><div class="fw-bold"><i class="bi ${escapeHtml(s.icon || "bi-patch-check-fill")} text-primary me-1"></i> ${escapeHtml(s.name)}</div><small class="text-muted">${escapeHtml(s.description || "")}</small></td>
                   <td class="fw-bold text-primary text-nowrap">${formatDualPriceHtml(s.basePrice)}</td>
-                  <td><span class="badge ${s.active !== false ? "bg-success bg-opacity-10 text-success" : "bg-secondary bg-opacity-10 text-secondary"} rounded-pill px-3">${s.active !== false ? "ظاهرة" : "مخفية"}</span></td>
+                  <td>${stateBadge}</td>
                   <td><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary" onclick="editCatalogService('${escapeJs(key)}')"><i class="bi bi-pencil"></i></button><button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCatalogService('${escapeJs(key)}')"><i class="bi bi-trash"></i></button></div></td>
-                </tr>`,
-            )
+                </tr>`;
+            })
             .join("");
   }
 
@@ -2979,15 +3135,16 @@ function renderCatalogSection() {
                 Number(cp.usedCount || 0) >= cp.maxTotalUses;
               let stBadge =
                 '<span class="badge bg-success bg-opacity-10 text-success rounded-pill">مفعّل وظاهر</span>';
-              if (!isOn)
+              if (!isOn) {
                 stBadge =
                   '<span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill">مخفي</span>';
-              else if (isExpired)
+              } else if (isExpired) {
                 stBadge =
                   '<span class="badge bg-danger bg-opacity-10 text-danger rounded-pill">منتهي</span>';
-              else if (isFull)
+              } else if (isFull) {
                 stBadge =
                   '<span class="badge bg-warning text-dark rounded-pill">مكتمل العدد</span>';
+              }
               const valTxt =
                 cp.type === "percent"
                   ? `-${cp.value}%`
@@ -3052,7 +3209,7 @@ function renderCatalogSection() {
     SVU_CONFIG.servicesSectionTitle || "خدماتنا الأكاديمية المتكاملة",
   );
   setVal("homeSrvSecSubtitleInput", SVU_CONFIG.servicesSectionSubtitle || "");
-  setVal("appVersionInput", SVU_CONFIG.appVersion || "2.0");
+  setVal("appVersionInput", SVU_CONFIG.appVersion || "3.0");
   setVal(
     "apkDownloadUrlInput",
     SVU_CONFIG.apkDownloadUrl || "Academic-Advisor-A+.apk",
@@ -3094,8 +3251,9 @@ function editCatalogCoupon(couponId) {
   const chk = document.getElementById("cpnActiveCheck");
   if (chk) chk.checked = Boolean(cp.active && cp.visible);
   const t = document.getElementById("cpnFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML = `<i class="bi bi-pencil-square me-1"></i> تعديل كود الحسم (${escapeHtml(cp.code)})`;
+  }
   document.getElementById("cpnCancelEditBtn")?.classList.remove("d-none");
 }
 function resetCouponForm() {
@@ -3107,9 +3265,10 @@ function resetCouponForm() {
   const chk = document.getElementById("cpnActiveCheck");
   if (chk) chk.checked = true;
   const t = document.getElementById("cpnFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML =
       '<i class="bi bi-ticket-perforated-fill me-1"></i> إنشاء كود حسم (كوبون) جديد';
+  }
   document.getElementById("cpnCancelEditBtn")?.classList.add("d-none");
 }
 async function toggleCatalogCoupon(couponId) {
@@ -3145,16 +3304,18 @@ function editCatalogFaq(idx) {
   setVal("faqQuestionInput", item.question || "");
   setVal("faqAnswerInput", item.answer || "");
   const t = document.getElementById("faqFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML = `<i class="bi bi-pencil-square me-1"></i> تعديل السؤال #${idx + 1}`;
+  }
   document.getElementById("faqCancelEditBtn")?.classList.remove("d-none");
 }
 function resetFaqForm() {
   document.getElementById("faqEditorForm")?.reset();
   setVal("faqEditIndex", "");
   const t = document.getElementById("faqFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML = '<i class="bi bi-plus-circle me-1"></i> إضافة سؤال شائع جديد';
+  }
   document.getElementById("faqCancelEditBtn")?.classList.add("d-none");
 }
 async function moveCatalogFaq(index, direction) {
@@ -3167,8 +3328,9 @@ async function moveCatalogFaq(index, direction) {
   renderCatalogSection();
 }
 async function deleteCatalogFaq(index) {
-  if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog") || !SVU_FAQS[index])
+  if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog") || !SVU_FAQS[index]) {
     return;
+  }
   const ok = await svuConfirm({
     title: "حذف سؤال شائع",
     message: "هل تريد حذف هذا السؤال؟",
@@ -3206,8 +3368,9 @@ function resetServiceForm() {
   const nChk = document.getElementById("srvNotifyStudentsCheck");
   if (nChk) nChk.checked = false;
   const t = document.getElementById("srvFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML = '<i class="bi bi-plus-circle me-1"></i> إضافة خدمة جديدة';
+  }
   document.getElementById("srvCancelEditBtn")?.classList.add("d-none");
 }
 async function deleteCatalogService(key) {
@@ -3232,9 +3395,10 @@ function editCatalogProgram(key) {
   setVal("progDiscountInput", Number(p.discountAmount || 0));
   setVal("progOfferNoteInput", p.offerNote || "");
   const t = document.getElementById("progFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML =
       '<i class="bi bi-pencil-square me-1"></i> تعديل الفرع الدراسي';
+  }
   document.getElementById("progCancelEditBtn")?.classList.remove("d-none");
 }
 function resetProgramForm() {
@@ -3242,8 +3406,9 @@ function resetProgramForm() {
   setVal("progEditKey", "");
   setVal("progDiscountInput", "0");
   const t = document.getElementById("progFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML = '<i class="bi bi-plus-circle me-1"></i> إضافة فرع دراسي جديد';
+  }
   document.getElementById("progCancelEditBtn")?.classList.add("d-none");
 }
 async function deleteCatalogProgram(key) {
@@ -3384,7 +3549,6 @@ function ensureOwnerMaintenanceBlock() {
     return;
   }
 
-  // 1. بطاقة ترحيل الطلاب وتحصين قاعدة البيانات (Firebase Auth)
   if (!existingMig) {
     const migCard = document.createElement("div");
     migCard.id = "founderAuthMigrationCard";
@@ -3426,11 +3590,12 @@ function ensureOwnerMaintenanceBlock() {
             svuAuth.currentUser &&
             svuAuth.currentUser.uid) ||
           "";
-        if (!uid)
+        if (!uid) {
           return showToast(
             "يرجى تسجيل الدخول بحساب Firebase Auth أولاً.",
             "warning",
           );
+        }
         svuCopyText(uid, "تم نسخ معرّف المالك (Founder UID) بنجاح!");
       });
 
@@ -3499,7 +3664,6 @@ function ensureOwnerMaintenanceBlock() {
       });
   }
 
-  // تحديث عرض الـ UID الحالي للمالك المؤسّس من جلسة الإدارة المعزولة
   const uidEl = document.getElementById("founderAuthUidDisplay");
   if (uidEl) {
     const uid =
@@ -3511,7 +3675,6 @@ function ensureOwnerMaintenanceBlock() {
     uidEl.textContent = uid;
   }
 
-  // 2. بطاقة تنظيف الطلبات التجريبية
   if (!existingClean) {
     const card = document.createElement("div");
     card.id = "ownerPreLaunchCleanupCard";
@@ -3570,8 +3733,9 @@ function initTeamHandlers() {
         username: document.getElementById("ownerUsernameInput").value,
         password: document.getElementById("ownerPasswordInput").value,
       });
-      if (!res.ok)
+      if (!res.ok) {
         return (playNotificationSound("error"), showToast(res.error, "danger"));
+      }
       setVal("ownerPasswordInput", "");
       applyAdminIdentityAndPermissions();
       ensureAdminGreetingAndLiveBar();
@@ -3612,8 +3776,9 @@ function initTeamHandlers() {
         active: document.getElementById("teamActiveCheck").checked,
         permissions: perms,
       });
-      if (!res.ok)
+      if (!res.ok) {
         return (playNotificationSound("error"), showToast(res.error, "danger"));
+      }
       resetTeamForm();
       playNotificationSound("success");
       showToast(
@@ -3664,7 +3829,9 @@ function initTeamHandlers() {
         const parsed = JSON.parse(await file.text());
         if (
           !parsed ||
-          !["svu-backup-v1", "svu-backup-v2"].includes(parsed.schemaVersion)
+          !["svu-backup-v1", "svu-backup-v2", "svu-backup-v3"].includes(
+            parsed.schemaVersion,
+          )
         ) {
           return showToast("ملف النسخة الاحتياطية غير صالح.", "danger");
         }
@@ -3713,8 +3880,9 @@ function renderTeamSection() {
   toggleEl("founderBackupCard", isFounder);
   toggleEl("teamRoleSelectWrap", isFounder);
   const h = document.getElementById("ownerCredsHeading");
-  if (h)
+  if (h) {
     h.innerHTML = `<i class="bi bi-person-fill-lock me-1"></i> تعديل بيانات حسابي الشخصي (${myRole.label})`;
+  }
 
   if (currentAdmin) {
     setVal("ownerNameInput", currentAdmin.name || "");
@@ -3906,10 +4074,11 @@ function renderSupervisorStats() {
   }
 
   const tbody = document.getElementById("supStatsTableBody");
-  if (tbody)
+  if (tbody) {
     tbody.innerHTML =
       rowsHtml + unassignedRow ||
       '<tr><td colspan="7" class="text-center py-4 text-muted">لا توجد بيانات للعرض.</td></tr>';
+  }
 }
 
 function editTeamMember(adminId) {
@@ -3941,9 +4110,10 @@ function editTeamMember(adminId) {
     if (el) el.checked = Boolean(p[k]);
   });
   const t = document.getElementById("teamFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML =
       '<i class="bi bi-pencil-square me-1"></i> تعديل حساب وصلاحيات العضو';
+  }
   document.getElementById("teamCancelEditBtn")?.classList.remove("d-none");
 }
 
@@ -3970,9 +4140,10 @@ function resetTeamForm() {
   });
   setVal("perm_ordersScope", "assigned");
   const t = document.getElementById("teamFormTitle");
-  if (t)
+  if (t) {
     t.innerHTML =
       '<i class="bi bi-person-plus-fill me-1"></i> إضافة عضو فريق / مشرف جديد';
+  }
   document.getElementById("teamCancelEditBtn")?.classList.add("d-none");
 }
 
@@ -4004,7 +4175,7 @@ async function deleteTeamMember(adminId, name) {
 }
 
 /* ---------------------------------------------------------
-10. النوافذ المنبثقة (التفاصيل + المحفظة + الملاحظات السرية + رفع الحل)
+10. النوافذ المنبثقة (التفاصيل + المحفظة + الملاحظات السرية + رفع الحل + بوابة الجودة)
    --------------------------------------------------------- */
 function ensureSolutionReadyEmailOption() {
   const solModal = document.getElementById("uploadSolutionModal");
@@ -4042,8 +4213,9 @@ function initModalsAndHandlers() {
       if (
         !currentStudentModalId ||
         !SVU_ADMIN_AUTH.hasPermission("manageStudents")
-      )
+      ) {
         return;
+      }
       const actionType =
         document.getElementById("stuWalletActionType")?.value || "credit";
       const rawAmount = Number(
@@ -4064,8 +4236,9 @@ function initModalsAndHandlers() {
         reason,
         { type: actionType },
       );
-      if (!res.ok)
+      if (!res.ok) {
         return showToast(res.error || "تعذر تنفيذ الحركة.", "danger");
+      }
 
       setVal("stuWalletAmountInput", "");
       setVal("stuWalletReasonInput", "");
@@ -4158,8 +4331,9 @@ function initModalsAndHandlers() {
       remBtn.innerHTML =
         '<i class="bi bi-bell-fill me-1"></i> تذكير بجاهزية الخدمة';
       remBtn.addEventListener("click", () => {
-        if (currentDetailOrderId)
+        if (currentDetailOrderId) {
           sendReadyServiceReminder(currentDetailOrderId);
+        }
       });
       detailWaBtn.insertAdjacentElement("beforebegin", remBtn);
     }
@@ -4181,7 +4355,8 @@ function initModalsAndHandlers() {
     .getElementById("saveOrderDetailBtn")
     ?.addEventListener("click", () => {
       if (!currentDetailOrderId) return;
-      const oldOrder = SVU_DB.getOrderById(currentDetailOrderId);
+      const oid = currentDetailOrderId;
+      const oldOrder = SVU_DB.getOrderById(oid);
       if (!oldOrder) return;
       const oldFin = getOrderFinancials(oldOrder);
       const updates = {};
@@ -4250,23 +4425,26 @@ function initModalsAndHandlers() {
         }
       }
 
+      // إغلاق نافذة التفاصيل أولاً حتى لا تتداخل مع بوابة فحص الجودة إن فُتحت
+      orderDetailsModal?.hide();
+
       if (actions.length > 0) {
-        SVU_DB.updateOrder(currentDetailOrderId, updates, actions.join(" • "));
-        if (updates.status)
-          showStatusPopupNotification(
-            updates.status,
-            currentDetailOrderId,
-            "تم حفظ التعديلات وتحديث حالة الطلب.",
-          );
-        else {
-          playNotificationSound("status");
-          showToast(
-            `تم تحديث بيانات الطلب ${currentDetailOrderId} بنجاح.`,
-            "success",
-          );
+        SVU_DB.updateOrder(oid, updates, actions.join(" • "));
+        const after = SVU_DB.getOrderById(oid);
+        const gated = updates.status === "done" && after && after.status !== "done";
+        if (!gated) {
+          if (updates.status) {
+            showStatusPopupNotification(
+              updates.status,
+              oid,
+              "تم حفظ التعديلات وتحديث حالة الطلب.",
+            );
+          } else {
+            playNotificationSound("status");
+            showToast(`تم تحديث بيانات الطلب ${oid} بنجاح.`, "success");
+          }
         }
       }
-      orderDetailsModal?.hide();
       renderAllAdminViews();
     });
 
@@ -4291,9 +4469,11 @@ function initModalsAndHandlers() {
     if (
       !currentSolutionOrderId ||
       !SVU_ADMIN_AUTH.hasPermission("manageOrderWork")
-    )
+    ) {
       return;
-    const targetOrder = SVU_DB.getOrderById(currentSolutionOrderId);
+    }
+    const oid = currentSolutionOrderId;
+    const targetOrder = SVU_DB.getOrderById(oid);
     const studentEmail = getStudentEmailForOrder(targetOrder);
     const sendEmailChk = document.getElementById("solSendReadyEmailCheck");
     const shouldSendReadyEmail = Boolean(
@@ -4301,7 +4481,7 @@ function initModalsAndHandlers() {
     );
     const fileName =
       document.getElementById("solFileNameInput").value.trim() ||
-      `${currentSolutionOrderId}_Solution.pdf`;
+      `${oid}_Solution.pdf`;
     const externalLink = document.getElementById("solLinkInput").value.trim();
     const markDone = document.getElementById("solMarkDoneCheck").checked;
     const updates = {
@@ -4310,26 +4490,42 @@ function initModalsAndHandlers() {
     };
     if (markDone) updates.status = "done";
 
+    uploadSolutionModal?.hide();
+
+    // تعليق إرسال البريد مؤقتاً في حال اعترضت بوابة الجودة الإجبارية التحويل إلى "done"
+    if (shouldSendReadyEmail && markDone) {
+      _pendingReadyEmailAfterGate[oid] = {
+        email: studentEmail,
+        fileName: fileName,
+      };
+    }
+
     SVU_DB.updateOrder(
-      currentSolutionOrderId,
+      oid,
       updates,
       `رفع الحل النهائي (${fileName})${markDone ? " وتجهيز الطلب للاستلام" : ""}`,
     );
-    uploadSolutionModal?.hide();
 
-    const finAfter = getOrderFinancials(
-      Object.assign({}, targetOrder, updates),
-    );
-    showStatusPopupNotification(
-      markDone ? "done" : "progress",
-      currentSolutionOrderId,
-      finAfter.isDownloadLocked
-        ? `تم رفع الحل! التحميل مقفول تلقائياً حتى يسدّد الطالب المتبقي (${formatPrice(finAfter.remainingAmount)}).`
-        : "تم رفع الحل النهائي بنجاح وتجهيزه للطالب!",
-    );
+    const afterOrder = SVU_DB.getOrderById(oid);
+    const gatedByQuality =
+      markDone && afterOrder && afterOrder.status !== "done";
+
+    if (!gatedByQuality) {
+      delete _pendingReadyEmailAfterGate[oid];
+      const finAfter = getOrderFinancials(afterOrder || targetOrder);
+      showStatusPopupNotification(
+        markDone ? "done" : "progress",
+        oid,
+        finAfter.isDownloadLocked
+          ? `تم رفع الحل! التحميل مقفول تلقائياً حتى يسدّد الطالب المتبقي (${formatPrice(finAfter.remainingAmount)}).`
+          : "تم رفع الحل النهائي بنجاح وتجهيزه للطالب!",
+      );
+      if (shouldSendReadyEmail && targetOrder) {
+        sendOrderReadyEmailNotice(afterOrder || targetOrder, studentEmail, fileName);
+      }
+    }
+
     renderAllAdminViews();
-    if (shouldSendReadyEmail && targetOrder)
-      sendOrderReadyEmailNotice(targetOrder, studentEmail, fileName);
   });
 }
 
@@ -4384,7 +4580,7 @@ function openOrderDetailsModal(orderId) {
   currentDetailOrderId = order.id;
 
   const progName = SVU_PROGRAMS[order.program]?.name || order.program;
-  const srvName = SVU_SERVICES[order.service]?.name || order.service;
+  const srvName = getOrderServiceDisplayName(order);
   const payName =
     SVU_PAYMENT_METHODS[order.paymentMethod]?.name || order.paymentMethod;
   const studentEmail = getStudentEmailForOrder(order);
@@ -4399,7 +4595,7 @@ function openOrderDetailsModal(orderId) {
   }
 
   setTextMulti(["detailStudentName"], order.studentName || "-");
-  setTextMulti(["detailStudentId"], order.studentId || "-");
+  setTextMulti(["detailStudentId"], order.studentId || "خارج التطبيق");
   setTextMulti(["detailStudentPhone", "detailPhone"], order.phone || "-");
   setTextMulti(["detailProgram"], progName || "-");
   setTextMulti(["detailService"], srvName || "-");
@@ -4423,24 +4619,29 @@ function openOrderDetailsModal(orderId) {
   if (finBox) {
     const canRevPay = SVU_ADMIN_AUTH.hasPermission("reviewPayments");
     const extras = [];
-    if (order.couponCode)
+    if (order.couponCode) {
       extras.push(
         `كود حسم: <strong>${escapeHtml(order.couponCode)}</strong> (-${formatPrice(order.couponDiscount || 0)})`,
       );
-    if (Number(order.personalDiscountApplied || 0) > 0)
+    }
+    if (Number(order.personalDiscountApplied || 0) > 0) {
       extras.push(
         `حسم خاص بالطالب: -${formatPrice(order.personalDiscountApplied)}`,
       );
-    if (Number(order.loyaltyDiscountApplied || 0) > 0)
+    }
+    if (Number(order.loyaltyDiscountApplied || 0) > 0) {
       extras.push(
         `خصم رتبة الولاء: -${formatPrice(order.loyaltyDiscountApplied)}`,
       );
-    if (Number(order.walletUsed || 0) > 0)
+    }
+    if (Number(order.walletUsed || 0) > 0) {
       extras.push(`مسدّد من المحفظة: ${formatPrice(order.walletUsed)}`);
-    if (Number(order.exchangeRateAtOrder || 0) > 0)
+    }
+    if (Number(order.exchangeRateAtOrder || 0) > 0) {
       extras.push(
         `سعر الصرف وقت الطلب: <span dir="ltr">1$ = ${Number(order.exchangeRateAtOrder).toLocaleString("en-US")}</span>`,
       );
+    }
 
     const secPayHtml = fin.hasPendingSecondPayment
       ? `<div class="alert alert-success py-2 px-3 mt-2 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2"><div><strong><i class="bi bi-cash-coin me-1"></i> وصل إشعار الدفعة الثانية!</strong> رقم الحوالة: <strong dir="ltr">${escapeHtml(order.secondPaymentRef || "-")}</strong>${order.secondPaymentImage ? `<button type="button" class="btn btn-link btn-sm p-0 ms-2" onclick="openZoomImage('${escapeJs(order.secondPaymentImage)}')">معاينة الصورة</button>` : ""}</div>${canRevPay ? `<button type="button" class="btn btn-success btn-sm fw-bold" onclick="approveSecondPayment('${escapeJs(order.id)}', ${fin.remainingAmount})">تأكيد استلام ${formatPrice(fin.remainingAmount)} وفتح التحميل</button>` : ""}</div>`
@@ -4513,6 +4714,9 @@ function openOrderDetailsModal(orderId) {
   ) {
     window.SVU_ADMIN_PRO.syncOrderDetailsExtras(order);
   }
+  if (typeof renderOrderDetailV3Bar === "function") {
+    renderOrderDetailV3Bar();
+  }
 
   const historyEl =
     document.getElementById("detailHistoryList") ||
@@ -4583,7 +4787,7 @@ function openZoomImage(src) {
 }
 
 /* ---------------------------------------------------------
-11. المزامنة اللحظية وإشعارات الأدمن وتحديثات v2.0
+11. المزامنة اللحظية وإشعارات الأدمن وتحديثات v2.0 + v3.0
    --------------------------------------------------------- */
 function initLiveSyncListener() {
   window.addEventListener("svu:orders-updated", (e) => {
@@ -4593,6 +4797,16 @@ function initLiveSyncListener() {
     const changes = Array.isArray(detail.statusChanges)
       ? detail.statusChanges
       : [];
+
+    // إرسال إيميل جهوزية الحل المعلّق فور اجتياز بوابة فحص الجودة (Quality Gate)
+    Object.keys(_pendingReadyEmailAfterGate).forEach((oid) => {
+      const ord = SVU_DB.getOrderById(oid);
+      if (ord && ord.status === "done") {
+        const job = _pendingReadyEmailAfterGate[oid];
+        delete _pendingReadyEmailAfterGate[oid];
+        sendOrderReadyEmailNotice(ord, job.email, job.fileName);
+      }
+    });
 
     if (!detail.isLocal && added.length > 0) {
       added.forEach((order) => {
@@ -4638,6 +4852,9 @@ function initLiveSyncListener() {
       if (liveOrd && window.SVU_ADMIN_PRO?.syncOrderDetailsExtras) {
         window.SVU_ADMIN_PRO.syncOrderDetailsExtras(liveOrd);
       }
+      if (typeof renderOrderDetailV3Bar === "function") {
+        renderOrderDetailV3Bar();
+      }
     }
   });
 
@@ -4658,8 +4875,9 @@ function initLiveSyncListener() {
     if (
       SVU_ADMIN_AUTH.getCurrentAdmin() &&
       currentActiveSection === "notifications"
-    )
+    ) {
       renderNotificationsSection();
+    }
   });
   window.addEventListener("svu:settings-updated", () => {
     if (currentActiveSection === "settings") loadPaymentSettingsIntoForm();
@@ -4676,11 +4894,16 @@ function initLiveSyncListener() {
     "svu:v2-exams-updated",
     "svu:v2-portfolio-updated",
     "svu:v2-community-updated",
+    "svu:v3-maintenance-updated",
+    "svu:v3-quotes-updated",
+    "svu:v3-audit-updated",
+    "svu:v3-insights-updated",
   ].forEach((evtName) => {
     window.addEventListener(evtName, () => {
       if (!SVU_ADMIN_AUTH.getCurrentAdmin()) return;
       renderOverviewSection();
       if (currentActiveSection === "payments") renderPaymentsSection();
+      if (currentActiveSection === "catalog") renderCatalogSection();
       if (window.SVU_ADMIN_PRO?.renderAll) window.SVU_ADMIN_PRO.renderAll();
     });
   });
@@ -4717,10 +4940,12 @@ function downloadCsvFile(filename, headers, rows) {
 }
 
 function exportOrdersToExcel() {
-  if (!SVU_ADMIN_AUTH.hasPermission("exportExcel"))
+  if (!SVU_ADMIN_AUTH.hasPermission("exportExcel")) {
     return showToast("ليس لديك صلاحية التصدير.", "warning");
+  }
   const headers = [
     "رقم الطلب",
+    "المصدر",
     "اسم الطالب",
     "الرقم الجامعي",
     "الهاتف",
@@ -4733,6 +4958,7 @@ function exportOrdersToExcel() {
     "المدفوع فعلياً",
     "المتبقي",
     "كود الحسم",
+    "عرض سعر خاص",
     "الحالة",
     "طريقة الدفع",
     "رقم الإشعار",
@@ -4744,18 +4970,20 @@ function exportOrdersToExcel() {
     const fin = getOrderFinancials(o);
     return [
       o.id,
+      o.isManualOrder ? "طلب يدوي / واتساب" : "التطبيق",
       o.studentName,
-      o.studentId,
+      o.studentId || "خارج التطبيق",
       o.phone,
       getStudentEmailForOrder(o),
       SVU_PROGRAMS[o.program]?.name || o.program,
-      SVU_SERVICES[o.service]?.name || o.service,
+      getOrderServiceDisplayName(o),
       o.courseCode,
       o.deadline,
       fin.totalPrice,
       fin.paidAmount,
       fin.remainingAmount,
       o.couponCode || "",
+      o.quoteId || "",
       SVU_STATUSES[o.status]?.label || o.status,
       SVU_PAYMENT_METHODS[o.paymentMethod]?.name || o.paymentMethod,
       o.paymentRef || "",
@@ -4774,8 +5002,9 @@ function exportOrdersToExcel() {
 }
 
 function exportStudentsToExcel() {
-  if (!SVU_ADMIN_AUTH.hasPermission("exportExcel"))
+  if (!SVU_ADMIN_AUTH.hasPermission("exportExcel")) {
     return showToast("ليس لديك صلاحية التصدير.", "warning");
+  }
   const headers = [
     "الاسم الكامل",
     "الرقم الجامعي",
@@ -4838,6 +5067,9 @@ function matchesAdminOrderSearch(order, rawQuery, searchBy) {
   const phone = normalizeArabicDigits(order.phone).replace(/[^\d]/g, "");
   const qPhone = q.replace(/[^\d]/g, "");
   const payRef = normalizeArabicDigits(order.paymentRef).toLowerCase();
+  const guestTok = String(order.guestToken || "").toLowerCase();
+  const quoteId = String(order.quoteId || "").toLowerCase();
+  const srvTitle = String(order.customServiceTitle || "").toLowerCase();
 
   switch (searchBy) {
     case "id": {
@@ -4863,6 +5095,9 @@ function matchesAdminOrderSearch(order, rawQuery, searchBy) {
         sId.includes(q) ||
         course.includes(q) ||
         payRef.includes(q) ||
+        guestTok.includes(q) ||
+        quoteId.includes(q) ||
+        srvTitle.includes(q) ||
         (qPhone && phone.includes(qPhone))
       );
   }
@@ -4882,10 +5117,11 @@ function matchesAdminStudentSearch(student, rawQuery, searchBy) {
   if (searchBy === "name") return sName.includes(q);
   if (searchBy === "studentId") return sId.includes(q);
   if (searchBy === "email") return email.includes(q);
-  if (searchBy === "phone")
+  if (searchBy === "phone") {
     return qPhone
       ? phone.includes(qPhone)
       : normalizeArabicDigits(student.phone).toLowerCase().includes(q);
+  }
   return (
     sName.includes(q) ||
     sId.includes(q) ||
@@ -4896,20 +5132,24 @@ function matchesAdminStudentSearch(student, rawQuery, searchBy) {
 
 function buildDeadlineHtml(deadlineStr, status) {
   const formatted = formatArabicDate(deadlineStr);
-  if (status === "done" || status === "cancelled")
+  if (status === "done" || status === "cancelled") {
     return `<span class="small text-muted">${formatted}</span>`;
+  }
   const days = getDaysRemaining(deadlineStr);
-  if (days < 0)
+  if (days < 0) {
     return `<div class="small fw-semibold">${formatted}</div><span class="badge bg-danger">تجاوز الموعد</span>`;
-  if (days <= 3)
+  }
+  if (days <= 3) {
     return `<div class="small fw-semibold text-danger">${formatted}</div><span class="badge bg-danger bg-opacity-75">عاجل (${days} يوم)</span>`;
+  }
   return `<div class="small fw-semibold">${formatted}</div><span class="text-muted" style="font-size:0.74rem;">متبقي ${days} يوم</span>`;
 }
 
 function formatWhatsAppPhone(phone) {
   const digits = String(phone || "").replace(/[^\d]/g, "");
-  if (digits.startsWith("09") && digits.length === 10)
+  if (digits.startsWith("09") && digits.length === 10) {
     return "963" + digits.slice(1);
+  }
   if (digits.startsWith("00")) return digits.slice(2);
   return digits;
 }
@@ -5227,4 +5467,4 @@ function openAdminAvatarModal(targetAdminId) {
   renderPreview();
   bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
-/* === نهاية ملف admin.js (الإصدار v2.0 المحصّن الكامل) === */
+/* === نهاية ملف admin.js (الإصدار v3.0 المحصّن الكامل) === */

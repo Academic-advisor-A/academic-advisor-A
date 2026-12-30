@@ -31,7 +31,7 @@
     <!-- وسوم محركات البحث (SEO) -->
     <meta
       name="description"
-      content="منصة المرشد الأكاديمي A+ لطلاب الجامعة الافتراضية السورية (SVU): حاسبة العلامة النهائية والنجاح، شجرة الخطة الدراسية التفاعلية، موادي هالفصل، رادار المفاضلة، دمج PDF، وحل الوظائف ومشاريع التخرج."
+      content="منصة المرشد الأكاديمي A+ لطلاب الجامعة الافتراضية السورية (SVU): حاسبة العلامة النهائية والنجاح، شجرة الخطة الدراسية التفاعلية، موادي هالفصل، رادار المفاضلة، رادار الجلسات، القاموس السياقي الأوفلاين، دمج PDF، وحل الوظائف ومشاريع التخرج."
     />
     <meta
       name="keywords"
@@ -54,7 +54,7 @@
     />
     <meta
       property="og:description"
-      content="أدوات مجانية لطلاب SVU (موادي هالفصل، شجرة الخطة التفاعلية، حاسبة النجاح، رادار المفاضلة، دمج PDF) وخدمات أكاديمية متكاملة من الألف إلى الياء."
+      content="أدوات مجانية لطلاب SVU (موادي هالفصل، شجرة الخطة التفاعلية، حاسبة النجاح، رادار الجلسات، القاموس الأوفلاين، دمج PDF) وخدمات أكاديمية متكاملة من الألف إلى الياء."
     />
     <meta
       property="og:url"
@@ -73,7 +73,7 @@
     />
     <meta
       name="twitter:description"
-      content="حاسبة النجاح، شجرة الخطة الدراسية، موادي هالفصل، وخدمات أكاديمية متكاملة لطلاب SVU."
+      content="حاسبة النجاح، شجرة الخطة الدراسية، موادي هالفصل، رادار الجلسات، والقاموس الأوفلاين لطلاب SVU."
     />
     <meta
       name="twitter:image"
@@ -91,7 +91,7 @@
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "Web, Android, iOS",
         "inLanguage": "ar",
-        "description": "منصة وتطبيق لطلاب الجامعة الافتراضية السورية (SVU) توفر أدوات مجانية (حاسبة النجاح، شجرة الخطة الدراسية، رادار المفاضلة، دمج PDF) وخدمات أكاديمية متكاملة.",
+        "description": "منصة وتطبيق لطلاب الجامعة الافتراضية السورية (SVU) توفر أدوات مجانية (حاسبة النجاح، شجرة الخطة الدراسية، رادار الجلسات، القاموس السياقي الأوفلاين، رادار المفاضلة، دمج PDF) وخدمات أكاديمية متكاملة.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -116,7 +116,7 @@
 
     <style>
       /* =========================================================
-         تنسيقات الصفحة الرئيسية — ستايل الأصيل المبسط v2.4 (نهاري + ليلي)
+         تنسيقات الصفحة الرئيسية — ستايل الأصيل المبسط v3.0 (نهاري + ليلي)
          ========================================================= */
       .home-hero-card {
         background-color: var(--surface);
@@ -222,7 +222,7 @@
         box-shadow: 0 4px 12px rgba(15, 41, 66, 0.25);
       }
 
-      /* بطاقات بوابة الأدوات الأكاديمية */
+      /* بطاقات بوابة الأدوات الأكاديمية + أدوات v3.0 */
       .svu-tool-card {
         background-color: var(--surface);
         border: 1px solid var(--border-color);
@@ -241,10 +241,17 @@
           box-shadow 0.2s ease;
       }
 
-      .svu-tool-card:hover {
+      .svu-tool-card:hover,
+      #svuV3ToolsRow button:hover {
         transform: translateY(-3px);
-        border-color: var(--accent-color);
+        border-color: var(--accent-color) !important;
         box-shadow: var(--shadow-md);
+      }
+
+      #svuV3ToolsRow button {
+        background-color: var(--surface);
+        color: var(--text-dark);
+        box-shadow: var(--shadow-sm);
       }
 
       .svu-tool-icon {
@@ -616,7 +623,8 @@
             </h1>
             <p class="text-muted small mb-3">
               وظائف فصلية، حلقات بحث، مشاريع تخرج، وأدوات تفاعلية مجانية تشمل
-              «موادي هالفصل» وشجرة الخطة الدراسية.
+              «موادي هالفصل»، رادار الجلسات، القاموس الأوفلاين، وشجرة الخطة
+              الدراسية.
             </p>
 
             <div class="home-quick-actions mb-2">
@@ -678,8 +686,8 @@
             <p class="lead mb-4 text-light opacity-75">
               نقدم لك إشرافاً أكاديمياً متكاملاً بإدارة مختصين: من حل الوظائف
               الفصلية وإعداد حلقات البحث ومشاريع التخرج وتطبيقات ArcGIS، إلى
-              أدوات مجانية تشمل «موادي هالفصل»، شجرة الخطة التفاعلية، حاسبة
-              العلامات، وغرفة المذاكرة.
+              أدوات مجانية تعمل حتى بدون إنترنت تشمل «موادي هالفصل»، رادار
+              الجلسات، القاموس السياقي، ومقسّم المشاريع الجماعية.
             </p>
             <div class="d-flex flex-wrap gap-2">
               <a
@@ -748,7 +756,7 @@
                     class="p-3 bg-dark bg-opacity-25 rounded-3 small fw-semibold"
                   >
                     <i class="bi bi-diagram-3-fill text-warning me-1"></i> شجرة
-                    خطة وأدوات مجانية
+                    خطة وأدوات أوفلاين
                   </div>
                 </div>
                 <div class="col-6">
@@ -844,7 +852,7 @@
     </section>
 
     <!-- =========================================================
-7. بوابة الأدوات الأكاديمية التفاعلية لطلاب الافتراضية (v2.4)
+7. بوابة الأدوات الأكاديمية التفاعلية لطلاب الافتراضية (v3.0)
          ========================================================= -->
     <section id="academic-tools" class="py-4">
       <div class="container">
@@ -856,14 +864,22 @@
             </h2>
             <p class="text-muted small mb-0 d-none d-md-block">
               موادي هالفصل، شجرة الخطة الدراسية التفاعلية، حاسبة النجاح، رادار
-              المفاضلة، دمج PDF، غرفة التركيز، وساحة الشركاء — كلها مجاناً بضغطة
-              زر
+              الجلسات، مقسّم المشاريع، القاموس الأوفلاين، ومُزامن التوقيت — كلها
+              مجاناً بضغطة زر
             </p>
           </div>
         </div>
 
+        <!-- شريط مزامنة التوقيت الجامعي التلقائي v3.0 -->
+        <div id="svuV3TzMiniBar" class="mb-3 d-none"></div>
+
         <div id="homeToolsHubGrid" class="row g-2 g-md-3 svu-reveal">
           <!-- يتم بناء بطاقات الأدوات وقسم «موادي هالفصل» تلقائياً من svu-tools.js -->
+        </div>
+
+        <!-- صف أدوات الطالب الاحترافية v3.0 (الرادار، مقسّم المشاريع، القاموس، التوقيت) -->
+        <div id="svuV3ToolsRow" class="row g-2 g-md-3 mt-1 svu-reveal d-none">
+          <!-- يتم تعبئتها تلقائياً من svu-student-pro.js وتعمل أوفلاين 100% -->
         </div>
       </div>
     </section>
@@ -1185,6 +1201,7 @@
               <li><a href="#academic-tools">الأدوات الأكاديمية</a></li>
               <li><a href="order-request.html">تقديم طلب جديد</a></li>
               <li><a href="student-dashboard.html">متابعة طلباتي</a></li>
+              <li><a href="track.html">متابعة طلب برمز سريع</a></li>
               <li><a href="#faq">الأسئلة الشائعة</a></li>
             </ul>
           </div>
@@ -1385,8 +1402,9 @@
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
     <script src="assets/js/svu-tools.js"></script>
+    <script src="assets/js/svu-student-pro.js"></script>
 
-    <!-- ربط الترويسة السريعة + الوضع الليلي + طلباتي الأخيرة + كروب فيسبوك وتيليغرام -->
+    <!-- ربط الترويسة السريعة + الوضع الليلي + طلباتي الأخيرة + كروب فيسبوك وتيليغرام + v3.0 -->
     <script>
       function safeEsc(str) {
         if (typeof escapeHtml === "function") return escapeHtml(str);
@@ -1578,6 +1596,9 @@
         if (!sec || !grid || !student || typeof SVU_DB === "undefined") {
           if (sec) sec.classList.add("d-none");
           if (badge) badge.classList.add("d-none");
+          if (window.SVU_STUDENT_PRO && window.SVU_STUDENT_PRO.syncAll) {
+            window.SVU_STUDENT_PRO.syncAll();
+          }
           return;
         }
 
@@ -1596,6 +1617,9 @@
 
         if (myOrders.length === 0) {
           sec.classList.add("d-none");
+          if (window.SVU_STUDENT_PRO && window.SVU_STUDENT_PRO.syncAll) {
+            window.SVU_STUDENT_PRO.syncAll();
+          }
           return;
         }
 
@@ -1614,9 +1638,10 @@
               icon: "bi-hourglass-split",
             };
             const srvName =
-              typeof SVU_SERVICES !== "undefined" && SVU_SERVICES[o.service]
+              o.customServiceTitle ||
+              (typeof SVU_SERVICES !== "undefined" && SVU_SERVICES[o.service]
                 ? SVU_SERVICES[o.service].name
-                : o.service || "";
+                : o.service || "");
             const waRaw =
               "مرحباً، أستفسر عن طلبي رقم " +
               (o.id || "") +
@@ -1631,10 +1656,10 @@
                 safeEsc(o.status || "pending") +
                 '">',
               '    <div class="svu-order-card-head">',
-              '      <span class="text-truncate">' +
+              '      <span class="text-truncate svu-privacy-blur">' +
                 safeEsc(o.courseCode || o.id) +
                 "</span>",
-              '      <span class="small opacity-75">' +
+              '      <span class="small opacity-75 svu-privacy-blur">' +
                 safeEsc(o.id) +
                 "</span>",
               "    </div>",
@@ -1664,6 +1689,10 @@
             ].join("\n");
           })
           .join("\n");
+
+        if (window.SVU_STUDENT_PRO && window.SVU_STUDENT_PRO.syncAll) {
+          window.SVU_STUDENT_PRO.syncAll();
+        }
       }
 
       document.addEventListener("DOMContentLoaded", async function () {

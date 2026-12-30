@@ -1,7 +1,8 @@
 /* =========================================================
    منصة المرشد الأكاديمي A+ (SVU) — المحرك المتقدم للوحة التحكم
-   الملف: assets/js/svu-admin-pro.js (v2.3) — الجزء 1 من 4
-   يشمل: حلقات الإنجاز + الرسوم البيانية + الكانبان بالسحب والإفلات +
+   الملف: assets/js/svu-admin-pro.js (v3.0) — الجزء 1 من 4
+   يشمل: حلقات الإنجاز + الرسوم البيانية + الكانبان المطوّر v3.0
+   (يدوي / مكرّر / عرض خاص / جودة / رابط المتابعة) +
    نسبة الإنجاز + المعاينة المموّهة + الردود السريعة + المحادثة الداخلية
    ========================================================= */
 
@@ -38,8 +39,48 @@
           .replace(/\\/g, "\\\\")
           .replace(/'/g, "\\'");
 
+  const getSrvName = (o) => {
+    if (typeof getOrderServiceDisplayName === "function") {
+      return getOrderServiceDisplayName(o);
+    }
+    if (o && o.customServiceTitle && String(o.customServiceTitle).trim()) {
+      return String(o.customServiceTitle).trim();
+    }
+    return (
+      (o && SVU_SERVICES[o.service]?.name) ||
+      (o && o.service) ||
+      "خدمة أكاديمية"
+    );
+  };
+
+  const getDupMatches = (o) => {
+    if (typeof getOrderDuplicateMatches === "function") {
+      return getOrderDuplicateMatches(o);
+    }
+    if (
+      !o ||
+      o.status === "cancelled" ||
+      typeof SVU_V3_MANAGER === "undefined" ||
+      typeof SVU_V3_MANAGER.findDuplicateReceipt !== "function"
+    ) {
+      return [];
+    }
+    if (
+      typeof SVU_FEATURES !== "undefined" &&
+      SVU_FEATURES.isEnabled &&
+      !SVU_FEATURES.isEnabled("adminFraudGuard")
+    ) {
+      return [];
+    }
+    return SVU_V3_MANAGER.findDuplicateReceipt(
+      o.paymentRef,
+      o.receiptHash,
+      o.id,
+    );
+  };
+
   /* =========================================================
-     1. حلقات الإنجاز الدائرية المتحركة (Progress Rings)
+1. حلقات الإنجاز الدائرية المتحركة (Progress Rings)
      ========================================================= */
   function renderProgressRings() {
     const row = document.getElementById("adminProgressRingsRow");
@@ -138,7 +179,7 @@
   }
 
   /* =========================================================
-     2. لوحة الرسوم البيانية التحليلية (Chart.js)
+2. لوحة الرسوم البيانية التحليلية (Chart.js)
      ========================================================= */
   function renderAnalyticsCharts() {
     const sec = document.getElementById("adminAnalyticsSection");
@@ -281,10 +322,10 @@
       });
     }
 
-    // --- 3. الخدمات الأعلى إيراداً (Horizontal Bar) ---
+    // --- 3. الخدمات الأعلى إيراداً (Horizontal Bar — يشمل الخدمات المخصّصة) ---
     const srvRev = {};
     orders.forEach((o) => {
-      const name = SVU_SERVICES[o.service]?.name || o.service || "خدمة";
+      const name = getSrvName(o);
       srvRev[name] = (srvRev[name] || 0) + getOrderFinancials(o).paidAmount;
     });
     const srvEntries = Object.entries(srvRev)
@@ -336,7 +377,7 @@
   }
 
   /* =========================================================
-     3. لوحة كانبان للطلبات بالسحب والإفلات (Kanban Drag & Drop)
+3. لوحة كانبان للطلبات بالسحب والإفلات (Kanban v3.0)
      ========================================================= */
   function setOrdersViewMode(mode) {
     if (mode === "kanban" && !SVU_FEATURES.isEnabled("adminKanban")) {
@@ -431,30 +472,87 @@
       wrapEl.innerHTML = colOrders
         .map((o) => {
           const fin = getOrderFinancials(o);
-          const srv = SVU_SERVICES[o.service]?.name || o.service;
+          const srv = getSrvName(o);
           const days = getDaysRemaining(o.deadline);
-          const urgentBadge =
-            o.status !== "done" && days <= 3
-              ? `<span class="badge bg-danger" style="font-size:0.65rem;">${days < 0 ? "متأخر" : "عاجل " + days + "ي"}</span>`
-              : "";
+          const dupMatches = getDupMatches(o);
           const pct = Number(o.progressPercent || 0);
 
+          const topBadges = [];
+          if (o.status !== "done" && days <= 3) {
+            topBadges.push(
+              `<span class="badge bg-danger" style="font-size:0.65rem;">${days < 0 ? "متأخر" : "عاجل " + days + "ي"}</span>`,
+            );
+          }
+          if (o.isManualOrder || o.guestToken) {
+            topBadges.push(
+              '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size:0.64rem;"><i class="bi bi-whatsapp me-1"></i>يدوي</span>',
+            );
+          }
+          if (o.quoteId) {
+            topBadges.push(
+              '<span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25" style="font-size:0.64rem;">عرض خاص</span>',
+            );
+          }
+          if (o.isGroupOrder) {
+            topBadges.push(
+              '<span class="badge bg-warning text-dark" style="font-size:0.64rem;">شلّة</span>',
+            );
+          }
+          if (o.qualityVerifiedAt) {
+            topBadges.push(
+              '<span class="badge bg-success bg-opacity-10 text-success" style="font-size:0.64rem;"><i class="bi bi-patch-check-fill me-1"></i>جودة</span>',
+            );
+          }
+
+          const dupBannerHtml =
+            dupMatches.length > 0
+              ? `<button type="button" class="btn btn-danger btn-sm w-100 py-0 px-2 mt-1 mb-1 rounded-3 fw-bold" style="font-size:0.68rem;"
+                  title="مطابق للطلب ${esc(dupMatches[0].order.id)} (${esc(dupMatches[0].reasons.join(" + "))})"
+                  onclick="event.stopPropagation(); window.SVU_ADMIN_V3 && SVU_ADMIN_V3.fraudGuard.openModal()">
+                  <i class="bi bi-shield-exclamation me-1"></i>إشعار مكرّر! (${esc(dupMatches[0].order.id)})
+                </button>`
+              : "";
+
+          const guestCopyBtn = o.guestToken
+            ? `<button type="button" class="btn btn-sm btn-outline-success py-0 px-1" style="font-size:0.72rem;" title="نسخ رابط المتابعة والتقييم"
+                onclick="event.stopPropagation(); window.SVU_ADMIN_V3 && SVU_ADMIN_V3.copyOrderGuestTrackUrl('${escJs(o.id)}')">
+                <i class="bi bi-link-45deg"></i>
+              </button>`
+            : "";
+
+          const remHint =
+            fin.remainingAmount > 0
+              ? `<div class="text-danger fw-semibold" style="font-size:0.67rem;">متبقي: ${formatPrice(fin.remainingAmount)}</div>`
+              : "";
+
           return `
-            <div class="kanban-card" draggable="${canDrag ? "true" : "false"}" data-order-id="${esc(o.id)}">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="badge bg-primary">${esc(o.id)}</span>
-                <div class="d-flex gap-1">${urgentBadge}${o.isGroupOrder ? '<span class="badge bg-warning text-dark" style="font-size:0.65rem;">شلّة</span>' : ""}</div>
+            <div class="kanban-card ${dupMatches.length > 0 ? "border-danger border-2" : ""}" draggable="${canDrag ? "true" : "false"}" data-order-id="${esc(o.id)}">
+              <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                <span class="badge bg-primary flex-shrink-0">${esc(o.id)}</span>
+                <div class="d-flex flex-wrap justify-content-end gap-1">${topBadges.join("")}</div>
               </div>
-              <div class="fw-bold small mb-1">${esc(o.studentName)}</div>
-              <div class="text-muted" style="font-size:0.75rem;">${esc(o.courseCode)} • ${esc(srv)}</div>
+              ${dupBannerHtml}
+              <div class="fw-bold small mb-1 text-truncate">${esc(o.studentName)}</div>
+              <div class="text-muted text-truncate" style="font-size:0.75rem;">${esc(o.courseCode)} • ${esc(srv)}</div>
+              ${
+                o.assignedAdminName
+                  ? `<div class="text-primary mt-1" style="font-size:0.7rem;"><i class="bi bi-person-check me-1"></i>${esc(o.assignedAdminName)}</div>`
+                  : ""
+              }
               ${
                 stKey === "progress" && pct > 0
                   ? `<div class="progress mt-2" style="height:5px;"><div class="progress-bar bg-primary" style="width:${pct}%"></div></div>`
                   : ""
               }
-              <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top" style="font-size:0.74rem;">
-                <strong class="text-success">${formatPrice(fin.paidAmount)}</strong>
-                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.72rem;" onclick="openOrderDetailsModal('${escJs(o.id)}')">فتح</button>
+              <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top gap-1" style="font-size:0.74rem;">
+                <div>
+                  <strong class="text-success">${formatPrice(fin.paidAmount)}</strong>
+                  ${remHint}
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  ${guestCopyBtn}
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.72rem;" onclick="openOrderDetailsModal('${escJs(o.id)}')">فتح</button>
+                </div>
               </div>
             </div>`;
         })
@@ -475,17 +573,24 @@
   }
 
   /* =========================================================
-     4. إضافات نافذة تفاصيل الطلب (الإنجاز + المعاينة المموّهة + الردود السريعة + الشات)
+4. إضافات نافذة تفاصيل الطلب (الإنجاز + المعاينة المموّهة + الردود السريعة + الشات)
      ========================================================= */
   function fillQuickReplyText(templateBody, order) {
     if (!order) return templateBody || "";
     const fin = getOrderFinancials(order);
+    const trackUrl =
+      order.guestToken && window.SVU_ADMIN_V3?.manualOrder?.getTrackLinkForOrder
+        ? window.SVU_ADMIN_V3.manualOrder.getTrackLinkForOrder(order)
+        : typeof getPublicPlatformUrl === "function"
+          ? getPublicPlatformUrl("student-dashboard.html")
+          : "";
     return String(templateBody || "")
       .replace(/\{studentName\}/g, order.studentName || "طالبنا العزيز")
       .replace(/\{orderId\}/g, order.id || "")
       .replace(/\{courseCode\}/g, order.courseCode || "")
       .replace(/\{remaining\}/g, formatPrice(fin.remainingAmount))
-      .replace(/\{total\}/g, formatPrice(fin.totalPrice));
+      .replace(/\{total\}/g, formatPrice(fin.totalPrice))
+      .replace(/\{trackUrl\}/g, trackUrl);
   }
 
   function createBlurredTeaserImage(file) {
@@ -624,8 +729,9 @@
       .getElementById("detailSaveProgressBtn")
       ?.addEventListener("click", () => {
         const orderId = window.getCurrentDetailOrderId?.();
-        if (!orderId || !SVU_ADMIN_AUTH.hasPermission("manageOrderWork"))
+        if (!orderId || !SVU_ADMIN_AUTH.hasPermission("manageOrderWork")) {
           return;
+        }
         const pct = Number(
           document.getElementById("detailProgressPercentSelect")?.value || 0,
         );
@@ -775,12 +881,12 @@
   }
   /* === نهاية الجزء 1 من 4 لملف svu-admin-pro.js === */
   /* =========================================================
-     الجزء 2 من 4: مركز التحكم الشامل + تحكّم صفحة التنزيل +
-     غرف طلب الشلّة + عمولات ومستحقات المشرفين
+     الجزء 2 من 4 (v3.0): مركز التحكم الشامل (شامل مفاتيح v3.0) +
+     تحكّم صفحة التنزيل + غرف طلب الشلّة + عمولات ومستحقات المشرفين
      ========================================================= */
 
   const MASTER_FEATURE_META = [
-    // الأدوات الأكاديمية
+    // الأدوات الأكاديمية (v2.0 + v3.0 أوفلاين)
     {
       key: "passCalculator",
       label: "حاسبة علامة النجاح (0.25 + 0.75)",
@@ -805,6 +911,31 @@
       key: "studyRoom",
       label: "غرفة الدراسة والتركيز (Pomodoro)",
       group: "أدوات",
+    },
+    {
+      key: "sessionRadar",
+      label: "رادار تعارض الجلسات + خلفية القفل (أوفلاين)",
+      group: "أدوات v3.0",
+    },
+    {
+      key: "projectSplitter",
+      label: "مقسّم المشاريع الجماعية أوفلاين",
+      group: "أدوات v3.0",
+    },
+    {
+      key: "offlineGlossary",
+      label: "القاموس السياقي الجامعي أوفلاين",
+      group: "أدوات v3.0",
+    },
+    {
+      key: "timezoneSync",
+      label: "مُزامن التوقيت الجامعي (تلقائي / اختيار البلد)",
+      group: "أدوات v3.0",
+    },
+    {
+      key: "privacyShield",
+      label: "درع الخصوصية السريع (تمويه الأرقام Alt+P)",
+      group: "أدوات v3.0",
     },
 
     // النمو والولاء والمبيعات
@@ -893,7 +1024,7 @@
       group: "تفاعل",
     },
 
-    // لوحة التحكم
+    // لوحة التحكم (v2.0 + v3.0)
     { key: "adminKanban", label: "عرض الطلبات بنظام كانبان", group: "الإدارة" },
     {
       key: "adminAnalytics",
@@ -925,13 +1056,73 @@
       label: "احتفالية صفر طلبات معلّقة",
       group: "الإدارة",
     },
+    {
+      key: "adminManualOrders",
+      label: "الطلبات اليدوية / واتساب والرابط السحري",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminQualityGate",
+      label: "بوابة فحص الجودة الإجبارية قبل التسليم",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminFraudGuard",
+      label: "فاحص الإشعارات المكرّرة ببصمة الصورة (dHash)",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminWorkloadHeatmap",
+      label: "رادار الاكتظاظ وخريطة الضغط (14 يوماً)",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminDropOffRadar",
+      label: "رادار تحليل التسرّب ونسبة التحويل",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminWinBackRadar",
+      label: "رادار استرجاع عملاء الـ VIP الغائبين",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminCustomQuotes",
+      label: "مُنشئ روابط «عرض السعر الخاص» للمشاريع",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminPromoGenerator",
+      label: "مولّد بوستات وستوريات العروض (A+ Studio)",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminAuditUndo",
+      label: "آلة الزمن والتراجع بضغطة زر (Audit & Undo)",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminLivePreview",
+      label: "المعاينة الحية لموبايل الطالب (Sandbox)",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminUnansweredQueries",
+      label: "رادار كلمات البحث بلا نتائج وإدارة القاموس",
+      group: "إدارة v3.0",
+    },
+    {
+      key: "adminPinLock",
+      label: "القفل السريع للوحة برمز PIN (Alt+L)",
+      group: "إدارة v3.0",
+    },
   ];
 
   let _dlSlidesDraft = [];
   let _wheelSegmentsDraft = [];
 
   /* =========================================================
-     5. عرض وحفظ مركز التحكم الشامل (Master Control)
+5. عرض وحفظ مركز التحكم الشامل (Master Control)
      ========================================================= */
   function renderDownloadSlidesEditor() {
     const wrap = document.getElementById("mcDlSlidesEditorList");
@@ -1062,18 +1253,22 @@
   function renderMasterControlSection() {
     if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
 
-    // 1. شبكة مفاتيح الميزات
+    // 1. شبكة مفاتيح الميزات (v2.0 + v3.0)
     const flagsGrid = document.getElementById("masterFeatureFlagsGrid");
     if (flagsGrid) {
       const allFlags = SVU_FEATURES.getAll();
       flagsGrid.innerHTML = MASTER_FEATURE_META.map((item) => {
         const checked = allFlags[item.key] !== false;
+        const isV3Group = String(item.group || "").includes("v3.0");
+        const groupCls = isV3Group
+          ? "bg-warning text-dark"
+          : "bg-primary bg-opacity-10 text-primary";
         return `
           <div class="col-sm-6 col-xl-4">
             <div class="feature-flag-card d-flex align-items-center justify-content-between gap-2">
               <div class="lh-sm">
                 <div class="fw-bold small">${esc(item.label)}</div>
-                <span class="badge bg-primary bg-opacity-10 text-primary mt-1" style="font-size:0.66rem;">${esc(item.group)}</span>
+                <span class="badge ${groupCls} mt-1" style="font-size:0.66rem;">${esc(item.group)}</span>
               </div>
               <div class="form-check form-switch mb-0">
                 <input class="form-check-input mc-feature-toggle" type="checkbox" data-fkey="${esc(item.key)}" ${checked ? "checked" : ""} />
@@ -1110,7 +1305,7 @@
       DEFAULT_SVU_CONFIG.downloadPage,
       SVU_CONFIG.downloadPage || {},
     );
-    setVal("mcAppVersionInput", SVU_CONFIG.appVersion || "2.0");
+    setVal("mcAppVersionInput", SVU_CONFIG.appVersion || "3.0");
     setVal(
       "mcApkUrlInput",
       SVU_CONFIG.apkDownloadUrl || "Academic-Advisor-A+.apk",
@@ -1236,7 +1431,7 @@
 
   function collectDownloadPageIntoConfig() {
     SVU_CONFIG.appVersion =
-      document.getElementById("mcAppVersionInput")?.value.trim() || "2.0";
+      document.getElementById("mcAppVersionInput")?.value.trim() || "3.0";
     SVU_CONFIG.apkDownloadUrl =
       document.getElementById("mcApkUrlInput")?.value.trim() ||
       "Academic-Advisor-A+.apk";
@@ -1365,6 +1560,7 @@
     SVU_CONFIG.wheelTitle =
       document.getElementById("mcWheelTitleInput")?.value.trim() || "";
     SVU_CONFIG.wheelSegments = _wheelSegmentsDraft;
+
     const loyDiscChk = document.getElementById(
       "mcLoyaltyDiscountsEnabledCheck",
     );
@@ -1503,7 +1699,7 @@
   }
 
   /* =========================================================
-     6. إدارة غرف «طلب الشلّة» والكروبات الجماعية (داخل قسم الدفع)
+6. إدارة غرف «طلب الشلّة» والكروبات الجماعية (مع كشف تكرار رقم الحوالة)
      ========================================================= */
   function renderGroupOrdersAdmin() {
     const wrap = document.getElementById("groupOrdersAdminContainer");
@@ -1552,11 +1748,26 @@
             const imgBtn = m.receiptImage
               ? `<button type="button" class="btn btn-link btn-sm p-0" style="font-size:0.72rem;" onclick="openZoomImage('${escJs(m.receiptImage)}')">الإشعار</button>`
               : "";
+            const dupRefHits =
+              m.paymentRef &&
+              typeof SVU_V3_MANAGER !== "undefined" &&
+              typeof SVU_V3_MANAGER.findDuplicateReceipt === "function"
+                ? SVU_V3_MANAGER.findDuplicateReceipt(
+                    m.paymentRef,
+                    "",
+                    g.linkedOrderId || "",
+                  )
+                : [];
+            const dupChip =
+              dupRefHits.length > 0
+                ? `<span class="badge bg-danger ms-1" style="font-size:0.65rem;" title="رقم الحوالة مطابق للطلب ${esc(dupRefHits[0].order.id)}"><i class="bi bi-shield-exclamation me-1"></i>مكرّر!</span>`
+                : "";
+
             return `
               <div class="d-flex justify-content-between align-items-center gap-2 py-1 border-bottom small">
                 <div>
                   <strong>${esc(m.studentName)}</strong>
-                  <span class="text-muted">(${esc(m.studentId)})</span>
+                  <span class="text-muted">(${esc(m.studentId)})</span>${dupChip}
                   ${m.paymentRef ? `<div class="text-muted" style="font-size:0.7rem;" dir="ltr">Ref: ${esc(m.paymentRef)}</div>` : ""}
                 </div>
                 <div class="d-flex align-items-center gap-1">${imgBtn}${pBadge}${confirmBtn}</div>
@@ -1592,7 +1803,7 @@
   }
 
   /* =========================================================
-     7. جدول عمولات ومستحقات المشرفين
+7. جدول عمولات ومستحقات المشرفين
      ========================================================= */
   function renderCommissionsTable() {
     const tbody = document.getElementById("commissionsTableBody");
@@ -1607,6 +1818,10 @@
       return;
     }
 
+    const activeOrders = SVU_DB.getOrders().filter(
+      (o) => o && o.status !== "done" && o.status !== "cancelled",
+    );
+
     tbody.innerHTML = admins
       .map((adm) => {
         const s = SVU_ADMIN_AUTH.getAdminCommissionSummary(adm.id);
@@ -1617,9 +1832,17 @@
               ? `${formatPrice(s.commissionValue)} / طلب`
               : `${s.commissionValue}% من قيمة الطلب`
             : "بدون عمولة";
+        const activeLoad = activeOrders.filter(
+          (o) => o.assignedAdminId === adm.id,
+        ).length;
+        const maxCap = Number(adm.maxActiveOrders || 5);
+
         return `
           <tr>
-            <td class="fw-bold">${esc(adm.name)}</td>
+            <td>
+              <div class="fw-bold">${esc(adm.name)}</div>
+              <div class="text-muted" style="font-size:0.72rem;">الحمل النشط: ${activeLoad}/${maxCap}</div>
+            </td>
             <td class="small">${esc(ruleTxt)}</td>
             <td class="fw-bold text-primary">${s.completedCount}</td>
             <td class="fw-bold text-success">${formatPrice(s.totalEarned)}</td>
@@ -1636,9 +1859,9 @@
   }
   /* === نهاية الجزء 2 من 4 لملف svu-admin-pro.js === */
   /* =========================================================
-     الجزء 3 من 4: إدارة محتوى الأدوات والمجتمع (v2-content) +
+     الجزء 3 من 4 (v3.0): إدارة محتوى الأدوات والمجتمع (v2-content) +
      الخطة الدراسية (السنوات + المجموعات الاختيارية + التعديل) +
-     البحث الخاطف Ctrl+K + التقرير الأسبوعي + التهيئة والتصدير
+     البحث الخاطف Ctrl+K (مع أوامر v3.0) + التقرير الأسبوعي المطوّر + التصدير
      ========================================================= */
 
   const STUDY_YEAR_LABELS = {
@@ -1680,7 +1903,7 @@
   }
 
   /* =========================================================
-     8. إدارة محتوى الأدوات والمجتمع (v2-content)
+8. إدارة محتوى الأدوات والمجتمع (v2-content)
      ========================================================= */
   function createWatermarkedPortfolioImage(file) {
     return new Promise((resolve, reject) => {
@@ -1761,7 +1984,6 @@
       ? content.studyPlans[selectedProg]
       : [];
 
-    // تجميع المجموعات الاختيارية الموجودة في هذا الفرع
     const groupCounts = {};
     let mandatoryCount = 0;
     planCourses.forEach((c) => {
@@ -1776,7 +1998,6 @@
       a.localeCompare(b, "ar"),
     );
 
-    // تحديث قائمة الاقتراحات (datalist) للمجموعات الاختيارية
     const dlEl = document.getElementById("v2PlanElectiveGroupsList");
     if (dlEl) {
       const defaultGroups = [
@@ -1794,7 +2015,6 @@
         .join("");
     }
 
-    // تحديث فلتر المجموعات أعلى الجدول
     const filterSel = document.getElementById("v2PlanGroupFilter");
     let activeGroupFilter = "all";
     if (filterSel) {
@@ -1820,7 +2040,6 @@
       activeGroupFilter = filterSel.value;
     }
 
-    // تطبيق الفلتر مع الاحتفاظ بالـ index الأصلي لكل مادة لضمان دقة التعديل والحذف
     const filteredRows = planCourses
       .map((c, idx) => ({ course: c, idx }))
       .filter(({ course }) => {
@@ -2107,6 +2326,7 @@
                 <div>
                   <span class="badge bg-warning text-dark me-1">${o.rating}/5 ★</span>
                   <strong>${esc(formatReviewerDisplayName(o.studentName, o.program))}</strong>
+                  ${o.isManualOrder ? '<span class="badge bg-success bg-opacity-10 text-success ms-1" style="font-size:0.65rem;">يدوي</span>' : ""}
                   <div class="text-muted mt-1" style="font-size:0.74rem;">"${esc(o.ratingComment)}"</div>
                 </div>
                 <button type="button" class="btn btn-sm ${o.reviewApproved ? "btn-success" : "btn-outline-primary"} text-nowrap" onclick="SVU_ADMIN_PRO.toggleReviewApprove('${escJs(o.id)}')">
@@ -2119,7 +2339,6 @@
   }
 
   function initV2ContentHandlers() {
-    // الخطة الدراسية (تغيير الفرع + فلتر المجموعة + إلغاء التعديل + إضافة/تعديل مادة)
     document
       .getElementById("v2PlanProgramSelect")
       ?.addEventListener("change", () => {
@@ -2204,7 +2423,6 @@
         } else {
           list.push(courseObj);
           await SVU_V2_MANAGER.saveContent({ studyPlans: content.studyPlans });
-          // نُبقي السنة والمجموعة الاختيارية كما هي لتسريع إدخال باقي مواد نفس المجموعة
           setVal("v2PlanCodeInput", "");
           setVal("v2PlanNameInput", "");
           setVal("v2PlanPrereqsInput", "");
@@ -2216,7 +2434,6 @@
         renderV2ContentSection();
       });
 
-    // إعدادات محاكي الامتحان + إظهاره وإخفاؤه
     document
       .getElementById("v2SaveExamSettingsBtn")
       ?.addEventListener("click", async () => {
@@ -2242,7 +2459,6 @@
         showToast("تم حفظ إعدادات محاكي الامتحان بنجاح!", "success");
       });
 
-    // إنشاء اختبار تجريبي جديد
     document
       .getElementById("v2ExamCreateForm")
       ?.addEventListener("submit", async (e) => {
@@ -2275,7 +2491,6 @@
         renderV2ContentSection();
       });
 
-    // إضافة سؤال مؤتمت لاختبار
     document
       .getElementById("v2ExamQuestionForm")
       ?.addEventListener("submit", async (e) => {
@@ -2292,8 +2507,9 @@
         );
         const explanation =
           document.getElementById("v2QuestionExplainInput")?.value.trim() || "";
-        if (!examId || !text)
+        if (!examId || !text) {
           return showToast("اختر اختباراً واكتب السؤال.", "warning");
+        }
 
         const cur = JSON.parse(JSON.stringify(SVU_V2_MANAGER.getExamsData()));
         const target = cur.exams.find((x) => x.id === examId);
@@ -2313,7 +2529,6 @@
         renderV2ContentSection();
       });
 
-    // معرض الأعمال
     document
       .getElementById("v2PortfolioSectionVisibleCheck")
       ?.addEventListener("change", async (e) => {
@@ -2357,7 +2572,6 @@
         }
       });
 
-    // الباقات + الإسعاف السريع + الردود السريعة + أوقات الاستشارات + التصويتات
     document
       .getElementById("v2BundleForm")
       ?.addEventListener("submit", async (e) => {
@@ -2475,7 +2689,7 @@
   }
 
   /* =========================================================
-     9. نافذة البحث والأوامر الخاطفة (Ctrl + K)
+9. نافذة البحث والأوامر الخاطفة (Ctrl + K — مع أوامر v3.0)
      ========================================================= */
   function openCommandPalette() {
     if (!SVU_FEATURES.isEnabled("adminCommandPalette")) return;
@@ -2498,8 +2712,96 @@
       .toLowerCase();
     const items = [];
 
-    // 1. أقسام اللوحة
+    // 1. أوامر v3.0 السريعة
+    if (window.SVU_ADMIN_V3) {
+      const v3Actions = [
+        {
+          label: "إضافة طلب يدوي / واتساب لطلاب خارج التطبيق",
+          sub: "أمر سريع v3.0",
+          icon: "bi-whatsapp text-success",
+          show: SVU_FEATURES.isEnabled("adminManualOrders"),
+          run: () => SVU_ADMIN_V3.manualOrder.openModal(),
+        },
+        {
+          label: "فاحص الإشعارات المكرّرة والمزوّرة (بصمة الصورة)",
+          sub: "أمر أمان v3.0",
+          icon: "bi-shield-exclamation text-danger",
+          show: SVU_FEATURES.isEnabled("adminFraudGuard"),
+          run: () => SVU_ADMIN_V3.fraudGuard.openModal(),
+        },
+        {
+          label: "مفتاح الصيانة الانتقائي المتعدد",
+          sub: "إيقاف خدمات أو أقسام محددة مؤقتاً",
+          icon: "bi-cone-striped text-warning",
+          show:
+            SVU_ADMIN_AUTH.isOwner() ||
+            SVU_ADMIN_AUTH.hasPermission("manageCatalog"),
+          run: () => SVU_ADMIN_V3.maintenanceSwitch.openModal(),
+        },
+        {
+          label: "روابط عرض السعر الخاص للمشاريع (Quotes)",
+          sub: "توليد رابط بسعر وعربون مخصّص",
+          icon: "bi-link-45deg text-info",
+          show: SVU_FEATURES.isEnabled("adminCustomQuotes"),
+          run: () => SVU_ADMIN_V3.customQuotes.openModal(),
+        },
+        {
+          label: "خريطة الضغط التنبؤية (14 يوماً)",
+          sub: "توقّع أيام الاكتظاظ",
+          icon: "bi-calendar3-range-fill text-primary",
+          show: SVU_FEATURES.isEnabled("adminWorkloadHeatmap"),
+          run: () => SVU_ADMIN_V3.workloadHeatmap.openModal(),
+        },
+        {
+          label: "حاسبة هامش الربح الصافي السرية",
+          sub: "للمالك فقط",
+          icon: "bi-lock-fill text-dark",
+          show: SVU_ADMIN_AUTH.isOwner(),
+          run: () => SVU_ADMIN_V3.netProfit.openModal(),
+        },
+        {
+          label: "آلة الزمن والتراجع الفوري (Audit & Undo)",
+          sub: "سجل التعديلات الحساسة",
+          icon: "bi-clock-history text-secondary",
+          show: SVU_FEATURES.isEnabled("adminAuditUndo"),
+          run: () => SVU_ADMIN_V3.audit.openModal(),
+        },
+        {
+          label: "قفل الشاشة السريع برمز PIN (Alt+L)",
+          sub: "قفل فوري للوحة التحكم",
+          icon: "bi-shield-lock-fill text-warning",
+          show: SVU_FEATURES.isEnabled("adminPinLock"),
+          run: () => SVU_ADMIN_V3.pinLock.lockScreen(),
+        },
+      ];
+
+      v3Actions.forEach((act) => {
+        if (!act.show) return;
+        if (
+          !q ||
+          act.label.toLowerCase().includes(q) ||
+          act.sub.toLowerCase().includes(q)
+        ) {
+          items.push({
+            icon: act.icon,
+            title: act.label,
+            sub: act.sub,
+            action: () => {
+              _cmdModal?.hide();
+              act.run();
+            },
+          });
+        }
+      });
+    }
+
+    // 2. أقسام اللوحة
     const sections = [
+      {
+        label: "مركز أدوات الإدارة المتقدّمة (v3.0)",
+        sec: "v3-hub",
+        icon: "bi-stars text-warning",
+      },
       {
         label: "الإحصائيات العامة والرسوم البيانية",
         sec: "overview",
@@ -2550,7 +2852,7 @@
       }
     });
 
-    // 2. البحث في الطلبات
+    // 3. البحث في الطلبات (شامل اليدوي ورمز التتبع وعرض السعر ورقم الحوالة)
     if (q) {
       SVU_ADMIN_AUTH.getVisibleOrders()
         .filter(
@@ -2563,13 +2865,27 @@
               .includes(q) ||
             String(o.courseCode || "")
               .toLowerCase()
+              .includes(q) ||
+            String(o.paymentRef || "")
+              .toLowerCase()
+              .includes(q) ||
+            String(o.guestToken || "")
+              .toLowerCase()
+              .includes(q) ||
+            String(o.quoteId || "")
+              .toLowerCase()
+              .includes(q) ||
+            String(o.customServiceTitle || "")
+              .toLowerCase()
               .includes(q),
         )
         .slice(0, 6)
         .forEach((o) => {
           items.push({
-            icon: "bi-file-earmark-text",
-            title: `الطلب ${o.id} — ${o.studentName}`,
+            icon: o.isManualOrder
+              ? "bi-whatsapp text-success"
+              : "bi-file-earmark-text",
+            title: `الطلب ${o.id} — ${o.studentName}${o.isManualOrder ? " (يدوي)" : ""}`,
             sub: `${o.courseCode} • ${formatPrice(o.price)}`,
             action: () => {
               _cmdModal?.hide();
@@ -2578,7 +2894,7 @@
           });
         });
 
-      // 3. البحث في الطلاب
+      // 4. البحث في الطلاب
       SVU_AUTH.getStudents()
         .filter(
           (s) =>
@@ -2635,7 +2951,7 @@
   }
 
   /* =========================================================
-     10. التقرير الأسبوعي الجاهز بضغطة زر
+10. التقرير الأسبوعي الجاهز بضغطة زر (محدّث لـ v3.0)
      ========================================================= */
   function openWeeklyReport() {
     if (!_weeklyModal) {
@@ -2655,24 +2971,59 @@
 
     let weekCollected = 0;
     let weekDone = 0;
+    let weekManual = 0;
+    let weekNetProfit = 0;
+
     weekOrders.forEach((o) => {
+      if (o.isManualOrder) weekManual += 1;
       if (o.status !== "cancelled") {
-        weekCollected += getOrderFinancials(o).paidAmount;
+        const fin = getOrderFinancials(o);
+        weekCollected += fin.paidAmount;
+        if (
+          SVU_ADMIN_AUTH.isOwner() &&
+          typeof SVU_V3_MANAGER !== "undefined" &&
+          typeof SVU_V3_MANAGER.calculateOrderNetProfit === "function"
+        ) {
+          weekNetProfit += SVU_V3_MANAGER.calculateOrderNetProfit({
+            price: fin.paidAmount,
+            assignedAdminId: o.assignedAdminId,
+          }).netProfitSyp;
+        }
       }
       if (o.status === "done") weekDone += 1;
     });
+
+    const dupCount = window.SVU_ADMIN_V3?.fraudGuard
+      ? window.SVU_ADMIN_V3.fraudGuard.scanAllOrders().length
+      : 0;
+
+    const ownerProfitHtml = SVU_ADMIN_AUTH.isOwner()
+      ? `<div class="p-3 bg-success bg-opacity-10 border border-success border-opacity-25 rounded-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+          <span><i class="bi bi-lock-fill text-success me-1"></i><strong>صافي الربح الأسبوعي التقديري للمالك (بعد العمولات):</strong></span>
+          <strong class="text-success fs-6">${formatPrice(weekNetProfit)}</strong>
+        </div>`
+      : "";
+
+    const dupAlertHtml =
+      dupCount > 0
+        ? `<div class="alert alert-danger py-2 px-3 small mb-3">
+            <i class="bi bi-shield-exclamation me-1"></i>يوجد <strong>${dupCount}</strong> حالة تطابق/تكرار إشعار تحتاج مراجعة في فاحص الإشعارات.
+          </div>`
+        : "";
 
     body.innerHTML = `
       <div class="text-center mb-4 pb-3 border-bottom">
         <h5 class="fw-bold text-primary mb-1">${esc(SVU_CONFIG.brandName || "المرشد الأكاديمي A+")}</h5>
         <div class="text-muted small">التقرير الأسبوعي المختصر (آخر 7 أيام — حتى ${formatArabicDate(new Date().toISOString())})</div>
       </div>
-      <div class="row g-3 mb-4 text-center">
-        <div class="col-6 col-md-3"><div class="p-3 bg-light rounded-4 border"><div class="small text-muted">طلبات الأسبوع</div><div class="fs-4 fw-bold text-primary">${weekOrders.length}</div></div></div>
+      <div class="row g-3 mb-3 text-center">
+        <div class="col-6 col-md-3"><div class="p-3 bg-light rounded-4 border"><div class="small text-muted">طلبات الأسبوع</div><div class="fs-4 fw-bold text-primary">${weekOrders.length}</div><div class="text-muted" style="font-size:0.7rem;">منها ${weekManual} يدوي</div></div></div>
         <div class="col-6 col-md-3"><div class="p-3 bg-light rounded-4 border"><div class="small text-muted">المكتملة</div><div class="fs-4 fw-bold text-success">${weekDone}</div></div></div>
         <div class="col-6 col-md-3"><div class="p-3 bg-light rounded-4 border"><div class="small text-muted">طلاب جدد</div><div class="fs-4 fw-bold text-info">${weekStudents.length}</div></div></div>
         <div class="col-6 col-md-3"><div class="p-3 bg-light rounded-4 border"><div class="small text-muted">المحصّل فعلياً</div><div class="fs-6 fw-bold text-success mt-1">${formatPrice(weekCollected)}</div></div></div>
       </div>
+      ${ownerProfitHtml}
+      ${dupAlertHtml}
       <div class="small text-muted">
         إجمالي الطلاب الكلي بالمنصة: <strong>${SVU_AUTH.getStudents().length}</strong> • إجمالي الطلبات الكلي: <strong>${SVU_DB.getOrders().length}</strong>
       </div>`;
@@ -2681,7 +3032,7 @@
   }
 
   /* =========================================================
-     11. محادثة الاستشارة في لوحة التحكم
+11. محادثة الاستشارة في لوحة التحكم
      ========================================================= */
   function openConsultChat(consultId) {
     _activeConsultChatId = consultId;
@@ -2722,7 +3073,7 @@
   }
 
   /* =========================================================
-     12. التهيئة العامة وتصدير SVU_ADMIN_PRO
+12. التهيئة العامة وتصدير SVU_ADMIN_PRO
      ========================================================= */
   function init() {
     if (_initialized) return;
@@ -2733,7 +3084,6 @@
     initMasterControlHandlers();
     initV2ContentHandlers();
 
-    // اختصار Ctrl + K للبحث الخاطف
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         if (!SVU_ADMIN_AUTH.getCurrentAdmin()) return;
@@ -2752,7 +3102,6 @@
       .getElementById("btnPrintWeeklyReport")
       ?.addEventListener("click", () => window.print());
 
-    // إرسال رسالة داخل محادثة الاستشارة
     const sendConsultMsg = async () => {
       const input = document.getElementById("consultChatAdminInput");
       const txt = input ? input.value.trim() : "";
@@ -2818,7 +3167,6 @@
     openWeeklyReport,
     openConsultChat,
 
-    // إجراءات سريعة من الأزرار
     async confirmGroupMember(groupId, memberStuId) {
       const res = await SVU_V2_MANAGER.confirmGroupMemberPayment(
         groupId,
@@ -3024,13 +3372,13 @@
 })();
 /* === نهاية الجزء 3 من 4 لملف svu-admin-pro.js === */
 /* =========================================================
-   الجزء 4 من 4: ملحق استكمال لوحة التحكم v2.3
-   1. محرّر قواعد رادار المفاضلة لكل فرع + استيراد/تصدير JSON
-   2. محرّر رتب الولاء + شرائح طلب الشلّة + إضافة/حذف شرائح العجلة
-   3. محرّر بطاقات المزايا الـ 3 لصفحة التنزيل (download.html)
-   4. الإضافة الجماعية السريعة للخطة (السنة + المتطلبات + المجموعة الاختيارية)
-   5. إعدادات محاكي الامتحان المتقدمة + استعراض وحذف الأسئلة الفردية
-   6. محرّر المساعد الذكي العائم + مُنشئ مواصفات الطلب الذكي
+   الجزء 4 من 4 (v3.0): ملحق استكمال لوحة التحكم المتقدّمة
+1. محرّر قواعد رادار المفاضلة لكل فرع + استيراد/تصدير JSON
+2. محرّر رتب الولاء + شرائح طلب الشلّة + إضافة/حذف شرائح العجلة
+3. محرّر بطاقات المزايا الـ 3 لصفحة التنزيل + معاينة الموبايل الحية
+4. الإضافة الجماعية السريعة للخطة (السنة + المتطلبات + المجموعة الاختيارية)
+5. إعدادات محاكي الامتحان المتقدمة + استعراض وحذف الأسئلة الفردية بأمان
+6. محرّر المساعد الذكي العائم + مُنشئ مواصفات الطلب الذكي + ربط قاموس v3.0
    ========================================================= */
 (function () {
   "use strict";
@@ -3061,7 +3409,7 @@
   ];
 
   /* =========================================================
-     1. محرّر قواعد «رادار المفاضلة» لكل فرع (#pane-mc-ops)
+1. محرّر قواعد «رادار المفاضلة» لكل فرع (#pane-mc-ops)
      ========================================================= */
   function ensureMofadalaRulesCard() {
     const pane = document.getElementById("pane-mc-ops");
@@ -3311,7 +3659,7 @@
   }
 
   /* =========================================================
-     2. محرّر رتب الولاء + شرائح طلب الشلّة + أزرار العجلة (#pane-mc-growth)
+2. محرّر رتب الولاء + شرائح طلب الشلّة + أزرار العجلة (#pane-mc-growth)
      ========================================================= */
   function ensureGrowthExtraEditors() {
     const pane = document.getElementById("pane-mc-growth");
@@ -3571,7 +3919,7 @@
   }
 
   /* =========================================================
-     3. محرّر بطاقات المزايا الـ 3 أسفل الموكاب في صفحة التنزيل (#pane-mc-download)
+3. محرّر بطاقات المزايا الـ 3 أسفل الموكاب + معاينة الموبايل الحية (#pane-mc-download)
      ========================================================= */
   function ensureDownloadHighlightsCard() {
     const pane = document.getElementById("pane-mc-download");
@@ -3581,9 +3929,15 @@
     card.id = "mcDlHighlightsCard";
     card.className = "admin-card p-3 p-md-4 mt-4";
     card.innerHTML = `
-      <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
-        <i class="bi bi-grid-3x3-gap-fill me-1"></i> بطاقات المزايا الـ 3 أسفل الموكاب في صفحة التنزيل
-      </h6>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <h6 class="fw-bold text-primary mb-0">
+          <i class="bi bi-grid-3x3-gap-fill me-1"></i> بطاقات المزايا الـ 3 أسفل الموكاب في صفحة التنزيل
+        </h6>
+        <button type="button" class="btn btn-outline-primary btn-sm rounded-3 fw-semibold"
+          onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.sandbox.openModal('download.html')">
+          <i class="bi bi-phone-fill me-1"></i> معاينة حية على الموبايل
+        </button>
+      </div>
       <div id="mcDlHighlightsEditorWrap" class="row g-2 mb-3"></div>
       <div class="text-end">
         <button type="button" id="mcSaveDlHighlightsBtn" class="btn btn-primary btn-sm fw-bold px-4 rounded-3">
@@ -3650,7 +4004,7 @@
   }
 
   /* =========================================================
-     4. الإضافة الجماعية السريعة لمواد الخطة الدراسية (#pane-v2-plan)
+4. الإضافة الجماعية السريعة لمواد الخطة الدراسية (#pane-v2-plan)
         (تدعم السنة الدراسية + المتطلبات + المجموعة الاختيارية)
      ========================================================= */
   function ensureBulkPlanCard() {
@@ -3781,7 +4135,7 @@
   }
 
   /* =========================================================
-     5. إعدادات محاكي الامتحان المتقدمة + استعراض وحذف الأسئلة الفردية (#pane-v2-exams)
+5. إعدادات محاكي الامتحان المتقدمة + استعراض وحذف الأسئلة الفردية (#pane-v2-exams)
      ========================================================= */
   function ensureExamAdvancedPanels() {
     const pane = document.getElementById("pane-v2-exams");
@@ -3940,7 +4294,7 @@
   }
 
   /* =========================================================
-     6. محرّر المساعد الذكي العائم + مُنشئ مواصفات الطلب الذكي (#pane-v2-extras)
+6. محرّر المساعد الذكي العائم + مُنشئ مواصفات الطلب الذكي (#pane-v2-extras)
      ========================================================= */
   function ensureBotAndBriefCards() {
     const pane = document.getElementById("pane-v2-extras");
@@ -3953,9 +4307,15 @@
       <!-- محرّر أسئلة وردود المساعد الذكي العائم -->
       <div class="col-lg-6">
         <div class="admin-card p-3 h-100">
-          <h6 class="fw-bold text-primary mb-3 pb-2 border-bottom">
-            <i class="bi bi-robot text-info me-1"></i> ردود المساعد الذكي العائم (Smart Bot)
-          </h6>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <h6 class="fw-bold text-primary mb-0">
+              <i class="bi bi-robot text-info me-1"></i> ردود المساعد الذكي العائم (Smart Bot)
+            </h6>
+            <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 rounded-3" style="font-size:0.74rem;"
+              onclick="window.SVU_ADMIN_V3 && SVU_ADMIN_V3.glossaryManager.openModal('terms')">
+              <i class="bi bi-translate me-1"></i> القاموس الأوفلاين
+            </button>
+          </div>
           <form id="v2BotFaqForm" class="row g-2 mb-3">
             <div class="col-12">
               <input type="text" id="v2BotQInput" class="form-control form-control-sm" placeholder="السؤال المتوقع من الطالب (مثال: كيف أستفيد من المحفظة؟)" required />
@@ -4119,7 +4479,7 @@
   }
 
   /* =========================================================
-     7. الدمج النهائي والربط التلقائي الشامل مع SVU_ADMIN_PRO
+7. الدمج النهائي والربط التلقائي الشامل مع SVU_ADMIN_PRO
      ========================================================= */
   function renderMasterExtras() {
     if (!SVU_ADMIN_AUTH.hasPermission("manageCatalog")) return;
@@ -4197,6 +4557,18 @@
     },
 
     async deleteExamQuestion(examId, questionId) {
+      const ok =
+        typeof svuConfirm === "function"
+          ? await svuConfirm({
+              title: "حذف سؤال من الاختبار",
+              message: "هل أنت متأكد من حذف هذا السؤال نهائياً من بنك الاختبار؟",
+              confirmText: "نعم، حذف",
+              cancelText: "إلغاء",
+              variant: "danger",
+            })
+          : true;
+      if (!ok) return;
+
       const cur = JSON.parse(JSON.stringify(SVU_V2_MANAGER.getExamsData()));
       const ex = cur.exams.find((x) => x.id === examId);
       if (!ex || !Array.isArray(ex.questions)) return;
@@ -4225,10 +4597,10 @@
     },
   };
 
+  // ربط فوري مع SVU_ADMIN_PRO فور التنفيذ، مع احتياط DOMContentLoaded
+  hookIntoAdminPro();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", hookIntoAdminPro);
-  } else {
-    hookIntoAdminPro();
   }
 })();
-/* === نهاية ملف assets/js/svu-admin-pro.js (v2.3 الكامل) === */
+/* === نهاية ملف assets/js/svu-admin-pro.js (الإصدار v3.0 الكامل) === */

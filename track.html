@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f2942" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f2942'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='900' font-size='34' fill='%23f59e0b'>A+</text></svg>"
+    />
+    <title>متابعة طلبك المباشرة | A+ المرشد الأكاديمي</title>
+
+    <!-- Bootstrap 5.3.3 RTL + Icons (مخزّنة بالكاش للفتح الفوري على 3G) -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+
+    <style>
+      :root {
+        --tr-primary: #0f2942;
+        --tr-secondary: #1e56a0;
+        --tr-accent: #f59e0b;
+        --tr-bg: #f1f5f9;
+        --tr-surface: #ffffff;
+        --tr-surface-alt: #f8fafc;
+        --tr-border: #e2e8f0;
+        --tr-text: #0f172a;
+        --tr-muted: #64748b;
+      }
+
+      body.dark-mode {
+        --tr-bg: #0b1220;
+        --tr-surface: #111c2e;
+        --tr-surface-alt: #18263d;
+        --tr-border: #263650;
+        --tr-text: #f1f5f9;
+        --tr-muted: #94a3b8;
+      }
+
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Tahoma,
+          Arial,
+          sans-serif;
+        background-color: var(--tr-bg);
+        color: var(--tr-text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+
+      .track-topbar {
+        background: linear-gradient(
+          135deg,
+          var(--tr-primary),
+          var(--tr-secondary)
+        );
+        color: #ffffff;
+        padding: 14px 0;
+        box-shadow: 0 4px 16px rgba(15, 41, 66, 0.18);
+      }
+
+      .track-brand-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: rgba(245, 158, 11, 0.18);
+        border: 1.5px solid #f59e0b;
+        color: #f59e0b;
+        font-weight: 900;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .track-card {
+        background-color: var(--tr-surface);
+        border: 1px solid var(--tr-border);
+        border-radius: 20px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+      }
+
+      .track-hero {
+        background: linear-gradient(
+          135deg,
+          #0f2942 0%,
+          #163a5f 65%,
+          #1e56a0 100%
+        );
+        color: #ffffff;
+        padding: 20px;
+      }
+
+      .track-info-tile {
+        background-color: var(--tr-surface-alt);
+        border: 1px solid var(--tr-border);
+        border-radius: 14px;
+        padding: 12px 14px;
+        height: 100%;
+      }
+
+      .track-info-label {
+        font-size: 0.75rem;
+        color: var(--tr-muted);
+        margin-bottom: 3px;
+      }
+
+      .track-info-val {
+        font-weight: 700;
+        font-size: 0.92rem;
+        word-break: break-word;
+      }
+
+      /* شريط تتبع المراحل الأربع */
+      .track-steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        position: relative;
+        margin: 18px 0 8px;
+      }
+
+      .track-step {
+        text-align: center;
+        position: relative;
+        z-index: 2;
+      }
+
+      .track-step-dot {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        margin: 0 auto 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--tr-surface-alt);
+        border: 2px solid var(--tr-border);
+        color: var(--tr-muted);
+        font-size: 1rem;
+        transition: all 0.25s ease;
+      }
+
+      .track-step.is-done .track-step-dot {
+        background-color: #16a34a;
+        border-color: #16a34a;
+        color: #ffffff;
+      }
+
+      .track-step.is-active .track-step-dot {
+        background-color: #f59e0b;
+        border-color: #f59e0b;
+        color: #0f172a;
+        box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.22);
+        animation: trackPulse 1.8s infinite;
+      }
+
+      .track-step-lbl {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--tr-muted);
+        line-height: 1.25;
+      }
+
+      .track-step.is-done .track-step-lbl,
+      .track-step.is-active .track-step-lbl {
+        color: var(--tr-text);
+      }
+
+      @keyframes trackPulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.06);
+        }
+      }
+
+      /* نجوم التقييم */
+      .star-picker-btn {
+        background: transparent;
+        border: none;
+        font-size: 2rem;
+        color: #cbd5e1;
+        padding: 4px 6px;
+        cursor: pointer;
+        transition:
+          transform 0.15s ease,
+          color 0.15s ease;
+        line-height: 1;
+      }
+
+      .star-picker-btn:hover,
+      .star-picker-btn.active {
+        color: #f59e0b;
+        transform: scale(1.14);
+      }
+
+      .btn-whatsapp-track {
+        background-color: #16a34a;
+        color: #ffffff;
+        border: none;
+        font-weight: 700;
+      }
+
+      .btn-whatsapp-track:hover {
+        background-color: #15803d;
+        color: #ffffff;
+      }
+
+      .btn-accent-track {
+        background-color: #f59e0b;
+        color: #0f172a;
+        border: none;
+        font-weight: 800;
+      }
+
+      .btn-accent-track:hover {
+        background-color: #d97706;
+        color: #ffffff;
+      }
+
+      body.dark-mode .form-control {
+        background-color: var(--tr-surface-alt);
+        border-color: var(--tr-border);
+        color: var(--tr-text);
+      }
+
+      body.dark-mode .form-control::placeholder {
+        color: var(--tr-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- الترويسة العلوية الخفيفة -->
+    <header class="track-topbar">
+      <div
+        class="container d-flex align-items-center justify-content-between gap-2"
+      >
+        <a
+          href="index.html"
+          class="d-flex align-items-center gap-2 text-white text-decoration-none min-w-0"
+        >
+          <span class="track-brand-badge">A+</span>
+          <div class="lh-sm">
+            <div id="topBrandName" class="fw-bold" style="font-size: 0.98rem">
+              المرشد الأكاديمي A+
+            </div>
+            <div class="opacity-75" style="font-size: 0.72rem">
+              متابعة الطلبات المباشرة بدون حساب
+            </div>
+          </div>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            id="trackThemeToggleBtn"
+            class="btn btn-sm btn-outline-light rounded-3"
+            title="تبديل الوضع الليلي"
+            aria-label="تبديل الوضع الليلي"
+          >
+            <i class="bi bi-moon-stars-fill"></i>
+          </button>
+          <a
+            href="index.html"
+            class="btn btn-sm btn-warning text-dark fw-bold rounded-3"
+          >
+            المنصة
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="container py-4 flex-grow-1" style="max-width: 680px">
+      <!-- 1. حالة التحميل -->
+      <div id="trackLoadingState" class="track-card p-5 text-center">
+        <div class="spinner-border text-warning mb-3" role="status"></div>
+        <div class="fw-bold">جاري تحميل حالة طلبك...</div>
+        <div class="small text-muted mt-1">
+          اتصال خفيف ومباشر يعمل حتى على شبكات 3G
+        </div>
+      </div>
+
+      <!-- 2. شاشة إدخال رمز المتابعة يدوياً أو عند وجود خطأ -->
+      <div
+        id="trackLookupState"
+        class="track-card p-4 p-md-5 text-center d-none"
+      >
+        <div
+          class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center"
+          style="
+            width: 68px;
+            height: 68px;
+            background: rgba(245, 158, 11, 0.14);
+            color: #f59e0b;
+          "
+        >
+          <i class="bi bi-search fs-2"></i>
+        </div>
+        <h5 class="fw-bold mb-2">أدخل رمز متابعة الطلب</h5>
+        <p id="trackLookupMsg" class="small text-muted mb-4">
+          أدخل رمز المتابعة الذي أرسله لك المشرف عبر واتساب لعرض حالة طلبك
+          لحظياً وتقييم الخدمة عند الاكتمال.
+        </p>
+        <form
+          id="trackManualTokenForm"
+          class="mx-auto"
+          style="max-width: 380px"
+        >
+          <div class="input-group mb-3">
+            <input
+              type="text"
+              id="manualTokenInput"
+              class="form-control text-center fw-bold text-uppercase"
+              dir="ltr"
+              placeholder="مثال: A9X4K2M8..."
+              required
+            />
+            <button type="submit" class="btn btn-accent-track px-4">
+              متابعة
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 3. بطاقة الطلب الكاملة -->
+      <div id="trackOrderCard" class="track-card d-none">
+        <!-- ترويسة البطاقة -->
+        <div class="track-hero">
+          <div
+            class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"
+          >
+            <span
+              class="badge bg-warning text-dark fw-bold rounded-pill px-3 py-2"
+            >
+              <i class="bi bi-hash"></i> رقم الطلب:
+              <span id="trOrderId">---</span>
+            </span>
+            <span
+              id="trStatusBadge"
+              class="badge bg-light text-dark rounded-pill px-3 py-2"
+            >
+              ---
+            </span>
+          </div>
+          <h5 class="fw-bold mb-1">
+            أهلاً بك يا <span id="trStudentName" class="text-warning">---</span>
+          </h5>
+          <div id="trServiceSubtitle" class="small opacity-75">---</div>
+        </div>
+
+        <div class="p-3 p-md-4">
+          <!-- شريط المراحل الأربع + نسبة الإنجاز -->
+          <div id="trProgressWrap" class="mb-4">
+            <div
+              class="d-flex justify-content-between align-items-center small fw-bold mb-2"
+            >
+              <span id="trStatusLabelText">حالة التنفيذ</span>
+              <span
+                id="trProgressPctBadge"
+                class="badge bg-primary rounded-pill"
+                >0%</span
+              >
+            </div>
+            <div class="progress rounded-pill mb-2" style="height: 9px">
+              <div
+                id="trProgressBar"
+                class="progress-bar bg-warning progress-bar-striped progress-bar-animated"
+                style="width: 25%"
+              ></div>
+            </div>
+
+            <div class="track-steps">
+              <div class="track-step" data-step="1">
+                <div class="track-step-dot">
+                  <i class="bi bi-inbox-fill"></i>
+                </div>
+                <div class="track-step-lbl">استلمنا الطلب</div>
+              </div>
+              <div class="track-step" data-step="2">
+                <div class="track-step-dot">
+                  <i class="bi bi-patch-check-fill"></i>
+                </div>
+                <div class="track-step-lbl">توثيق الدفع</div>
+              </div>
+              <div class="track-step" data-step="3">
+                <div class="track-step-dot">
+                  <i class="bi bi-rocket-takeoff-fill"></i>
+                </div>
+                <div class="track-step-lbl">قيد الإنجاز</div>
+              </div>
+              <div class="track-step" data-step="4">
+                <div class="track-step-dot"><i class="bi bi-stars"></i></div>
+                <div class="track-step-lbl">جاهز للاستلام</div>
+              </div>
+            </div>
+
+            <div
+              id="trProgressNoteBox"
+              class="alert alert-info border-0 rounded-3 py-2 px-3 small mt-3 mb-0 d-none"
+            ></div>
+          </div>
+
+          <!-- رسالة الإلغاء (إن كان الطلب ملغياً) -->
+          <div
+            id="trCancelledAlert"
+            class="alert alert-danger border-0 rounded-3 small mb-4 d-none"
+          >
+            <i class="bi bi-x-octagon-fill me-1"></i>
+            <strong>تم إلغاء هذا الطلب.</strong> للاستفسار أو المتابعة تواصل
+            معنا مباشرة عبر زر الواتساب بالأسفل.
+          </div>
+
+          <!-- تفاصيل الطلب والمادة والموعد -->
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <div class="track-info-tile">
+                <div class="track-info-label">المادة / الرمز</div>
+                <div id="trCourseCode" class="track-info-val">---</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="track-info-tile">
+                <div class="track-info-label">الفرع الدراسي</div>
+                <div id="trProgramName" class="track-info-val">---</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="track-info-tile">
+                <div class="track-info-label">موعد التسليم المطلوب</div>
+                <div id="trDeadline" class="track-info-val" dir="ltr">---</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="track-info-tile">
+                <div class="track-info-label">آخر تحديث</div>
+                <div id="trUpdatedAt" class="track-info-val small">---</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- الملخص المالي -->
+          <div class="track-info-tile mb-4">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">التكلفة الإجمالية:</span>
+              <strong id="trPriceTotal">0 ل.س</strong>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">المدفوع حتى الآن:</span>
+              <strong id="trPricePaid" class="text-success">0 ل.س</strong>
+            </div>
+            <div
+              id="trRemainingRow"
+              class="d-flex justify-content-between small pt-1 mt-1 border-top"
+            >
+              <span class="fw-bold">المتبقي للاستلام:</span>
+              <strong id="trPriceRemaining" class="text-danger">0 ل.س</strong>
+            </div>
+          </div>
+
+          <!-- قسم استلام الحل النهائي -->
+          <div id="trSolutionWrap" class="mb-4 d-none">
+            <div
+              id="trSolutionReadyBox"
+              class="p-3 rounded-4 border border-success bg-success bg-opacity-10 text-center d-none"
+            >
+              <div class="fw-bold text-success mb-2">
+                <i class="bi bi-check-circle-fill me-1"></i> حلّك جاهز الآن
+                للتحميل!
+              </div>
+              <a
+                id="trSolutionDownloadBtn"
+                href="#"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-success fw-bold px-4 py-2 rounded-3"
+              >
+                <i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل ملف الحل
+              </a>
+            </div>
+            <div
+              id="trSolutionLockedBox"
+              class="p-3 rounded-4 border border-warning bg-warning bg-opacity-10 text-center small d-none"
+            >
+              <i class="bi bi-lock-fill text-warning fs-5 d-block mb-1"></i>
+              <strong>ملف الحل جاهز بالكامل!</strong> يرجى تسديد المبلغ المتبقي
+              عبر الواتساب لفتح رابط التحميل الفوري.
+            </div>
+          </div>
+
+          <!-- قسم التقييم بـ 5 نجوم (يظهر تلقائياً عند اكتمال الطلب) -->
+          <div id="trRatingSection" class="mb-4 d-none">
+            <div
+              id="trRatingFormBox"
+              class="p-3 p-md-4 rounded-4 border border-warning bg-warning bg-opacity-10 text-center"
+            >
+              <h6 class="fw-bold mb-1">
+                <i class="bi bi-stars text-warning me-1"></i> كيف كانت تجربتك
+                معنا؟
+              </h6>
+              <p class="small text-muted mb-2">
+                تقييمك بضغطة واحدة يساعدنا على تطوير خدماتنا لطلاب الافتراضية
+              </p>
+
+              <div
+                id="trStarsRow"
+                class="d-flex justify-content-center align-items-center mb-2"
+                dir="ltr"
+              >
+                <button
+                  type="button"
+                  class="star-picker-btn"
+                  data-star="1"
+                  aria-label="نجمة 1"
+                >
+                  <i class="bi bi-star-fill"></i>
+                </button>
+                <button
+                  type="button"
+                  class="star-picker-btn"
+                  data-star="2"
+                  aria-label="نجمتان"
+                >
+                  <i class="bi bi-star-fill"></i>
+                </button>
+                <button
+                  type="button"
+                  class="star-picker-btn"
+                  data-star="3"
+                  aria-label="3 نجوم"
+                >
+                  <i class="bi bi-star-fill"></i>
+                </button>
+                <button
+                  type="button"
+                  class="star-picker-btn"
+                  data-star="4"
+                  aria-label="4 نجوم"
+                >
+                  <i class="bi bi-star-fill"></i>
+                </button>
+                <button
+                  type="button"
+                  class="star-picker-btn"
+                  data-star="5"
+                  aria-label="5 نجوم"
+                >
+                  <i class="bi bi-star-fill"></i>
+                </button>
+              </div>
+              <div id="trStarLabel" class="small fw-bold text-primary mb-3">
+                اضغط على النجوم لاختيار تقييمك
+              </div>
+
+              <textarea
+                id="trRatingComment"
+                class="form-control form-control-sm mb-3"
+                rows="2"
+                maxlength="300"
+                placeholder="اكتب رأيك أو ملاحظتك (اختياري)..."
+              ></textarea>
+
+              <div
+                id="trRatingErr"
+                class="small text-danger fw-bold mb-2 d-none"
+              ></div>
+
+              <button
+                type="button"
+                id="trSubmitRatingBtn"
+                class="btn btn-accent-track px-4 py-2 rounded-3 w-100"
+              >
+                <i class="bi bi-send-check-fill me-1"></i> إرسال التقييم الآن
+              </button>
+            </div>
+
+            <div
+              id="trRatingDoneBox"
+              class="p-3 rounded-4 border border-success bg-success bg-opacity-10 text-center d-none"
+            >
+              <div class="fw-bold text-success mb-1">
+                <i class="bi bi-patch-check-fill me-1"></i> شكراً لتقييمك!
+              </div>
+              <div
+                id="trRatedStarsDisplay"
+                class="fs-5 text-warning mb-1"
+              ></div>
+              <div
+                id="trRatedCommentDisplay"
+                class="small text-muted fst-italic"
+              ></div>
+            </div>
+          </div>
+
+          <!-- أزرار التواصل واستكشاف التطبيق -->
+          <div class="d-grid gap-2">
+            <a
+              id="trWhatsappBtn"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-whatsapp-track py-2 rounded-3"
+            >
+              <i class="bi bi-whatsapp me-1"></i> تواصل معنا عبر واتساب حول هذا
+              الطلب
+            </a>
+            <a
+              href="download.html"
+              class="btn btn-outline-primary btn-sm fw-semibold py-2 rounded-3"
+            >
+              <i class="bi bi-phone-fill me-1"></i> حمّل تطبيق المرشد الأكاديمي
+              A+ لأدوات الطلاب المجانية
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="text-center py-3 small text-muted">
+      &copy; 2026 <span id="footerBrandName">المرشد الأكاديمي A+</span> — رابط
+      متابعة خاص ومشفّر
+    </footer>
+
+    <!-- مكتبات Firebase الأساسية فقط (خفيفة جداً لشبكات 3G) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script>
+      (function () {
+        const FIREBASE_CONFIG = {
+          apiKey: "AIzaSyC9UFqZbMDfloFNxr4vvMXntCmJku74J_Q",
+          authDomain: "svu-services-platform.firebaseapp.com",
+          projectId: "svu-services-platform",
+          storageBucket: "svu-services-platform.firebasestorage.app",
+          messagingSenderId: "74837643611",
+          appId: "1:74837643611:web:f17acbc30ac46c7788ca7e",
+        };
+
+        const STATUS_MAP = {
+          pending: {
+            label: "استلمنا طلبك ✨",
+            step: 1,
+            pct: 25,
+            badge: "bg-warning text-dark",
+            msg: "وصل طلبك بأمان لفريقنا وجاري المراجعة السريعة للبدء.",
+          },
+          paid: {
+            label: "تم توثيق الدفع — جاري التجهيز",
+            step: 2,
+            pct: 50,
+            badge: "bg-info text-dark",
+            msg: "تم توثيق الدفعة بنجاح ويتم تسليم طلبك للمختص المناسب.",
+          },
+          progress: {
+            label: "قيد الإنجاز مع المختص 🚀",
+            step: 3,
+            pct: 75,
+            badge: "bg-primary text-white",
+            msg: "المختص يعمل حالياً على تنفيذ وتدقيق طلبك بأعلى جودة.",
+          },
+          done: {
+            label: "جاهز للاستلام 🎉",
+            step: 4,
+            pct: 100,
+            badge: "bg-success text-white",
+            msg: "أنجزنا طلبك بالكامل وأصبح جاهزاً للاستلام.",
+          },
+          cancelled: {
+            label: "ملغي",
+            step: 0,
+            pct: 0,
+            badge: "bg-danger text-white",
+            msg: "تم إلغاء هذا الطلب.",
+          },
+        };
+
+        const STAR_LABELS = {
+          1: "بحاجة لتحسين (1/5)",
+          2: "مقبول (2/5)",
+          3: "جيد (3/5)",
+          4: "ممتاز جداً (4/5)",
+          5: "رائع ومثالي! (5/5) ⭐",
+        };
+
+        function esc(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function fmtSyp(val) {
+          return Number(val || 0).toLocaleString("en-US") + " ل.س";
+        }
+
+        function fmtDateTime(iso) {
+          if (!iso) return "—";
+          try {
+            return new Date(iso).toLocaleString("ar-SY", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          } catch (e) {
+            return iso;
+          }
+        }
+
+        // الوضع الليلي المتزامن مع بقية المنصة
+        function syncThemeIcon() {
+          const isDark = document.body.classList.contains("dark-mode");
+          const ic = document.querySelector("#trackThemeToggleBtn i");
+          if (ic) {
+            ic.className = isDark
+              ? "bi bi-sun-fill text-warning"
+              : "bi bi-moon-stars-fill";
+          }
+        }
+
+        try {
+          if (
+            localStorage.getItem("svu_dark_mode") === "1" ||
+            localStorage.getItem("svu_theme") === "dark"
+          ) {
+            document.body.classList.add("dark-mode");
+          }
+        } catch (e) {}
+        syncThemeIcon();
+
+        document
+          .getElementById("trackThemeToggleBtn")
+          ?.addEventListener("click", function () {
+            const nowDark = document.body.classList.toggle("dark-mode");
+            try {
+              localStorage.setItem("svu_dark_mode", nowDark ? "1" : "0");
+              localStorage.setItem("svu_theme", nowDark ? "dark" : "light");
+            } catch (e) {}
+            syncThemeIcon();
+          });
+
+        // تهيئة Firebase Firestore الخفيف مع تفعيل التخزين المحلي أوفلاين
+        let db = null;
+        try {
+          const app = firebase.apps.length
+            ? firebase.apps[0]
+            : firebase.initializeApp(FIREBASE_CONFIG);
+          db = app.firestore();
+          try {
+            db.settings({
+              experimentalAutoDetectLongPolling: true,
+              merge: true,
+            });
+            db.enablePersistence({ synchronizeTabs: true }).catch(
+              function () {},
+            );
+          } catch (e) {}
+        } catch (err) {
+          showLookup(
+            "تعذر الاتصال بقاعدة البيانات حالياً. تأكد من الإنترنت وأعد المحاولة.",
+          );
+          return;
+        }
+
+        const loadingEl = document.getElementById("trackLoadingState");
+        const lookupEl = document.getElementById("trackLookupState");
+        const lookupMsgEl = document.getElementById("trackLookupMsg");
+        const cardEl = document.getElementById("trackOrderCard");
+
+        let activeToken = "";
+        let activeUnsub = null;
+        let selectedStars = 0;
+
+        function showLookup(msg) {
+          loadingEl.classList.add("d-none");
+          cardEl.classList.add("d-none");
+          lookupEl.classList.remove("d-none");
+          if (msg) lookupMsgEl.textContent = msg;
+        }
+
+        function renderOrder(data) {
+          loadingEl.classList.add("d-none");
+          lookupEl.classList.add("d-none");
+          cardEl.classList.remove("d-none");
+
+          const brand = data.brandName || "المرشد الأكاديمي A+";
+          document.getElementById("topBrandName").textContent = brand;
+          document.getElementById("footerBrandName").textContent = brand;
+          document.title =
+            "متابعة الطلب " + (data.orderId || "") + " | " + brand;
+
+          document.getElementById("trOrderId").textContent =
+            data.orderId || "---";
+          document.getElementById("trStudentName").textContent =
+            data.studentFirstName || "طالبنا العزيز";
+          document.getElementById("trServiceSubtitle").textContent =
+            (data.serviceName || "خدمة أكاديمية") +
+            (data.courseCode ? " • " + data.courseCode : "");
+
+          const statusKey = data.status || "pending";
+          const st = STATUS_MAP[statusKey] || STATUS_MAP.pending;
+          const isCancelled = statusKey === "cancelled";
+
+          const badgeEl = document.getElementById("trStatusBadge");
+          badgeEl.className = "badge rounded-pill px-3 py-2 " + st.badge;
+          badgeEl.textContent = st.label;
+
+          document
+            .getElementById("trProgressWrap")
+            .classList.toggle("d-none", isCancelled);
+          document
+            .getElementById("trCancelledAlert")
+            .classList.toggle("d-none", !isCancelled);
+
+          if (!isCancelled) {
+            let livePct = st.pct;
+            const detailPct = Number(data.progressPercent || 0);
+            if (statusKey === "progress" && detailPct > 0) {
+              livePct = Math.max(
+                55,
+                Math.min(95, Math.round(50 + detailPct * 0.45)),
+              );
+            } else if (statusKey === "done") {
+              livePct = 100;
+            }
+
+            document.getElementById("trStatusLabelText").textContent = st.label;
+            document.getElementById("trProgressPctBadge").textContent =
+              livePct + "%";
+            const bar = document.getElementById("trProgressBar");
+            bar.style.width = livePct + "%";
+            bar.classList.toggle("bg-success", statusKey === "done");
+            bar.classList.toggle("bg-warning", statusKey !== "done");
+            bar.classList.toggle("progress-bar-animated", statusKey !== "done");
+
+            document.querySelectorAll(".track-step").forEach(function (el) {
+              const stepNum = Number(el.dataset.step);
+              el.classList.remove("is-done", "is-active");
+              if (
+                st.step > stepNum ||
+                (statusKey === "done" && stepNum === 4)
+              ) {
+                el.classList.add("is-done");
+              } else if (st.step === stepNum && statusKey !== "done") {
+                el.classList.add("is-active");
+              }
+            });
+
+            const noteBox = document.getElementById("trProgressNoteBox");
+            const noteText = data.progressNote || st.msg;
+            if (noteText) {
+              noteBox.innerHTML =
+                '<i class="bi bi-info-circle-fill me-1"></i> ' + esc(noteText);
+              noteBox.classList.remove("d-none");
+            } else {
+              noteBox.classList.add("d-none");
+            }
+          }
+
+          document.getElementById("trCourseCode").textContent =
+            data.courseCode || "—";
+          document.getElementById("trProgramName").textContent =
+            data.programName || "—";
+          document.getElementById("trDeadline").textContent =
+            data.deadline || "غير محدد";
+          document.getElementById("trUpdatedAt").textContent = fmtDateTime(
+            data.updatedAt,
+          );
+
+          document.getElementById("trPriceTotal").textContent = fmtSyp(
+            data.price,
+          );
+          document.getElementById("trPricePaid").textContent = fmtSyp(
+            data.paidAmount,
+          );
+          const rem = Math.max(0, Number(data.remainingAmount || 0));
+          const remEl = document.getElementById("trPriceRemaining");
+          remEl.textContent = rem === 0 ? "مسدّد بالكامل ✓" : fmtSyp(rem);
+          remEl.className = rem === 0 ? "text-success" : "text-danger";
+
+          // عرض قسم تحميل الحل عند الاكتمال
+          const solWrap = document.getElementById("trSolutionWrap");
+          const solReady = document.getElementById("trSolutionReadyBox");
+          const solLocked = document.getElementById("trSolutionLockedBox");
+          if (statusKey === "done") {
+            solWrap.classList.remove("d-none");
+            if (data.isDownloadLocked) {
+              solReady.classList.add("d-none");
+              solLocked.classList.remove("d-none");
+            } else if (data.solutionLink && data.solutionLink !== "#") {
+              solLocked.classList.add("d-none");
+              solReady.classList.remove("d-none");
+              const dlBtn = document.getElementById("trSolutionDownloadBtn");
+              dlBtn.href = data.solutionLink;
+              if (data.solutionFileName) {
+                dlBtn.innerHTML =
+                  '<i class="bi bi-cloud-arrow-down-fill me-1"></i> تحميل الحل (' +
+                  esc(data.solutionFileName) +
+                  ")";
+              }
+            } else {
+              solWrap.classList.add("d-none");
+            }
+          } else {
+            solWrap.classList.add("d-none");
+          }
+
+          // قسم التقييم بـ 5 نجوم (يظهر فقط عند الاكتمال)
+          const rateSec = document.getElementById("trRatingSection");
+          const rateFormBox = document.getElementById("trRatingFormBox");
+          const rateDoneBox = document.getElementById("trRatingDoneBox");
+          if (statusKey === "done") {
+            rateSec.classList.remove("d-none");
+            const existingRating = Number(data.rating || 0);
+            if (existingRating > 0) {
+              rateFormBox.classList.add("d-none");
+              rateDoneBox.classList.remove("d-none");
+              let starsHtml = "";
+              for (let i = 1; i <= 5; i++) {
+                starsHtml +=
+                  '<i class="bi ' +
+                  (i <= existingRating
+                    ? "bi-star-fill"
+                    : "bi-star text-muted") +
+                  ' mx-1"></i>';
+              }
+              document.getElementById("trRatedStarsDisplay").innerHTML =
+                starsHtml;
+              document.getElementById("trRatedCommentDisplay").textContent =
+                data.ratingComment ? '"' + data.ratingComment + '"' : "";
+            } else {
+              rateFormBox.classList.remove("d-none");
+              rateDoneBox.classList.add("d-none");
+            }
+          } else {
+            rateSec.classList.add("d-none");
+          }
+
+          // زر الواتساب المباشر
+          const waNum = String(data.whatsappNumber || "963936460067").replace(
+            /[^\d]/g,
+            "",
+          );
+          const waText =
+            "مرحباً " +
+            brand +
+            "، أستفسر عن طلبي رقم " +
+            (data.orderId || "") +
+            (data.courseCode ? " (" + data.courseCode + ")" : "") +
+            ".";
+          document.getElementById("trWhatsappBtn").href =
+            "https://wa.me/" + waNum + "?text=" + encodeURIComponent(waText);
+        }
+
+        function subscribeToToken(rawToken) {
+          const clean = String(rawToken || "")
+            .trim()
+            .toUpperCase();
+          if (!clean) {
+            showLookup(
+              "أدخل رمز المتابعة الذي أرسله لك المشرف عبر واتساب لعرض حالة طلبك لحظياً.",
+            );
+            return;
+          }
+
+          activeToken = clean;
+          if (activeUnsub) {
+            try {
+              activeUnsub();
+            } catch (e) {}
+            activeUnsub = null;
+          }
+
+          loadingEl.classList.remove("d-none");
+          lookupEl.classList.add("d-none");
+          cardEl.classList.add("d-none");
+
+          activeUnsub = db
+            .collection("guest_tracks")
+            .doc(clean)
+            .onSnapshot(
+              function (doc) {
+                if (!doc.exists) {
+                  showLookup(
+                    "لم يتم العثور على طلب بهذا الرمز (" +
+                      clean +
+                      "). تأكّد من الرابط أو الرمز المرسل إليك عبر واتساب.",
+                  );
+                  return;
+                }
+                renderOrder(doc.data() || {});
+              },
+              function (err) {
+                console.error("Guest track read error:", err);
+                showLookup(
+                  "تعذر تحميل بيانات الطلب حالياً. تحقق من اتصالك بالإنترنت وحاول مجدداً.",
+                );
+              },
+            );
+        }
+
+        // اختيار النجوم
+        document.querySelectorAll(".star-picker-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            selectedStars = Number(btn.dataset.star || 0);
+            document.querySelectorAll(".star-picker-btn").forEach(function (b) {
+              b.classList.toggle(
+                "active",
+                Number(b.dataset.star) <= selectedStars,
+              );
+            });
+            document.getElementById("trStarLabel").textContent =
+              STAR_LABELS[selectedStars] || "";
+            document.getElementById("trRatingErr").classList.add("d-none");
+          });
+        });
+
+        // إرسال التقييم لمرة واحدة فقط (متوافق مع firestore.rules)
+        document
+          .getElementById("trSubmitRatingBtn")
+          ?.addEventListener("click", async function () {
+            const errEl = document.getElementById("trRatingErr");
+            errEl.classList.add("d-none");
+
+            if (selectedStars < 1 || selectedStars > 5) {
+              errEl.textContent = "يرجى اختيار عدد النجوم أولاً (من 1 إلى 5).";
+              errEl.classList.remove("d-none");
+              return;
+            }
+            if (!activeToken) return;
+
+            const btn = this;
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML =
+              '<span class="spinner-border spinner-border-sm me-1"></span> جاري حفظ التقييم...';
+
+            try {
+              const comment = String(
+                document.getElementById("trRatingComment").value || "",
+              )
+                .trim()
+                .slice(0, 300);
+
+              await db.collection("guest_tracks").doc(activeToken).update({
+                rating: selectedStars,
+                ratingComment: comment,
+                ratedAt: new Date().toISOString(),
+              });
+            } catch (err) {
+              console.error("Guest rating failed:", err);
+              errEl.textContent =
+                "تعذر إرسال التقييم (قد يكون تم التقييم مسبقاً أو الاتصال مقطوع).";
+              errEl.classList.remove("d-none");
+              btn.disabled = false;
+              btn.innerHTML = origHtml;
+            }
+          });
+
+        // نموذج إدخال الرمز يدوياً
+        document
+          .getElementById("trackManualTokenForm")
+          ?.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const val = document
+              .getElementById("manualTokenInput")
+              .value.trim();
+            if (!val) return;
+            try {
+              const u = new URL(window.location.href);
+              u.searchParams.set("t", val.toUpperCase());
+              window.history.replaceState({}, "", u.toString());
+            } catch (err) {}
+            subscribeToToken(val);
+          });
+
+        const params = new URLSearchParams(window.location.search);
+        const tokenFromUrl = params.get("t") || params.get("token") || "";
+        subscribeToToken(tokenFromUrl);
+      })();
+    </script>
+  </body>
+</html>

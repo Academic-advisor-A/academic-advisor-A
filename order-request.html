@@ -41,7 +41,7 @@
 
     <style>
       /* =========================================================
-         تنسيقات صفحة تقديم الطلب — ستايل الأصيل المبسط v2.4.8 (نهاري + ليلي)
+         تنسيقات صفحة تقديم الطلب — ستايل الأصيل المبسط v3.0 (نهاري + ليلي)
          ========================================================= */
       .order-surface-card {
         background-color: var(--surface);
@@ -77,6 +77,24 @@
       body.dark-mode .order-student-banner {
         background-color: rgba(59, 130, 246, 0.12);
         border-color: rgba(59, 130, 246, 0.28);
+      }
+
+      /* بطاقة عرض السعر الخاص v3.0 */
+      .custom-quote-banner {
+        background: linear-gradient(135deg, #0f2942 0%, #1e40af 100%);
+        color: #ffffff;
+        border-radius: 16px;
+        padding: 16px 18px;
+        border: 1.5px solid rgba(245, 158, 11, 0.55);
+        box-shadow: 0 10px 24px rgba(15, 41, 66, 0.18);
+      }
+
+      .custom-quote-meta-pill {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 10px;
+        padding: 6px 10px;
+        font-size: 0.78rem;
       }
 
       .order-cham-card {
@@ -381,6 +399,12 @@
         <!-- ترويسة السماء المتفاعلة -->
         <div id="orderSkyHeaderWrap" class="mb-3"></div>
 
+        <!-- تنبيه عرض السعر المنتهي أو غير الصالح (v3.0) -->
+        <div
+          id="customQuoteErrorAlert"
+          class="alert alert-warning border-0 rounded-4 shadow-sm small mb-3 d-none"
+        ></div>
+
         <!-- شاشة الحماية: تظهر فقط إذا لم يكن الطالب مسجلاً دخوله -->
         <div id="orderAuthGuard" class="row justify-content-center d-none">
           <div class="col-md-9 col-lg-6">
@@ -431,6 +455,54 @@
         >
           <!-- عمود النموذج -->
           <div class="col-lg-8">
+            <!-- بطاقة «عرض السعر الخاص» عند فتح رابط Quote من لوحة التحكم (v3.0) -->
+            <div id="customQuoteBanner" class="custom-quote-banner mb-3 d-none">
+              <div
+                class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2"
+              >
+                <div>
+                  <span
+                    class="badge bg-warning text-dark fw-bold rounded-pill px-3 py-1 mb-1"
+                  >
+                    <i class="bi bi-patch-check-fill me-1"></i> عرض سعر خاص
+                    مخصّص لك
+                  </span>
+                  <h6 id="cqTitleDisplay" class="fw-bold mb-0 text-white">
+                    ---
+                  </h6>
+                </div>
+                <button
+                  type="button"
+                  id="cqDismissBtn"
+                  class="btn btn-sm btn-outline-light rounded-pill px-3 py-1"
+                  style="font-size: 0.74rem"
+                >
+                  <i class="bi bi-x-lg me-1"></i>إلغاء العرض
+                </button>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                <div class="custom-quote-meta-pill">
+                  <i class="bi bi-cash-coin text-warning me-1"></i>السعر المتفق
+                  عليه:
+                  <strong id="cqPriceDisplay" class="text-warning">0</strong>
+                </div>
+                <div id="cqDepositPill" class="custom-quote-meta-pill d-none">
+                  <i class="bi bi-pie-chart-fill text-info me-1"></i>الدفعة
+                  الأولى:
+                  <strong id="cqDepositDisplay">---</strong>
+                </div>
+                <div class="custom-quote-meta-pill">
+                  <i class="bi bi-hourglass-split text-warning me-1"></i>صالح
+                  حتى:
+                  <strong id="cqExpiryDisplay">---</strong>
+                </div>
+              </div>
+              <div
+                id="cqNoteDisplay"
+                class="small opacity-75 mb-0 d-none"
+              ></div>
+            </div>
+
             <form
               id="orderRequestForm"
               class="order-surface-card svu-snow-edge p-3 p-md-4 p-lg-5"
@@ -1026,7 +1098,9 @@
                     <i class="bi bi-calculator-fill text-warning me-1"></i>
                     حاسبة السعر الفورية
                   </h6>
-                  <span class="badge bg-warning text-dark rounded-pill"
+                  <span
+                    id="calcHeadModeBadge"
+                    class="badge bg-warning text-dark rounded-pill"
                     >تقديري</span
                   >
                 </div>
@@ -1394,6 +1468,7 @@
               <li><a href="index.html">الصفحة الرئيسية</a></li>
               <li><a href="order-request.html">تقديم طلب جديد</a></li>
               <li><a href="student-dashboard.html">لوحة متابعة الطالب</a></li>
+              <li><a href="track.html">متابعة طلب برمز سريع</a></li>
             </ul>
           </div>
           <div class="col-md-4">
@@ -1499,7 +1574,7 @@
         <span id="bottomNavAccountLabel">حسابي</span>
       </a>
     </nav>
-
+    <!-- === نهاية الجزء 1 من 2 لملف order-request.html === -->
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- مكتبات Firebase Firestore -->
@@ -1510,8 +1585,9 @@
     <script src="assets/js/data.js"></script>
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
+    <script src="assets/js/svu-student-pro.js"></script>
 
-    <!-- ربط الوضع الليلي + ترويسة السماء + الشريط السفلي + تجربة الطلب المحسّنة -->
+    <!-- ربط الوضع الليلي + ترويسة السماء + الشريط السفلي + ميزات الطلب v3.0 -->
     <script>
       function syncStudentThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
@@ -1587,6 +1663,16 @@
         const accLbl = document.getElementById("bottomNavAccountLabel");
         const badge = document.getElementById("bottomNavOrdersBadge");
 
+        // الحفاظ على رابط عرض السعر الخاص (?quote=...) عند إعادة توجيه الزائر لتسجيل الدخول
+        const currentQuery = window.location.search || "";
+        if (currentQuery) {
+          const redir = encodeURIComponent("order-request.html" + currentQuery);
+          const loginLnk = document.getElementById("guardLoginLink");
+          const regLnk = document.getElementById("guardRegisterLink");
+          if (loginLnk) loginLnk.href = "auth.html?redirect=" + redir;
+          if (regLnk) regLnk.href = "auth.html?tab=register&redirect=" + redir;
+        }
+
         if (window.SVU_EFFECTS?.renderSkyHeader) {
           window.SVU_EFFECTS.renderSkyHeader("orderSkyHeaderWrap", {
             name: student ? student.fullName : "",
@@ -1607,18 +1693,27 @@
           if (accLbl) accLbl.textContent = "دخول";
           if (badge) badge.classList.add("d-none");
         }
+
+        if (window.SVU_STUDENT_PRO?.syncAll) {
+          window.SVU_STUDENT_PRO.syncAll();
+        }
       }
 
       /* =========================================================
-         تحسينات تجربة الطلب الاحترافية:
-         1) فك قفل القوائم المنسدلة 2) زر تفريغ ذكي 3) إلغاء الخدمة بالحاسبة
-         4) أزرار إزالة الملفات 5) نافذة المراجعة والتأكيد قبل الإرسال
+         تحسينات تجربة الطلب الاحترافية v3.0:
+         1) فك قفل القوائم + شارة الحاسبة + أزرار إزالة الملفات + نافذة المراجعة
+         2) استقبال روابط «عرض السعر الخاص» (?quote=QT-...) وتثبيت سعره وعربونه
+         3) حساب بصمة صورة الإشعار (receiptHash) لكشف الإشعارات المكرّرة
+         4) تسجيل تحليلات التسرّب (Drop-off) وحارس الصيانة الانتقائية المتعددة
          ========================================================= */
       (function initOrderRequestProUx() {
         if (window._svuOrderProUxBound) return;
         window._svuOrderProUxBound = true;
 
         let _confirmedSubmit = false;
+        let _activeCustomQuote = null;
+        let _pendingReceiptHash = "";
+        const _recordedDropOffSelected = {};
 
         function getCurrencyLabel() {
           return (
@@ -1626,10 +1721,19 @@
           );
         }
 
-        function stripOrderQueryParams() {
+        function fmtSyp(n) {
+          if (typeof formatPrice === "function") return formatPrice(n);
+          return (
+            Number(n || 0).toLocaleString("en-US") + " " + getCurrencyLabel()
+          );
+        }
+
+        function stripOrderQueryParams(extraKeys) {
           try {
             const url = new URL(window.location.href);
-            const keys = ["service", "bundle", "course", "courseCode"];
+            const keys = ["service", "bundle", "course", "courseCode"].concat(
+              extraKeys || [],
+            );
             let changed = false;
             keys.forEach(function (k) {
               if (url.searchParams.has(k)) {
@@ -1649,7 +1753,383 @@
           } catch (e) {}
         }
 
-        // 1. ضمان بقاء خيار الإلغاء الافتراضي متاحاً بدون disabled حتى لو أُعيد بناء القائمة من app.js
+        /* --- أ) محرك بصمة صورة الإشعار (Fraud & Duplicate Guard) --- */
+        function computePendingReceiptHashFromFile(file) {
+          _pendingReceiptHash = "";
+          if (
+            !file ||
+            typeof SVU_V3_MANAGER === "undefined" ||
+            typeof SVU_V3_MANAGER.computeImageHash !== "function"
+          ) {
+            return;
+          }
+          try {
+            const reader = new FileReader();
+            reader.onload = async function (ev) {
+              const dataUrl = ev && ev.target ? ev.target.result : "";
+              if (dataUrl) {
+                _pendingReceiptHash =
+                  await SVU_V3_MANAGER.computeImageHash(dataUrl);
+              }
+            };
+            reader.readAsDataURL(file);
+          } catch (e) {}
+        }
+
+        /* --- ب) محرك روابط عروض الأسعار الخاصة (?quote=QT-...) --- */
+        function applyActiveQuoteToCalculatorUi() {
+          const q = _activeCustomQuote;
+          const badgeEl = document.getElementById("calcHeadModeBadge");
+          if (!q) {
+            if (badgeEl) {
+              badgeEl.textContent = "تقديري";
+              badgeEl.className = "badge bg-warning text-dark rounded-pill";
+            }
+            return;
+          }
+
+          const price = Math.max(0, Number(q.customPrice || 0));
+          if (badgeEl) {
+            badgeEl.textContent = "عرض خاص";
+            badgeEl.className = "badge bg-success text-white rounded-pill";
+          }
+
+          const baseEl = document.getElementById("calcBasePrice");
+          const finalEl = document.getElementById("calcFinalPrice");
+          const chipWrap = document.getElementById("calcSelectedServiceWrap");
+          const chipName = document.getElementById("calcSelectedServiceName");
+
+          if (baseEl) baseEl.textContent = fmtSyp(price);
+          if (finalEl) finalEl.textContent = fmtSyp(price);
+          if (chipWrap) chipWrap.classList.remove("d-none");
+          if (chipName) {
+            chipName.textContent = q.serviceTitle || "عرض سعر خاص";
+            chipName.title = q.serviceTitle || "عرض سعر خاص";
+          }
+
+          ["calcUrgentRow", "calcDiscountRow", "calcCouponRow"].forEach(
+            function (id) {
+              document.getElementById(id)?.classList.add("d-none");
+            },
+          );
+
+          const usdVal =
+            typeof SVU_CONFIG !== "undefined" &&
+            SVU_CONFIG.exchangeRateEnabled &&
+            typeof convertSypToUsd === "function"
+              ? convertSypToUsd(price)
+              : 0;
+          const usdWrap = document.getElementById("calcUsdWrap");
+          const usdPriceEl = document.getElementById("calcUsdPrice");
+          if (usdWrap && usdPriceEl) {
+            usdWrap.classList.toggle("d-none", usdVal <= 0);
+            if (usdVal > 0 && typeof formatUsdPrice === "function") {
+              usdPriceEl.textContent = "≈ " + formatUsdPrice(usdVal);
+            }
+          }
+
+          const depSection = document.getElementById("depositPlanSection");
+          const depBox = document.getElementById("calcDepositBox");
+          const payDepRadio = document.getElementById("payPlanDeposit");
+          const depPct = Math.min(
+            100,
+            Math.max(10, Number(q.depositPercent || 100)),
+          );
+
+          if (q.allowDeposit && depPct < 100) {
+            const depNow = Math.round((price * depPct) / 100);
+            const depLater = Math.max(0, price - depNow);
+
+            if (depSection) depSection.classList.remove("d-none");
+            const pctLbl = document.getElementById("depositPercentLabel");
+            const nowPrev = document.getElementById("depositNowPreview");
+            const laterPrev = document.getElementById("depositLaterPreview");
+            if (pctLbl) pctLbl.textContent = String(depPct);
+            if (nowPrev) nowPrev.textContent = fmtSyp(depNow);
+            if (laterPrev) laterPrev.textContent = fmtSyp(depLater);
+
+            const isDepChecked = Boolean(payDepRadio && payDepRadio.checked);
+            if (depBox) depBox.classList.toggle("d-none", !isDepChecked);
+            if (isDepChecked) {
+              const sNow = document.getElementById("calcDepositNowSyp");
+              const sLater = document.getElementById("calcDepositLaterSyp");
+              const uNow = document.getElementById("calcDepositNowUsd");
+              const uLater = document.getElementById("calcDepositLaterUsd");
+              if (sNow) sNow.textContent = fmtSyp(depNow);
+              if (sLater) sLater.textContent = fmtSyp(depLater);
+              if (
+                uNow &&
+                typeof convertSypToUsd === "function" &&
+                typeof formatUsdPrice === "function"
+              ) {
+                const un = convertSypToUsd(depNow);
+                uNow.textContent = un > 0 ? "≈ " + formatUsdPrice(un) : "";
+              }
+              if (
+                uLater &&
+                typeof convertSypToUsd === "function" &&
+                typeof formatUsdPrice === "function"
+              ) {
+                const ul = convertSypToUsd(depLater);
+                uLater.textContent = ul > 0 ? "≈ " + formatUsdPrice(ul) : "";
+              }
+            }
+
+            const dueNow = isDepChecked ? depNow : price;
+            const chamSyp = document.getElementById("chamAmountDueSyp");
+            const chamUsd = document.getElementById("chamAmountDueUsd");
+            const chamBox = document.getElementById("chamAmountDueNowBox");
+            if (chamBox) chamBox.classList.remove("d-none");
+            if (chamSyp) chamSyp.textContent = fmtSyp(dueNow);
+            if (
+              chamUsd &&
+              typeof convertSypToUsd === "function" &&
+              typeof formatUsdPrice === "function"
+            ) {
+              const du = convertSypToUsd(dueNow);
+              chamUsd.textContent = du > 0 ? "≈ " + formatUsdPrice(du) : "";
+            }
+          } else {
+            const chamSyp = document.getElementById("chamAmountDueSyp");
+            const chamUsd = document.getElementById("chamAmountDueUsd");
+            const chamBox = document.getElementById("chamAmountDueNowBox");
+            if (chamBox) chamBox.classList.remove("d-none");
+            if (chamSyp) chamSyp.textContent = fmtSyp(price);
+            if (chamUsd && usdVal > 0 && typeof formatUsdPrice === "function") {
+              chamUsd.textContent = "≈ " + formatUsdPrice(usdVal);
+            }
+          }
+
+          const offerBadge = document.getElementById("calcOfferBadge");
+          if (offerBadge) {
+            offerBadge.innerHTML =
+              '<i class="bi bi-patch-check-fill me-1"></i>تم تطبيق <strong>عرض السعر الخاص (' +
+              q.id +
+              ")</strong> بنجاح.";
+            offerBadge.classList.remove("d-none");
+          }
+        }
+
+        function dismissCustomQuote(silent) {
+          _activeCustomQuote = null;
+          document.getElementById("customQuoteBanner")?.classList.add("d-none");
+          stripOrderQueryParams(["quote"]);
+          applyActiveQuoteToCalculatorUi();
+          const srvSel = document.getElementById("serviceSelect");
+          if (srvSel) {
+            srvSel.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          if (!silent && typeof showToast === "function") {
+            showToast(
+              "تم إلغاء عرض السعر الخاص والعودة للتسعيرة العادية.",
+              "info",
+            );
+          }
+        }
+
+        async function loadCustomQuoteFromUrlIfAny() {
+          const params = new URLSearchParams(window.location.search);
+          const quoteId = (params.get("quote") || "").trim().toUpperCase();
+          if (!quoteId) return;
+          if (
+            typeof SVU_V3_MANAGER === "undefined" ||
+            typeof SVU_V3_MANAGER.getQuoteById !== "function"
+          ) {
+            return;
+          }
+
+          const errAlert = document.getElementById("customQuoteErrorAlert");
+          const showQuoteErr = function (msg) {
+            if (!errAlert) return;
+            errAlert.innerHTML =
+              '<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>عرض السعر (' +
+              quoteId +
+              "):</strong> " +
+              msg;
+            errAlert.classList.remove("d-none");
+          };
+
+          const quote = await SVU_V3_MANAGER.getQuoteById(quoteId);
+          if (!quote) {
+            showQuoteErr("لم يتم العثور على هذا العرض أو تم حذفه.");
+            return;
+          }
+          if (quote.status && quote.status !== "active") {
+            showQuoteErr("تم استخدام عرض السعر هذا مسبقاً ولم يعد صالحاً.");
+            return;
+          }
+          if (
+            quote.expiresAt &&
+            new Date(quote.expiresAt).getTime() < Date.now()
+          ) {
+            showQuoteErr(
+              "انتهت صلاحية عرض السعر هذا. يرجى التواصل معنا عبر واتساب لتجديده.",
+            );
+            return;
+          }
+
+          _activeCustomQuote = quote;
+          errAlert?.classList.add("d-none");
+
+          const banner = document.getElementById("customQuoteBanner");
+          if (banner) {
+            banner.classList.remove("d-none");
+            document.getElementById("cqTitleDisplay").textContent =
+              (quote.serviceTitle || "عرض سعر خاص") +
+              (quote.studentName ? " — للطالب: " + quote.studentName : "");
+            document.getElementById("cqPriceDisplay").textContent = fmtSyp(
+              quote.customPrice,
+            );
+            document.getElementById("cqExpiryDisplay").textContent =
+              typeof formatArabicDateTime === "function"
+                ? formatArabicDateTime(quote.expiresAt)
+                : quote.expiresAt || "مفتوح";
+
+            const depPill = document.getElementById("cqDepositPill");
+            if (depPill) {
+              const showDep = Boolean(
+                quote.allowDeposit && Number(quote.depositPercent || 100) < 100,
+              );
+              depPill.classList.toggle("d-none", !showDep);
+              if (showDep) {
+                const depVal = Math.round(
+                  (Number(quote.customPrice || 0) *
+                    Number(quote.depositPercent)) /
+                    100,
+                );
+                document.getElementById("cqDepositDisplay").textContent =
+                  quote.depositPercent + "% (" + fmtSyp(depVal) + ")";
+              }
+            }
+
+            const noteEl = document.getElementById("cqNoteDisplay");
+            if (noteEl) {
+              noteEl.textContent = quote.note
+                ? "ملاحظة الإدارة: " + quote.note
+                : "";
+              noteEl.classList.toggle("d-none", !quote.note);
+            }
+          }
+
+          // تعبئة حقول النموذج تلقائياً حسب العرض
+          const srvSel = document.getElementById("serviceSelect");
+          if (srvSel && quote.serviceKey) {
+            const exists = Array.from(srvSel.options).some(function (o) {
+              return o.value === quote.serviceKey;
+            });
+            if (exists) {
+              srvSel.value = quote.serviceKey;
+              srvSel.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          }
+
+          const courseEl = document.getElementById("courseCode");
+          if (courseEl && quote.courseCode && !courseEl.value.trim()) {
+            courseEl.value = quote.courseCode;
+          }
+
+          const detailsEl = document.getElementById("orderDetails");
+          if (detailsEl && quote.note && !detailsEl.value.trim()) {
+            detailsEl.value = "[عرض سعر خاص " + quote.id + "] " + quote.note;
+          }
+
+          if (quote.allowDeposit && Number(quote.depositPercent || 100) < 100) {
+            const depRadio = document.getElementById("payPlanDeposit");
+            if (depRadio) depRadio.checked = true;
+          }
+
+          setTimeout(applyActiveQuoteToCalculatorUi, 80);
+          setTimeout(applyActiveQuoteToCalculatorUi, 400);
+        }
+
+        /* --- ج) ربط SVU_DB.createOrder لحقن بصمة الإشعار + عرض السعر الخاص + تتبع التسرّب --- */
+        function hookCreateOrderForV3() {
+          if (
+            typeof SVU_DB === "undefined" ||
+            typeof SVU_DB.createOrder !== "function" ||
+            SVU_DB._v3OrderHooked
+          ) {
+            return;
+          }
+          SVU_DB._v3OrderHooked = true;
+          const origCreate = SVU_DB.createOrder.bind(SVU_DB);
+
+          SVU_DB.createOrder = async function (orderData) {
+            const payload = Object.assign({}, orderData);
+
+            // 1. حقن بصمة صورة الإشعار (receiptHash)
+            if (_pendingReceiptHash) {
+              payload.receiptHash = _pendingReceiptHash;
+            } else if (
+              payload.receiptImage &&
+              typeof SVU_V3_MANAGER !== "undefined" &&
+              typeof SVU_V3_MANAGER.computeImageHash === "function"
+            ) {
+              try {
+                payload.receiptHash = await SVU_V3_MANAGER.computeImageHash(
+                  payload.receiptImage,
+                );
+              } catch (e) {}
+            }
+
+            // 2. تطبيق تفاصيل عرض السعر الخاص إن كان مفعّلاً
+            const usedQuote = _activeCustomQuote;
+            if (usedQuote) {
+              const qPrice = Math.max(0, Number(usedQuote.customPrice || 0));
+              payload.price = qPrice;
+              payload.quoteId = usedQuote.id;
+              payload.customServiceTitle =
+                usedQuote.serviceTitle || payload.customServiceTitle || "";
+
+              const payDep = document.getElementById("payPlanDeposit");
+              if (
+                usedQuote.allowDeposit &&
+                Number(usedQuote.depositPercent || 100) < 100 &&
+                payDep &&
+                payDep.checked
+              ) {
+                payload.paymentPlan = "deposit";
+                payload.depositPercent = Number(usedQuote.depositPercent);
+                payload.depositExpected = Math.round(
+                  (qPrice * payload.depositPercent) / 100,
+                );
+              } else {
+                payload.paymentPlan = "full";
+                payload.depositPercent = 100;
+                payload.depositExpected = qPrice;
+              }
+            }
+
+            const created = await origCreate(payload);
+
+            // 3. تسجيل التحويل الناجح في رادار التسرّب (Drop-off) ووسم عرض السعر كمستخدم
+            if (typeof SVU_V3_MANAGER !== "undefined") {
+              if (payload.service && SVU_V3_MANAGER.recordDropOff) {
+                SVU_V3_MANAGER.recordDropOff(
+                  payload.service,
+                  "submitted",
+                ).catch(function () {});
+              }
+              if (usedQuote && SVU_V3_MANAGER.markQuoteUsed) {
+                const stu =
+                  typeof SVU_AUTH !== "undefined"
+                    ? SVU_AUTH.getCurrentStudent()
+                    : null;
+                SVU_V3_MANAGER.markQuoteUsed(
+                  usedQuote.id,
+                  created && created.id ? created.id : "",
+                  stu,
+                ).catch(function () {});
+                dismissCustomQuote(true);
+              }
+            }
+
+            _pendingReceiptHash = "";
+            return created;
+          };
+        }
+
+        // 1. ضمان بقاء خيار الإلغاء الافتراضي متاحاً بدون disabled
         function unlockPlaceholderOption(selectEl) {
           if (!selectEl || !selectEl.options || !selectEl.options.length)
             return;
@@ -1674,7 +2154,7 @@
           });
         }
 
-        // 2. مزامنة شارة الخدمة المختارة وزر الإلغاء السريع + تصفير الحاسبة عند الإلغاء
+        // 2. مزامنة شارة الخدمة المختارة وزر الإلغاء السريع + تصفير الحاسبة + تتبع التسرّب
         function syncSelectedServiceUi() {
           const serviceSelect = document.getElementById("serviceSelect");
           const chipWrap = document.getElementById("calcSelectedServiceWrap");
@@ -1682,27 +2162,46 @@
           const inlineClear = document.getElementById("inlineClearServiceBtn");
           if (!serviceSelect) return;
 
-          const hasService = Boolean(serviceSelect.value);
+          const srvVal = serviceSelect.value;
+          const hasService = Boolean(srvVal);
           if (chipWrap) chipWrap.classList.toggle("d-none", !hasService);
           if (inlineClear) inlineClear.classList.toggle("d-none", !hasService);
 
-          if (hasService && chipName) {
-            const srvObj =
-              typeof SVU_SERVICES !== "undefined"
-                ? SVU_SERVICES[serviceSelect.value]
-                : null;
-            const opt = serviceSelect.options[serviceSelect.selectedIndex];
-            const cleanName =
-              (srvObj && srvObj.name) ||
-              (opt ? opt.textContent.trim() : "");
-            chipName.textContent = cleanName;
-            chipName.title = cleanName;
+          if (hasService) {
+            // تسجيل اختيار الخدمة لمرة واحدة في الجلسة لرادار التسرّب (Drop-off)
+            if (
+              !_recordedDropOffSelected[srvVal] &&
+              typeof SVU_V3_MANAGER !== "undefined" &&
+              typeof SVU_V3_MANAGER.recordDropOff === "function"
+            ) {
+              _recordedDropOffSelected[srvVal] = true;
+              SVU_V3_MANAGER.recordDropOff(srvVal, "selected").catch(
+                function () {},
+              );
+            }
+
+            if (chipName) {
+              const srvObj =
+                typeof SVU_SERVICES !== "undefined"
+                  ? SVU_SERVICES[srvVal]
+                  : null;
+              const opt = serviceSelect.options[serviceSelect.selectedIndex];
+              const cleanName =
+                (_activeCustomQuote && _activeCustomQuote.serviceTitle) ||
+                (srvObj && srvObj.name) ||
+                (opt ? opt.textContent.trim() : "");
+              chipName.textContent = cleanName;
+              chipName.title = cleanName;
+            }
+          }
+
+          if (_activeCustomQuote) {
+            setTimeout(applyActiveQuoteToCalculatorUi, 40);
           }
 
           if (!hasService) {
-            // ضمان تصفير الحاسبة بالكامل إذا لم يتصفّر تلقائياً
             setTimeout(function () {
-              if (serviceSelect.value) return;
+              if (serviceSelect.value || _activeCustomQuote) return;
               const cur = getCurrencyLabel();
               const baseEl = document.getElementById("calcBasePrice");
               const finalEl = document.getElementById("calcFinalPrice");
@@ -1727,6 +2226,7 @@
         function clearSelectedService(silent) {
           const serviceSelect = document.getElementById("serviceSelect");
           if (!serviceSelect) return;
+          if (_activeCustomQuote) dismissCustomQuote(true);
           unlockPlaceholderOption(serviceSelect);
           serviceSelect.value = "";
           stripOrderQueryParams();
@@ -1737,7 +2237,7 @@
           }
         }
 
-        // 3. مزامنة وإزالة المرفقات (ملف الوظيفة + صورة إشعار الدفع)
+        // 3. مزامنة وإزالة المرفقات (ملف الوظيفة + صورة إشعار الدفع + البصمة)
         function formatFileSize(bytes) {
           if (!bytes || bytes < 1024) return (bytes || 0) + " بايت";
           if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " ك.ب";
@@ -1781,9 +2281,13 @@
           const previewWrap = document.getElementById("receiptPreviewWrapper");
           const previewImg = document.getElementById("receiptPreviewImg");
           if (!input) return;
-          const hasFile = Boolean(input.files && input.files[0]);
+          const file = input.files && input.files[0];
+          const hasFile = Boolean(file);
           if (clearBtn) clearBtn.classList.toggle("d-none", !hasFile);
-          if (!hasFile) {
+          if (hasFile) {
+            computePendingReceiptHashFromFile(file);
+          } else {
+            _pendingReceiptHash = "";
             if (previewWrap) previewWrap.classList.add("d-none");
             if (previewImg) previewImg.removeAttribute("src");
           }
@@ -1793,6 +2297,7 @@
           const input = document.getElementById("receiptImageInput");
           if (!input) return;
           input.value = "";
+          _pendingReceiptHash = "";
           syncReceiptFileUi();
           input.dispatchEvent(new Event("change", { bubbles: true }));
         }
@@ -1864,9 +2369,36 @@
           }
         }
 
-        // 5. ملء وفتح نافذة المراجعة والتأكيد قبل الإرسال النهائي
+        // 5. ملء وفتح نافذة المراجعة والتأكيد قبل الإرسال النهائي (مع فحص الصيانة)
         function openReviewConfirmModal() {
           const serviceSelect = document.getElementById("serviceSelect");
+
+          // فحص الصيانة الانتقائية المتعددة قبل السماح بالإرسال
+          if (window.SVU_STUDENT_PRO?.maintenance) {
+            if (
+              !window.SVU_STUDENT_PRO.maintenance.guardSection(
+                "order_page",
+                "صفحة تقديم الطلبات",
+              )
+            ) {
+              return;
+            }
+            if (
+              serviceSelect?.value &&
+              window.SVU_STUDENT_PRO.maintenance.isServiceBlocked(
+                serviceSelect.value,
+              )
+            ) {
+              const sName =
+                (typeof SVU_SERVICES !== "undefined" &&
+                  SVU_SERVICES[serviceSelect.value] &&
+                  SVU_SERVICES[serviceSelect.value].name) ||
+                "هذه الخدمة";
+              window.SVU_STUDENT_PRO.maintenance.showBlockedModal(sName);
+              return;
+            }
+          }
+
           const programSelect = document.getElementById("programSelect");
           const courseCode = document.getElementById("courseCode");
           const deadline = document.getElementById("deadlineInput");
@@ -1883,11 +2415,12 @@
           };
 
           const srvText =
-            serviceSelect && serviceSelect.selectedIndex >= 0
+            (_activeCustomQuote && _activeCustomQuote.serviceTitle) ||
+            (serviceSelect && serviceSelect.selectedIndex >= 0
               ? serviceSelect.options[
                   serviceSelect.selectedIndex
                 ].textContent.trim()
-              : "---";
+              : "---");
           const progText =
             programSelect && programSelect.selectedIndex >= 0
               ? programSelect.options[
@@ -1901,7 +2434,10 @@
                 ].textContent.trim()
               : "---";
 
-          setText("revServiceVal", srvText);
+          setText(
+            "revServiceVal",
+            _activeCustomQuote ? srvText + " (عرض خاص)" : srvText,
+          );
           setText("revProgramVal", progText);
           setText(
             "revCourseVal",
@@ -1988,7 +2524,6 @@
           if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
           } else {
-            // في حال عدم توفر Bootstrap Modal لأي سبب نُكمل الإرسال مباشرة
             triggerConfirmedFormSubmit();
           }
         }
@@ -2026,15 +2561,33 @@
         );
 
         document.addEventListener("DOMContentLoaded", function () {
+          hookCreateOrderForV3();
+
           const serviceSelect = document.getElementById("serviceSelect");
           const paymentMethod = document.getElementById("paymentMethod");
           const taskFile = document.getElementById("taskFile");
           const receiptInput = document.getElementById("receiptImageInput");
+          const deadlineInput = document.getElementById("deadlineInput");
 
           watchSelectUnlock(serviceSelect);
           watchSelectUnlock(paymentMethod);
 
           serviceSelect?.addEventListener("change", syncSelectedServiceUi);
+          deadlineInput?.addEventListener("change", function () {
+            if (_activeCustomQuote) {
+              setTimeout(applyActiveQuoteToCalculatorUi, 40);
+            }
+          });
+          document
+            .querySelectorAll('input[name="orderPaymentPlan"]')
+            .forEach(function (r) {
+              r.addEventListener("change", function () {
+                if (_activeCustomQuote) {
+                  setTimeout(applyActiveQuoteToCalculatorUi, 40);
+                }
+              });
+            });
+
           paymentMethod?.addEventListener("change", function () {
             if (!paymentMethod.value) {
               document
@@ -2043,8 +2596,16 @@
               document
                 .getElementById("paymentHintBox")
                 ?.classList.add("d-none");
+            } else if (_activeCustomQuote) {
+              setTimeout(applyActiveQuoteToCalculatorUi, 50);
             }
           });
+
+          document
+            .getElementById("cqDismissBtn")
+            ?.addEventListener("click", function () {
+              dismissCustomQuote(false);
+            });
 
           document
             .getElementById("calcClearServiceBtn")
@@ -2090,7 +2651,6 @@
               triggerConfirmedFormSubmit();
             });
 
-          // تنظيف حالة الأزرار البصرية تلقائياً بعد نجاح إرسال الطلب
           document
             .getElementById("orderSuccessModal")
             ?.addEventListener("shown.bs.modal", function () {
@@ -2099,7 +2659,6 @@
               syncReceiptFileUi();
             });
 
-          // مزامنة أولية بعد اكتمال تعبئة app.js
           setTimeout(function () {
             unlockPlaceholderOption(serviceSelect);
             unlockPlaceholderOption(paymentMethod);
@@ -2116,6 +2675,9 @@
             syncSelectedServiceUi();
           }, 80);
         });
+
+        // تصدير دالة تحميل عرض السعر الخاص ليتم استدعاؤها فور جاهزية Firebase
+        window._svuLoadCustomQuoteIfAny = loadCustomQuoteFromUrlIfAny;
       })();
 
       document.addEventListener("DOMContentLoaded", async function () {
@@ -2131,12 +2693,21 @@
           await SVU_CLOUD.ready;
         }
         syncOrderMobileShell();
+        if (typeof window._svuLoadCustomQuoteIfAny === "function") {
+          await window._svuLoadCustomQuoteIfAny();
+        }
       });
 
-      window.addEventListener("svu:orders-updated", syncOrderMobileShell);
-      window.addEventListener("svu:students-updated", syncOrderMobileShell);
-      window.addEventListener("svu:auth-state-ready", syncOrderMobileShell);
-      window.addEventListener("svu:catalog-updated", syncOrderSocialLinks);
+      [
+        "svu:orders-updated",
+        "svu:students-updated",
+        "svu:auth-state-ready",
+        "svu:catalog-updated",
+        "svu:v3-maintenance-updated",
+      ].forEach(function (evt) {
+        window.addEventListener(evt, syncOrderMobileShell);
+      });
     </script>
   </body>
 </html>
+<!-- === نهاية الجزء 2 من 2 لملف order-request.html === -->

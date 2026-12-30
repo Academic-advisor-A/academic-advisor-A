@@ -500,7 +500,11 @@
                       >
                         ---
                       </div>
-                      <div id="idCardStudentId" class="svu-id-serial" dir="ltr">
+                      <div
+                        id="idCardStudentId"
+                        class="svu-id-serial svu-privacy-blur"
+                        dir="ltr"
+                      >
                         SVU-000000
                       </div>
                     </div>
@@ -586,7 +590,11 @@
                   <div class="profile-info-label">
                     <i class="bi bi-person-vcard me-1"></i> الرقم الجامعي
                   </div>
-                  <div id="profileStudentId" class="profile-info-val" dir="ltr">
+                  <div
+                    id="profileStudentId"
+                    class="profile-info-val svu-privacy-blur"
+                    dir="ltr"
+                  >
                     ---
                   </div>
                 </div>
@@ -674,13 +682,13 @@
                   </div>
                   <div
                     id="profWalletBalanceVal"
-                    class="fs-3 fw-bold text-warning"
+                    class="fs-3 fw-bold text-warning svu-privacy-blur"
                   >
                     0 ل.س
                   </div>
                   <div
                     id="profWalletUsdHint"
-                    class="small opacity-75"
+                    class="small opacity-75 svu-privacy-blur"
                     dir="ltr"
                   ></div>
                 </div>
@@ -965,7 +973,7 @@
             </div>
           </div>
 
-          <!-- قائمة إعدادات الحساب (ستايل الأصيل المبسط) -->
+          <!-- قائمة إعدادات الحساب (ستايل الأصيل المبسط + v3.0) -->
           <div class="svu-section-head mt-4 mb-2">
             <h2 class="svu-section-title">
               <i class="bi bi-sliders text-primary"></i>
@@ -989,6 +997,50 @@
                 <p class="svu-service-row-desc">
                   تحديث الاسم، الصورة الشخصية، البريد، رقم الواتساب، أو كلمة
                   المرور
+                </p>
+              </div>
+              <i class="bi bi-chevron-left text-muted"></i>
+            </button>
+
+            <button
+              type="button"
+              id="profileTimezoneRowBtn"
+              class="svu-service-row profile-action-row"
+              onclick="window.SVU_STUDENT_PRO && SVU_STUDENT_PRO.openTimezoneSyncModal()"
+            >
+              <span
+                class="svu-service-row-icon"
+                style="background: rgba(14, 165, 233, 0.14); color: #0284c7"
+              >
+                <i class="bi bi-globe-central-south-asia"></i>
+              </span>
+              <div class="svu-service-row-body">
+                <div class="svu-service-row-title">
+                  مُزامن التوقيت الجامعي (تلقائي / اختيار البلد)
+                </div>
+                <p class="svu-service-row-desc" id="profileTimezoneStatusText">
+                  تحويل مواعيد الجلسات والامتحانات لتوقيت جهازك أو بلد إقامتك
+                </p>
+              </div>
+              <i class="bi bi-chevron-left text-muted"></i>
+            </button>
+
+            <button
+              type="button"
+              id="profilePrivacyRowBtn"
+              class="svu-service-row profile-action-row"
+              onclick="window.SVU_STUDENT_PRO && SVU_STUDENT_PRO.togglePrivacyShield()"
+            >
+              <span
+                class="svu-service-row-icon"
+                style="background: rgba(245, 158, 11, 0.16); color: #b45309"
+              >
+                <i class="bi bi-eye-slash-fill" id="profilePrivacyRowIcon"></i>
+              </span>
+              <div class="svu-service-row-body">
+                <div class="svu-service-row-title">درع الخصوصية السريع</div>
+                <p class="svu-service-row-desc" id="profilePrivacyStatusText">
+                  تمويه الأرقام المالية والبيانات الحساسة بلمسة واحدة (Alt+P)
                 </p>
               </div>
               <i class="bi bi-chevron-left text-muted"></i>
@@ -1246,7 +1298,7 @@
       </a>
     </nav>
     <!-- === نهاية الجزء 1 من 2 لملف profile.html === -->
-    <!-- Bootstrap JS -->
+     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- مكتبة توليد QR كود فوري لبطاقة الهوية الرقمية -->
     <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
@@ -1258,6 +1310,7 @@
     <script src="assets/js/data.js"></script>
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
+    <script src="assets/js/svu-student-pro.js"></script>
     <script>
       let _activeStuConsultId = null;
       let _hydratedStreakUid = null;
@@ -1272,8 +1325,40 @@
       }
 
       /* =========================================================
-         المظهر والثيمات
+         المظهر والثيمات + مزامنة عناصر v3.0 (الخصوصية والتوقيت)
          ========================================================= */
+      function syncProfileV3Controls() {
+        const tzRow = document.getElementById("profileTimezoneRowBtn");
+        const tzText = document.getElementById("profileTimezoneStatusText");
+        if (tzRow) {
+          tzRow.classList.toggle("d-none", !isProfFeatOn("timezoneSync"));
+        }
+        if (tzText && window.SVU_STUDENT_PRO?.timezone) {
+          const conv = window.SVU_STUDENT_PRO.timezone.convertUniTimeToLocal("20:00");
+          tzText.textContent = conv
+            ? "الحالي: " + conv.zoneLabel + " — " + conv.diffText
+            : "تحويل مواعيد الجلسات والامتحانات لتوقيت جهازك أو بلد إقامتك";
+        }
+
+        const privRow = document.getElementById("profilePrivacyRowBtn");
+        const privIcon = document.getElementById("profilePrivacyRowIcon");
+        const privText = document.getElementById("profilePrivacyStatusText");
+        if (privRow) {
+          privRow.classList.toggle("d-none", !isProfFeatOn("privacyShield"));
+        }
+        const isPrivate = document.body.classList.contains("svu-privacy-active");
+        if (privIcon) {
+          privIcon.className = isPrivate
+            ? "bi bi-eye-slash-fill text-warning"
+            : "bi bi-eye-fill";
+        }
+        if (privText) {
+          privText.textContent = isPrivate
+            ? "مفعّل حالياً — الأرقام والبيانات الحساسة مموّهة (اضغط لإيقافه)"
+            : "تمويه الأرقام المالية والبيانات الحساسة بلمسة واحدة (Alt+P)";
+        }
+      }
+
       function syncProfileThemeUI() {
         const isDark = document.body.classList.contains("dark-mode");
         document
@@ -1446,7 +1531,6 @@
         ctx.fillRect(0, 0, size, size);
         ctx.fillStyle = "#0f2942";
 
-        // نمط هندسي متسق مستمد من نص الطالب كبديل آمن عند انقطاع CDN
         let hash = 2166136261;
         for (let i = 0; i < text.length; i++) {
           hash ^= text.charCodeAt(i);
@@ -1498,7 +1582,6 @@
           card.style.setProperty("--id-gy", "50%");
         };
 
-        // 1. حركة الماوس على سطح المكتب
         card.addEventListener("mousemove", function (e) {
           const rect = card.getBoundingClientRect();
           const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
@@ -1507,7 +1590,6 @@
         });
         card.addEventListener("mouseleave", resetTilt);
 
-        // 2. التفاعل باللمس المباشر على البطاقة (دون تعطيل التمرير)
         card.addEventListener(
           "touchmove",
           function (e) {
@@ -1530,7 +1612,6 @@
         card.addEventListener("touchend", resetTilt, { passive: true });
         card.addEventListener("touchcancel", resetTilt, { passive: true });
 
-        // 3. حساس حركة الموبايل (Gyroscope / DeviceOrientation)
         const bindGyroListener = function () {
           if (_idCardGyroActive) return;
           _idCardGyroActive = true;
@@ -1562,7 +1643,6 @@
             typeof window.DeviceOrientationEvent.requestPermission ===
             "function"
           ) {
-            // أجهزة iOS تتطلب موافقة بضغطة زر
             if (gyroBtn) {
               gyroBtn.classList.remove("d-none");
               gyroBtn.addEventListener("click", async function () {
@@ -1602,7 +1682,6 @@
         canvas.height = 440;
         const ctx = canvas.getContext("2d");
 
-        // خلفية البطاقة الكحلية الهولوغرافية
         const grd = ctx.createLinearGradient(0, 0, 760, 440);
         grd.addColorStop(0, "#091727");
         grd.addColorStop(0.52, "#0f2942");
@@ -1610,7 +1689,6 @@
         ctx.fillStyle = grd;
         ctx.fillRect(0, 0, 760, 440);
 
-        // إضاءة ذهبية وزرقاء ناعمة
         const glow1 = ctx.createRadialGradient(110, 80, 10, 110, 80, 240);
         glow1.addColorStop(0, "rgba(245, 158, 11, 0.28)");
         glow1.addColorStop(1, "rgba(245, 158, 11, 0)");
@@ -1623,12 +1701,10 @@
         ctx.fillStyle = glow2;
         ctx.fillRect(0, 0, 760, 440);
 
-        // إطار ذهبي رفيع
         ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
         ctx.lineWidth = 4;
         ctx.strokeRect(14, 14, 732, 412);
 
-        // الترويسة
         ctx.direction = "rtl";
         ctx.textAlign = "right";
         ctx.fillStyle = "#fde68a";
@@ -1638,7 +1714,6 @@
         ctx.font = "bold 15px Arial, sans-serif";
         ctx.fillText("SVU DIGITAL STUDENT PASS", 710, 96);
 
-        // شارة الرتبة
         ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
         ctx.fillRect(44, 42, 190, 40);
         ctx.strokeStyle = "rgba(253, 224, 71, 0.65)";
@@ -1649,7 +1724,6 @@
         ctx.font = "bold 18px Tahoma, Arial, sans-serif";
         ctx.fillText("★ " + rankName, 139, 68);
 
-        // الشريحة الذهبية
         const chipGrad = ctx.createLinearGradient(640, 128, 706, 174);
         chipGrad.addColorStop(0, "#fef08a");
         chipGrad.addColorStop(0.55, "#f59e0b");
@@ -1660,7 +1734,6 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(652, 138, 42, 26);
 
-        // بيانات الطالب
         ctx.textAlign = "right";
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 32px Tahoma, Arial, sans-serif";
@@ -1678,7 +1751,6 @@
         ctx.font = "bold 26px 'Courier New', monospace";
         ctx.fillText(String(student.studentId || "SVU"), 710, 316);
 
-        // صندوق الـ QR كود
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(48, 146, 176, 176);
         if (qrCanvas && qrCanvas.width > 0) {
@@ -1689,7 +1761,6 @@
         ctx.font = "bold 15px Tahoma, Arial, sans-serif";
         ctx.fillText("امسح رمز الهوية", 136, 348);
 
-        // الشريط السفلي
         ctx.strokeStyle = "rgba(255,255,255,0.16)";
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -1852,7 +1923,7 @@
               '</div><div class="text-muted" style="font-size:0.72rem;">' +
               formatArabicDateTime(h.at) +
               "</div></div>" +
-              '<span class="badge ' +
+              '<span class="badge svu-privacy-blur ' +
               (isPlus ? "bg-success" : "bg-danger") +
               ' text-nowrap" dir="ltr">' +
               (isPlus ? "+" : "") +
@@ -2770,6 +2841,7 @@
           _idCardLastQrPayload = "";
           if (guard) guard.classList.remove("d-none");
           if (main) main.classList.add("d-none");
+          syncProfileV3Controls();
           return;
         }
 
@@ -2833,6 +2905,10 @@
         if (typeof syncProfilePageAvatarAndExtras === "function") {
           syncProfilePageAvatarAndExtras();
         }
+        if (window.SVU_STUDENT_PRO?.syncAll) {
+          window.SVU_STUDENT_PRO.syncAll();
+        }
+        syncProfileV3Controls();
         if (_activeStuConsultId) renderStudentConsultChatStream();
       }
 
@@ -2857,11 +2933,26 @@
           .getElementById("profileThemePickerRowBtn")
           ?.addEventListener("click", openProfileThemePicker);
 
-        // حجز استشارة جديدة عبر SVU_V2_MANAGER.bookConsultation مع منع التكرار
+        document
+          .getElementById("profilePrivacyRowBtn")
+          ?.addEventListener("click", function () {
+            setTimeout(syncProfileV3Controls, 30);
+          });
+
+        // حجز استشارة جديدة مع مراعاة مفتاح الصيانة الانتقائية
         document
           .getElementById("studentBookConsultForm")
           ?.addEventListener("submit", async function (e) {
             e.preventDefault();
+            if (
+              window.SVU_STUDENT_PRO?.maintenance &&
+              !window.SVU_STUDENT_PRO.maintenance.guardSection(
+                "consultations",
+                "حجز الاستشارات الأكاديمية",
+              )
+            ) {
+              return;
+            }
             const stu = SVU_AUTH.getCurrentStudent();
             if (!stu || typeof SVU_V2_MANAGER === "undefined") return;
             const slotLabel =
@@ -2936,7 +3027,6 @@
             }
           });
 
-        // إرسال رسالة في محادثة الاستشارة
         const sendConsultReply = async function () {
           const inp = document.getElementById("stuConsultChatInput");
           const sendBtn = document.getElementById("stuConsultChatSendBtn");
@@ -3083,6 +3173,8 @@
         "svu:catalog-updated",
         "svu:v2-content-updated",
         "svu:v2-community-updated",
+        "svu:v3-timezone-updated",
+        "svu:v3-maintenance-updated",
         "svu:auth-state-ready",
       ].forEach(function (evt) {
         window.addEventListener(evt, renderStudentProfilePage);

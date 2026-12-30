@@ -1,11 +1,13 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - البيانات والربط مع Firebase Auth + Firestore
-   الإصدار الشامل v2.4 المحصّن (فصل admins عن catalog + Firebase Auth +
-   فهرس دخول محمي login_index + حالات الطلب التفاعلية + موسم رأس السنة)
+   الإصدار الشامل v3.0 المحصّن (Offline/3G Persistence + الطلبات اليدوية +
+   الصيانة المتعددة + القاموس الأوفلاين + آلة الزمن + فاحص الإشعارات + الموزّع الذكي)
    (الجزء 1 من 4)
    ========================================================= */
 const SVU_BRAND_CACHE_KEY = "svu_brand_cache_v4";
 const SVU_CATALOG_CACHE_KEY = "svu_catalog_cache_v4";
+const SVU_V3_GLOSSARY_CACHE_KEY = "svu_v3_glossary_cache_v1";
+const SVU_V3_MAINTENANCE_CACHE_KEY = "svu_v3_maintenance_cache_v1";
 
 const DEFAULT_SVU_CONFIG = {
   brandName: "المرشد الأكاديمي A+",
@@ -42,7 +44,7 @@ const DEFAULT_SVU_CONFIG = {
   depositSystemEnabled: true,
 
   // إصدار التطبيق والتحديثات
-  appVersion: "2.0",
+  appVersion: "3.0",
   appUpdateNotice: "",
   apkDownloadUrl: "Academic-Advisor-A+.apk",
 
@@ -60,6 +62,13 @@ const DEFAULT_SVU_CONFIG = {
     quickLinks: true,
     partnerFinder: true,
     studyRoom: true,
+
+    // أدوات الطالب الاحترافية v3.0
+    sessionRadar: true,
+    projectSplitter: true,
+    svuGlossary: true,
+    timezoneSync: true,
+    privacyShield: true,
 
     // النمو والولاء والمبيعات
     referralProgram: true,
@@ -99,7 +108,7 @@ const DEFAULT_SVU_CONFIG = {
     swipeGestures: true,
     newsTicker: true,
 
-    // لوحة التحكم المتقدمة
+    // لوحة التحكم المتقدمة (v2 + v3)
     adminKanban: true,
     adminAnalytics: true,
     adminCommissions: true,
@@ -107,6 +116,23 @@ const DEFAULT_SVU_CONFIG = {
     adminWeeklyReport: true,
     adminCommandPalette: true,
     adminZeroPendingCelebration: true,
+    adminManualOrders: true,
+    adminFraudGuard: true,
+    adminWorkloadHeatmap: true,
+    adminNetProfitCalc: true,
+    adminDropOffRadar: true,
+    adminQualityGate: true,
+    adminAuditUndo: true,
+    adminSmartDispatcher: true,
+    adminWinBackRadar: true,
+    adminCashflowForecast: true,
+    adminLivePreview: true,
+    adminPromoGenerator: true,
+    adminCustomQuotes: true,
+    adminStorageGuard: true,
+    adminPinLock: true,
+    adminMaintenanceSwitch: true,
+    adminUnansweredQueries: true,
   },
 
   // =========================================================
@@ -329,7 +355,7 @@ const DEFAULT_SVU_CONFIG = {
       },
       {
         title: "أدوات طلاب الافتراضية",
-        subtitle: "حاسبة النجاح، الخطة الدراسية، ودمج الـ PDF",
+        subtitle: "حاسبة النجاح، الخطة الدراسية، القاموس، ودمج الـ PDF",
         icon: "bi-tools",
         color: "#0f766e",
         image: "",
@@ -345,13 +371,13 @@ const DEFAULT_SVU_CONFIG = {
     highlights: [
       {
         icon: "bi-lightning-charge-fill",
-        title: "سرعة فائقة",
-        desc: "تصفح فوري ومتابعة لحظية بدون تعليق",
+        title: "سرعة فائقة على 3G",
+        desc: "تصفح فوري ومتابعة لحظية حتى مع الإنترنت الضعيف",
       },
       {
         icon: "bi-shield-lock-fill",
         title: "خصوصية وأمان",
-        desc: "حماية كاملة لبياناتك الجامعية وملفاتك",
+        desc: "حماية كاملة لبياناتك الجامعية وملفاتك مع درع الخصوصية",
       },
       {
         icon: "bi-bell-fill",
@@ -692,10 +718,178 @@ const SVU_STATUSES = {
   },
 };
 
+/* =========================================================
+   ثوابت الإصدار v3.0: القاموس السياقي الأوفلاين + الصيانة المتعددة
+   ========================================================= */
+const DEFAULT_V3_MAINTENANCE = {
+  enabled: false,
+  services: [], // مفاتيح الخدمات المتوقفة للصيانة (مثلاً ["project", "arcgis"])
+  sections: [], // الأقسام المتوقفة (مثلاً ["order_page", "mock_exam", "group_orders", "partner_finder", "mofadala", "consultations", "glossary", "session_radar", "project_splitter"])
+  message:
+    "نقوم حالياً بتحديث وتطوير هذا القسم لتقديم تجربة أسرع وأفضل — سيعود للعمل خلال وقت قصير.",
+  eta: "",
+  updatedAt: "",
+};
+
+const SVU_MAINTENANCE_SECTIONS = [
+  { key: "order_page", label: "صفحة تقديم الطلبات بالكامل", icon: "bi-send-check" },
+  { key: "mock_exam", label: "محاكي الامتحان الرسمي", icon: "bi-ui-checks" },
+  { key: "group_orders", label: "نظام طلب الشلّة الجماعي", icon: "bi-people-fill" },
+  { key: "partner_finder", label: "ساحة دوّر على شريك", icon: "bi-person-hearts" },
+  { key: "mofadala", label: "رادار المفاضلة والرسوم", icon: "bi-radar" },
+  { key: "consultations", label: "حجز الاستشارات الأكاديمية", icon: "bi-headset" },
+  { key: "session_radar", label: "رادار الجلسات وخلفية الجدول", icon: "bi-calendar2-week" },
+  { key: "project_splitter", label: "مقسّم مهام المشاريع الجماعية", icon: "bi-kanban" },
+  { key: "glossary", label: "القاموس السياقي للمصطلحات", icon: "bi-translate" },
+];
+
+const DEFAULT_V3_GLOSSARY = [
+  {
+    id: "gls_1",
+    term: "Normalization (1NF / 2NF / 3NF)",
+    ar: "تطبيع قواعد البيانات",
+    program: "tic",
+    explanation:
+      "عملية تنظيم الجداول والعلاقات لتقليل تكرار البيانات ومنع شذوذ الإدخال والتعديل والحذف.",
+    example:
+      "في أسئلة قواعد البيانات: فصل جدول الطلبات عن جدول تفاصيل المواد للوصول للصيغة النظامية الثالثة (3NF).",
+  },
+  {
+    id: "gls_2",
+    term: "Encapsulation",
+    ar: "التغليف (في البرمجة غرضية التوجه OOP)",
+    program: "tic",
+    explanation:
+      "إخفاء تفاصيل البيانات الداخلية داخل الصف (Class) عبر private والسماح بالوصول لها فقط عبر دوال Get/Set.",
+    example:
+      "في وظائف C# وJava: جعل رصيد الحساب private وتعديله فقط عبر تابع Deposit يتحقق من القيمة.",
+  },
+  {
+    id: "gls_3",
+    term: "Polymorphism",
+    ar: "تعدد الأشكال (OOP)",
+    program: "ite",
+    explanation:
+      "قدرة تابع واحد أو واجهة واحدة على تنفيذ سلوك مختلف حسب نوع الكائن الفعلي عند وقت التشغيل.",
+    example:
+      "تطبيق override لتابع CalculateSalary() بشكل مختلف في صف FullTimeEmployee وصف PartTimeEmployee.",
+  },
+  {
+    id: "gls_4",
+    term: "Deadlock",
+    ar: "الجمود التام (نظم التشغيل)",
+    program: "ite",
+    explanation:
+      "حالة تتوقف فيها عمليتان أو أكثر لأن كل عملية تنتظر مورداً محجوزاً من العملية الأخرى إلى الأبد.",
+    example:
+      "شروط حدوثه الأربعة المشهورة في الامتحان: Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait.",
+  },
+  {
+    id: "gls_5",
+    term: "OSI Model (7 Layers)",
+    ar: "نموذج الطبقات السبع للشبكات",
+    program: "tic",
+    explanation:
+      "إطار معياري يقسّم اتصال الشبكة إلى 7 طبقات من الفيزيائية (Physical) حتى التطبيقات (Application).",
+    example:
+      "الراوتر يعمل في طبقة الشبكة (Layer 3 - IP) بينما السويتش يعمل في طبقة ربط البيانات (Layer 2 - MAC).",
+  },
+  {
+    id: "gls_6",
+    term: "SWOT Analysis",
+    ar: "تحليل سوات الاستراتيجي",
+    program: "ba",
+    explanation:
+      "أداة تخطيط تقارن العوامل الداخلية (نقاط القوة والضعف) بالعوامل الخارجية (الفرص والتهديدات).",
+    example:
+      "مطلوب أساسياً في معظم وظائف الإدارة الاستراتيجية والتسويق الإلكتروني لتقييم شركة واقعية.",
+  },
+  {
+    id: "gls_7",
+    term: "Break-Even Point (BEP)",
+    ar: "نقطة التعادل المالي",
+    program: "ba",
+    explanation:
+      "حجم المبيعات الذي تتساوى عنده الإيرادات الكلية مع التكاليف الكلية (الربح = صفر، لا ربح ولا خسارة).",
+    example:
+      "القانون الامتحاني: التكاليف الثابتة ÷ (سعر بيع الوحدة − التكلفة المتغيرة للوحدة).",
+  },
+  {
+    id: "gls_8",
+    term: "ROI (Return on Investment)",
+    ar: "العائد على الاستثمار",
+    program: "ba",
+    explanation:
+      "مؤشر يقيس كفاءة وربحية المشروع مقارنة بالتكلفة المستثمرة فيه كنسبة مئوية.",
+    example:
+      "ROI = ((صافي الربح − تكلفة الاستثمار) ÷ تكلفة الاستثمار) × 100.",
+  },
+  {
+    id: "gls_9",
+    term: "Jurisdiction",
+    ar: "الاختصاص القضائي",
+    program: "law",
+    explanation:
+      "السلطة القانونية الممنوحة لمحكمة معينة للنظر في نزاع محدد (اختصاص نوعي، قيمي، أو مكاني).",
+    example:
+      "في وظائف أصول المحاكمات: التمييز بين الاختصاص المكاني لمحكمة موطن المدعى عليه والاختصاص النوعي.",
+  },
+  {
+    id: "gls_10",
+    term: "Force Majeure",
+    ar: "القوة القاهرة",
+    program: "law",
+    explanation:
+      "حدث استثنائي غير متوقع ولا يمكن دفعه يجعل تنفيذ الالتزام العقدي مستحيلاً فيُعفي المدين من المسؤولية.",
+    example:
+      "الكوارث الطبيعية أو الحروب؛ وتُفرّق امتحانياً عن «الظروف الطارئة» التي تجعل التنفيذ مرهقاً لا مستحيلاً.",
+  },
+  {
+    id: "gls_11",
+    term: "Raster vs Vector (GIS)",
+    ar: "البيانات الشبكية مقابل البيانات الشعاعية",
+    program: "other",
+    explanation:
+      "الشعاعية (Vector) تمثّل المعالم كنقاط وخطوط ومضلعات بدقة هندسية، أما الشبكية (Raster) فتمثّلها كمصفوفة خلايا (Pixels).",
+    example:
+      "في مشاريع ArcGIS: الطرق والمباني تُرسم Vector (Shapefile) بينما صور الأقمار الصناعية والارتفاعات DEM تكون Raster.",
+  },
+  {
+    id: "gls_12",
+    term: "Formative vs Summative Assessment",
+    ar: "التقويم التكويني مقابل التقويم الختامي",
+    program: "educ",
+    explanation:
+      "التكويني يتم أثناء العملية التعليمية لتحسين التعلم وتقديم تغذية راجعة، والختامي يتم في النهاية لإصدار حكم أو علامة.",
+    example:
+      "في دبلوم التأهيل التربوي: الوظيفة الفصلية مثال للتقويم التكويني والامتحان النهائي مثال للتقويم الختامي.",
+  },
+  {
+    id: "gls_13",
+    term: "Agenda Setting Theory",
+    ar: "نظرية ترتيب الأولويات (الإعلام)",
+    program: "media",
+    explanation:
+      "توضح أن وسائل الإعلام لا تفرض على الجمهور «كيف يفكّر» بل تنجح في تحديد «بماذا يفكّر» عبر إبراز قضايا معينة.",
+    example:
+      "تُطلب بكثرة في وظائف نظريات الاتصال عند تحليل تغطية قناة إخبارية لقضية رأي عام.",
+  },
+  {
+    id: "gls_14",
+    term: "Plagiarism & Academic Citation",
+    ar: "الانتحال العلمي والتوثيق الأكاديمي (APA / IEEE)",
+    program: "other",
+    explanation:
+      "نقل أفكار أو نصوص دون إسنادها لمصدرها؛ وتُعتمد في وظائف الجامعة الافتراضية أنظمة توثيق مثل APA أو IEEE لتجنب صفر الاقتباس.",
+    example:
+      "توثيق مرجع في المتن بنمط APA: (العلي، 2025، ص 42) مع إدراجه كاملاً في قائمة المراجع.",
+  },
+];
+
 /* === نهاية الجزء 1 من 4 لملف data.js === */
 /* =========================================================
    الجزء 2 من 4: الأدوات المساعدة + رتب الولاء + حاسبة النجاح
-   + الكتالوج النظيف (بدون admins) + الكوبونات + نظام الفريق بـ Firebase Auth
+   + الكتالوج النظيف (بدون admins) + الكوبونات + نظام الفريق (Firebase Auth + الموزّع الذكي + قفل PIN)
    ========================================================= */
 
 /* --- فاحص مفاتيح التحكم العامة بالميزات (Feature Flags) --- */
@@ -719,6 +913,28 @@ const SVU_FEATURES = {
     );
   },
 };
+
+/* --- أداة تشفير خفيفة لرمز القفل السريع PIN (SHA-256 مع بديل محلي) --- */
+async function _svuHashPin(rawPin, salt) {
+  const input = "svu_pin_v3::" + String(salt || "") + "::" + String(rawPin || "").trim();
+  try {
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+      const data = new TextEncoder().encode(input);
+      const buf = await window.crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf))
+        .map(function (b) {
+          return b.toString(16).padStart(2, "0");
+        })
+        .join("");
+    }
+  } catch (e) {}
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+  }
+  return "fnv_" + (h >>> 0).toString(16);
+}
 
 /* --- أداة إنشاء نسخة Firebase Auth ثانوية (لإضافة المشرفين وترحيل الطلاب دون خروج المالك) --- */
 function _getSecondaryAuth() {
@@ -978,7 +1194,7 @@ function getStudentAvatarHtml(student, sizePx) {
     return (
       '<img src="' +
       stu.avatarValue +
-      '" alt="avatar" style="width:' +
+      '" alt="avatar" loading="lazy" decoding="async" style="width:' +
       size +
       "px;height:" +
       size +
@@ -1053,7 +1269,7 @@ function getAdminAvatarHtml(adminObj, sizePx) {
     return (
       '<img src="' +
       adm.avatarValue +
-      '" alt="admin-avatar" style="width:' +
+      '" alt="admin-avatar" loading="lazy" decoding="async" style="width:' +
       size +
       "px;height:" +
       size +
@@ -1191,7 +1407,7 @@ function getOrderFinancials(order) {
 }
 
 /* =========================================================
-   الكاش المحلي الفوري والدمج الذكي لإعدادات المنصة (Zero-Flicker)
+   الكاش المحلي الفوري والدمج الذكي لإعدادات المنصة (Zero-Flicker + 3G)
    ========================================================= */
 function _deepMergeDefaults(defaultsObj, incomingObj) {
   const result = JSON.parse(JSON.stringify(defaultsObj));
@@ -1294,6 +1510,14 @@ function _normalizeAdminObject(a, docId) {
     commissionType: a && a.commissionType === "fixed" ? "fixed" : "percent",
     commissionValue: Math.max(0, Number((a && a.commissionValue) || 0)),
     commissionPaidTotal: Math.max(0, Number((a && a.commissionPaidTotal) || 0)),
+    // حقول v3.0: الموزّع الذكي + القفل السريع PIN
+    specialties: Array.isArray(a && a.specialties)
+      ? a.specialties.map(function (s) {
+          return String(s || "").trim();
+        }).filter(Boolean)
+      : [],
+    maxActiveOrders: Math.max(1, Number((a && a.maxActiveOrders) || 5)),
+    quickPinHash: String((a && a.quickPinHash) || "").trim(),
     permissions: perms,
     createdAt: (a && a.createdAt) || new Date().toISOString(),
   };
@@ -1583,7 +1807,6 @@ const SVU_COUPONS_MANAGER = {
       SVU_COUPONS[idx].usedByStudentIds.push(stuKey);
     }
 
-    // في القواعد المشدّدة، catalog للقراءة فقط للطلاب، لذا نلتقط أي رفض بصمت
     try {
       if (SVU_ADMIN_AUTH.getCurrentAdmin()) {
         await SVU_CATALOG.saveAll();
@@ -1680,7 +1903,7 @@ const SVU_COUPONS_MANAGER = {
 };
 
 /* =========================================================
-   نظام المالك المؤسّس + الفريق + العمولات عبر Firebase Auth (SVU_ADMIN_AUTH)
+   نظام المالك المؤسّس + الفريق + العمولات + الموزّع الذكي + قفل PIN (SVU_ADMIN_AUTH)
    ========================================================= */
 let _currentAdminRecord = null;
 
@@ -1825,7 +2048,6 @@ const SVU_ADMIN_AUTH = {
       if (adminDoc.exists) {
         adminRecord = _normalizeAdminObject(adminDoc.data(), user.uid);
       } else {
-        // أول دخول على الإطلاق للمالك المؤسّس قبل الترحيل: فحص إن كانت مجموعة admins فارغة
         const existingAdminsSnap = await svuFirestore
           .collection("admins")
           .limit(1)
@@ -1943,6 +2165,153 @@ const SVU_ADMIN_AUTH = {
     return SVU_DB.getOrders().filter(function (o) {
       return self.canSeeOrder(o, admin);
     });
+  },
+
+  /* --- الموزّع الذكي v3.0: اقتراح أفضل مشرف متاح لطلب معيّن --- */
+  suggestBestAdminsForOrder(order) {
+    const activeAdmins = this.getActiveAdmins();
+    const allOrders =
+      typeof SVU_DB !== "undefined" && SVU_DB.getOrders
+        ? SVU_DB.getOrders()
+        : [];
+    const targetProg = String((order && order.program) || "").toLowerCase();
+    const targetSrv = String((order && order.service) || "").toLowerCase();
+
+    return activeAdmins
+      .map(function (adm) {
+        const myOrders = allOrders.filter(function (o) {
+          return o.assignedAdminId === adm.id && o.status !== "cancelled";
+        });
+        const activeCount = myOrders.filter(function (o) {
+          return o.status !== "done";
+        }).length;
+        const maxCap = Math.max(1, Number(adm.maxActiveOrders || 5));
+        const rated = myOrders.filter(function (o) {
+          return Number(o.rating || 0) > 0;
+        });
+        const avgRating = rated.length
+          ? rated.reduce(function (s, o) {
+              return s + Number(o.rating || 0);
+            }, 0) / rated.length
+          : 4.5;
+
+        const specs = (adm.specialties || []).map(function (s) {
+          return String(s).toLowerCase();
+        });
+        const specialtyMatch =
+          (targetProg && specs.includes(targetProg)) ||
+          (targetSrv && specs.includes(targetSrv));
+        const hasCapacity = activeCount < maxCap;
+
+        let score = 50;
+        if (specialtyMatch) score += 35;
+        if (hasCapacity) score += 20;
+        else score -= 40;
+        score += avgRating * 4;
+        score -= activeCount * 7;
+
+        return {
+          admin: adm,
+          activeCount: activeCount,
+          maxActiveOrders: maxCap,
+          hasCapacity: hasCapacity,
+          specialtyMatch: specialtyMatch,
+          avgRating: Number(avgRating.toFixed(1)),
+          ratedCount: rated.length,
+          score: Math.round(score),
+        };
+      })
+      .sort(function (a, b) {
+        return b.score - a.score;
+      });
+  },
+
+  async updateAdminDispatchProfile(adminId, specialties, maxActiveOrders) {
+    const current = this.getCurrentAdmin();
+    if (!this.isOwner(current)) {
+      return { ok: false, error: "صلاحية محصورة بمالك المنصة فقط." };
+    }
+    const target = _adminsCache.find(function (a) {
+      return a.id === adminId;
+    });
+    if (!target) return { ok: false, error: "الحساب غير موجود." };
+
+    const cleanSpecs = Array.isArray(specialties)
+      ? Array.from(
+          new Set(
+            specialties
+              .map(function (s) {
+                return String(s || "").trim();
+              })
+              .filter(Boolean),
+          ),
+        )
+      : [];
+    const cleanMax = Math.max(1, Math.min(50, Number(maxActiveOrders || 5)));
+
+    await svuFirestore.collection("admins").doc(adminId).update({
+      specialties: cleanSpecs,
+      maxActiveOrders: cleanMax,
+      updatedAt: new Date().toISOString(),
+    });
+    target.specialties = cleanSpecs;
+    target.maxActiveOrders = cleanMax;
+    return { ok: true, admin: target };
+  },
+
+  /* --- القفل السريع للوحة برمز PIN مشفّر (v3.0) --- */
+  async setMyQuickPin(rawPin) {
+    const current = this.getCurrentAdmin();
+    if (!current) return { ok: false, error: "يرجى تسجيل الدخول أولاً." };
+    const clean = String(rawPin || "").trim();
+    if (!/^\d{4,6}$/.test(clean)) {
+      return { ok: false, error: "رمز PIN يجب أن يتكوّن من 4 إلى 6 أرقام فقط." };
+    }
+    const hash = await _svuHashPin(clean, current.id);
+    await svuFirestore.collection("admins").doc(current.id).update({
+      quickPinHash: hash,
+      updatedAt: new Date().toISOString(),
+    });
+    current.quickPinHash = hash;
+    if (_currentAdminRecord && _currentAdminRecord.id === current.id) {
+      _currentAdminRecord.quickPinHash = hash;
+    }
+    try {
+      localStorage.setItem("svu_admin_pin_hash_" + current.id, hash);
+    } catch (e) {}
+    return { ok: true };
+  },
+
+  async clearMyQuickPin() {
+    const current = this.getCurrentAdmin();
+    if (!current) return { ok: false };
+    await svuFirestore.collection("admins").doc(current.id).update({
+      quickPinHash: "",
+      updatedAt: new Date().toISOString(),
+    });
+    current.quickPinHash = "";
+    if (_currentAdminRecord && _currentAdminRecord.id === current.id) {
+      _currentAdminRecord.quickPinHash = "";
+    }
+    try {
+      localStorage.removeItem("svu_admin_pin_hash_" + current.id);
+    } catch (e) {}
+    return { ok: true };
+  },
+
+  async verifyMyQuickPin(rawPin) {
+    const current = this.getCurrentAdmin();
+    if (!current) return false;
+    let storedHash = current.quickPinHash || "";
+    if (!storedHash) {
+      try {
+        storedHash =
+          localStorage.getItem("svu_admin_pin_hash_" + current.id) || "";
+      } catch (e) {}
+    }
+    if (!storedHash) return false;
+    const candidate = await _svuHashPin(rawPin, current.id);
+    return candidate === storedHash;
   },
 
   getAdminCommissionSummary(adminId) {
@@ -2136,6 +2505,15 @@ const SVU_ADMIN_AUTH = {
 
     const commType = data.commissionType === "fixed" ? "fixed" : "percent";
     const commVal = Math.max(0, Number(data.commissionValue || 0));
+    const specs = Array.isArray(data.specialties)
+      ? data.specialties.map(function (s) {
+          return String(s || "").trim();
+        }).filter(Boolean)
+      : undefined;
+    const maxCap =
+      typeof data.maxActiveOrders !== "undefined"
+        ? Math.max(1, Math.min(50, Number(data.maxActiveOrders || 5)))
+        : undefined;
 
     // تعديل مشرف حالي
     if (data.id) {
@@ -2166,6 +2544,9 @@ const SVU_ADMIN_AUTH = {
         permissions: cleanPerms,
         updatedAt: new Date().toISOString(),
       };
+      if (typeof specs !== "undefined") patch.specialties = specs;
+      if (typeof maxCap !== "undefined") patch.maxActiveOrders = maxCap;
+
       await svuFirestore.collection("admins").doc(target.id).update(patch);
       Object.assign(target, patch);
       return { ok: true };
@@ -2207,6 +2588,8 @@ const SVU_ADMIN_AUTH = {
           commissionType: commType,
           commissionValue: commVal,
           commissionPaidTotal: 0,
+          specialties: specs || [],
+          maxActiveOrders: maxCap || 5,
           permissions: cleanPerms,
           createdAt: new Date().toISOString(),
         },
@@ -2292,7 +2675,7 @@ const SVU_ADMIN_AUTH = {
 /* === نهاية الجزء 2 من 4 لملف data.js === */
 /* =========================================================
    الجزء 3 من 4: الإشعارات المحلية + مركز الإشعارات + محرك المزامنة المحصّن
-   (SVU_CLOUD مع عزل جلسة الإدارة عن الطالب + Firebase Auth) + حسابات الطلاب
+   (SVU_CLOUD + Firestore Offline/3G Persistence + مزامنة v3.0) + حسابات الطلاب
    ========================================================= */
 
 // قفل مؤقت بالذاكرة لمنع صرف مكافأة الدعوة مرتين لنفس الطالب
@@ -2649,7 +3032,7 @@ const SVU_NOTIFICATIONS = {
 };
 
 /* =========================================================
-   محرك الاتصال السحابي والمزامنة المحصّنة (SVU_CLOUD + Firebase Auth)
+   محرك الاتصال السحابي والمزامنة المحصّنة (SVU_CLOUD + Offline/3G Persistence)
    ========================================================= */
 let svuFirestore = null;
 let svuAuth = null;
@@ -2670,6 +3053,49 @@ let _ordersStreamInitialized = false;
 let _protectedUnsubs = [];
 let _activeBoundUid = null;
 let _activeBindMode = null;
+
+// كاش مستندات v3.0 (القاموس الأوفلاين + الصيانة المتعددة + آلة الزمن + العروض الخاصة + التحليلات)
+let _v3GlossaryCache = JSON.parse(JSON.stringify(DEFAULT_V3_GLOSSARY));
+let _v3MaintenanceCache = JSON.parse(JSON.stringify(DEFAULT_V3_MAINTENANCE));
+let _adminAuditLogsCache = [];
+let _customQuotesCache = [];
+let _platformInsightsCache = {
+  dropOff: { services: {}, updatedAt: "" },
+  unansweredQueries: { items: [], updatedAt: "" },
+};
+let _adminSecurityCache = {
+  lastBackupAt: "",
+  lastStorageCleanAt: "",
+  autoLockMinutes: 0,
+};
+
+// تهيئة القاموس والصيانة فوراً من الكاش المحلي للعمل على 3G وأوفلاين بدون أي تأخير
+(function _hydrateV3LocalCaches() {
+  try {
+    const rawGls = localStorage.getItem(SVU_V3_GLOSSARY_CACHE_KEY);
+    if (rawGls) {
+      const arr = JSON.parse(rawGls);
+      if (Array.isArray(arr) && arr.length > 0) _v3GlossaryCache = arr;
+    }
+  } catch (e) {}
+  try {
+    const rawMnt = localStorage.getItem(SVU_V3_MAINTENANCE_CACHE_KEY);
+    if (rawMnt) {
+      const obj = JSON.parse(rawMnt);
+      if (obj && typeof obj === "object") {
+        _v3MaintenanceCache = Object.assign(
+          {},
+          DEFAULT_V3_MAINTENANCE,
+          obj,
+          {
+            services: Array.isArray(obj.services) ? obj.services : [],
+            sections: Array.isArray(obj.sections) ? obj.sections : [],
+          },
+        );
+      }
+    }
+  } catch (e) {}
+})();
 
 // كاش مستندات v2.0 المستقلة
 let _v2ContentCache = {
@@ -2901,14 +3327,16 @@ function _showCloudSplash() {
   const splashIcon = isAdminPage
     ? "assets/icon/admin-icon-192.png"
     : "assets/icon/icon-192.png";
-  const splashSubtitle = isAdminPage
-    ? "لوحة التحكم والإدارة — جاري التحقق الأمني والمزامنة..."
-    : "جاري الاتصال الآمن بالمنصة وتحديث بياناتك...";
+  const splashSubtitle = !navigator.onLine
+    ? "الوضع دون اتصال — جاري فتح بياناتك المحفوظة..."
+    : isAdminPage
+      ? "لوحة التحكم والإدارة — جاري التحقق الأمني والمزامنة..."
+      : "جاري الاتصال الآمن بالمنصة وتحديث بياناتك...";
 
   const splash = document.createElement("div");
   splash.id = "svuCloudSplash";
   splash.style.cssText =
-    "position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#0b192c 0%,#0f2942 55%,#124e66 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;transition:opacity 0.35s ease;";
+    "position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#0b192c 0%,#0f2942 55%,#124e66 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;transition:opacity 0.3s ease;";
   splash.innerHTML =
     '<img src="' +
     splashIcon +
@@ -2929,7 +3357,7 @@ function _hideCloudSplash() {
   splash.style.opacity = "0";
   setTimeout(function () {
     splash.remove();
-  }, 350);
+  }, 300);
 }
 
 function _applyMergedOrdersList(list) {
@@ -2984,6 +3412,7 @@ function _flushStudentMergedOrders() {
 const SVU_CLOUD = {
   isReady: false,
   hasError: false,
+  persistenceEnabled: false,
   ready: null,
 
   unbindProtectedStreams() {
@@ -3005,6 +3434,12 @@ const SVU_CLOUD = {
     _prevOrdersStatusMap = {};
     _ordersStreamInitialized = false;
     _adminNotificationsCache = [];
+    _adminAuditLogsCache = [];
+    _customQuotesCache = [];
+    _platformInsightsCache = {
+      dropOff: { services: {}, updatedAt: "" },
+      unansweredQueries: { items: [], updatedAt: "" },
+    };
   },
 
   async bindAuthDataStreams(user, forceRebind) {
@@ -3050,7 +3485,7 @@ const SVU_CLOUD = {
               done = true;
               resolve();
             }
-          }, 5000);
+          }, navigator.onLine ? 4500 : 1200);
 
           // أ) الاستماع لقائمة الفريق والإدارة
           _protectedUnsubs.push(
@@ -3127,7 +3562,7 @@ const SVU_CLOUD = {
             ),
           );
 
-          // د) الاستماع لمركز إشعارات الإدارة (مقروء للإدارة فقط في القواعد)
+          // د) الاستماع لمركز إشعارات الإدارة
           _protectedUnsubs.push(
             svuFirestore
               .collection("payment_settings")
@@ -3146,6 +3581,98 @@ const SVU_CLOUD = {
                   _adminNotificationsCache = items;
                   window.dispatchEvent(
                     new CustomEvent("svu:admin-notifications-updated"),
+                  );
+                },
+                function () {},
+              ),
+          );
+
+          // هـ) مزامنة v3.0 الخاصة بالإدارة: آلة الزمن + عروض الأسعار + تحليلات التسرّب والبحث + أمان النسخ
+          _protectedUnsubs.push(
+            svuFirestore
+              .collection("admin_audit_logs")
+              .orderBy("createdAt", "desc")
+              .limit(80)
+              .onSnapshot(
+                function (snap) {
+                  const logs = [];
+                  snap.forEach(function (d) {
+                    logs.push(Object.assign({ id: d.id }, d.data()));
+                  });
+                  _adminAuditLogsCache = logs;
+                  window.dispatchEvent(new CustomEvent("svu:v3-audit-updated"));
+                },
+                function () {},
+              ),
+          );
+
+          _protectedUnsubs.push(
+            svuFirestore
+              .collection("custom_quotes")
+              .orderBy("createdAt", "desc")
+              .limit(100)
+              .onSnapshot(
+                function (snap) {
+                  const arr = [];
+                  snap.forEach(function (d) {
+                    arr.push(Object.assign({ id: d.id }, d.data()));
+                  });
+                  _customQuotesCache = arr;
+                  window.dispatchEvent(new CustomEvent("svu:v3-quotes-updated"));
+                },
+                function () {},
+              ),
+          );
+
+          _protectedUnsubs.push(
+            svuFirestore
+              .collection("platform_insights")
+              .doc("drop_off")
+              .onSnapshot(
+                function (doc) {
+                  _platformInsightsCache.dropOff = doc.exists
+                    ? Object.assign({ services: {} }, doc.data())
+                    : { services: {}, updatedAt: "" };
+                  window.dispatchEvent(
+                    new CustomEvent("svu:v3-insights-updated"),
+                  );
+                },
+                function () {},
+              ),
+          );
+
+          _protectedUnsubs.push(
+            svuFirestore
+              .collection("platform_insights")
+              .doc("unanswered_queries")
+              .onSnapshot(
+                function (doc) {
+                  _platformInsightsCache.unansweredQueries = doc.exists
+                    ? Object.assign({ items: [] }, doc.data())
+                    : { items: [], updatedAt: "" };
+                  window.dispatchEvent(
+                    new CustomEvent("svu:v3-insights-updated"),
+                  );
+                },
+                function () {},
+              ),
+          );
+
+          _protectedUnsubs.push(
+            svuFirestore
+              .collection("payment_settings")
+              .doc("admin_security")
+              .onSnapshot(
+                function (doc) {
+                  if (doc.exists) {
+                    _adminSecurityCache = Object.assign(
+                      {},
+                      _adminSecurityCache,
+                      doc.data(),
+                    );
+                  }
+                  window.dispatchEvent(
+                    new CustomEvent("svu:v3-security-updated"),
                   );
                 },
                 function () {},
@@ -3172,7 +3699,7 @@ const SVU_CLOUD = {
           done = true;
           resolve();
         }
-      }, 4500);
+      }, navigator.onLine ? 3800 : 1000);
 
       // أ) مستند الطالب نفسه فقط عبر authUid
       _protectedUnsubs.push(
@@ -3283,9 +3810,25 @@ const SVU_CLOUD = {
       try {
         svuFirestore.settings({
           experimentalAutoDetectLongPolling: true,
+          cacheSizeBytes: 50 * 1024 * 1024, // كاش 50MB للعمل السلس على 3G وأوفلاين
           merge: true,
         });
       } catch (e) {}
+
+      // تفعيل التخزين المحلي الدائم لـ Firestore في IndexedDB (تصفح أوفلاين + طابور إرسال تلقائي عند عودة النت)
+      if (typeof svuFirestore.enablePersistence === "function") {
+        svuFirestore
+          .enablePersistence({ synchronizeTabs: true })
+          .then(function () {
+            self.persistenceEnabled = true;
+          })
+          .catch(function (err) {
+            if (err && err.code === "failed-precondition") {
+              svuFirestore.enablePersistence().catch(function () {});
+            }
+          });
+      }
+
       svuAuth =
         typeof activeFirebaseApp.auth === "function"
           ? activeFirebaseApp.auth()
@@ -3329,18 +3872,14 @@ const SVU_CLOUD = {
         }
       };
 
+      // مهلة ذكية لشبكات 3G والأوفلاين: لا ينتظر المستخدم شاشة تحميل طويلة
+      const splashWaitMs = !navigator.onLine ? 1200 : 5500;
       setTimeout(function () {
         if (!resolved) {
-          self.hasError = true;
+          if (navigator.onLine) self.hasError = true;
           finishInit();
-          if (navigator.onLine) {
-            showToast(
-              "الاتصال بقاعدة البيانات بطيء حالياً، تم عرض النسخة المحفوظة ريثما تكتمل المزامنة.",
-              "warning",
-            );
-          }
         }
-      }, 15000);
+      }, splashWaitMs);
 
       // 1. مراقبة حالة المصادقة الرسمية (Firebase Authentication)
       if (svuAuth) {
@@ -3372,7 +3911,7 @@ const SVU_CLOUD = {
         authResolved = true;
       }
 
-      // 2. الإعدادات العامة المتاحة للعرض (شام كاش، الكتالوج، الإحصائيات، ومحتوى v2.0)
+      // 2. الإعدادات العامة المتاحة للعرض (شام كاش، الكتالوج، الإحصائيات، ومحتوى v2.0 + v3.0)
       svuFirestore
         .collection("payment_settings")
         .doc("main")
@@ -3539,6 +4078,54 @@ const SVU_CLOUD = {
               };
             }
             window.dispatchEvent(new CustomEvent("svu:v2-community-updated"));
+          },
+          function () {},
+        );
+
+      // مستندات v3.0 العامة (القاموس السياقي الأوفلاين + مفتاح الصيانة الانتقائي المتعدد)
+      svuFirestore
+        .collection("payment_settings")
+        .doc("v3_glossary")
+        .onSnapshot(
+          function (doc) {
+            if (doc.exists && Array.isArray(doc.data().terms) && doc.data().terms.length > 0) {
+              _v3GlossaryCache = doc.data().terms;
+              try {
+                localStorage.setItem(
+                  SVU_V3_GLOSSARY_CACHE_KEY,
+                  JSON.stringify(_v3GlossaryCache),
+                );
+              } catch (e) {}
+            }
+            window.dispatchEvent(new CustomEvent("svu:v3-glossary-updated"));
+          },
+          function () {},
+        );
+
+      svuFirestore
+        .collection("payment_settings")
+        .doc("v3_maintenance")
+        .onSnapshot(
+          function (doc) {
+            if (doc.exists) {
+              const d = doc.data() || {};
+              _v3MaintenanceCache = Object.assign(
+                {},
+                DEFAULT_V3_MAINTENANCE,
+                d,
+                {
+                  services: Array.isArray(d.services) ? d.services : [],
+                  sections: Array.isArray(d.sections) ? d.sections : [],
+                },
+              );
+              try {
+                localStorage.setItem(
+                  SVU_V3_MAINTENANCE_CACHE_KEY,
+                  JSON.stringify(_v3MaintenanceCache),
+                );
+              } catch (e) {}
+            }
+            window.dispatchEvent(new CustomEvent("svu:v3-maintenance-updated"));
           },
           function () {},
         );
@@ -3933,6 +4520,10 @@ const SVU_AUTH = {
         electiveGroups: {},
         enrolledCourses: [],
         examReminders: [],
+        sessionSchedules: [],
+        projectTaskBoards: [],
+        preferredTimezone: "auto",
+        privacyMode: false,
         studyMinutesTotal: 0,
         partnerPrivacy: "platform",
         preferredTheme: "default",
@@ -4210,6 +4801,28 @@ const SVU_AUTH = {
     existingMap[targetProgram] = String(groupName || "").trim();
     return this.patchStudentFields(accountId, {
       electiveGroups: existingMap,
+    });
+  },
+
+  /* --- دوال حفظ أدوات الطالب v3.0 (الجدول + مقسّم المشاريع + التوقيت + الخصوصية) --- */
+  async updateStudentSchedules(accountId, schedulesArr) {
+    const clean = Array.isArray(schedulesArr) ? schedulesArr.slice(0, 60) : [];
+    return this.patchStudentFields(accountId, { sessionSchedules: clean });
+  },
+
+  async updateStudentProjectBoards(accountId, boardsArr) {
+    const clean = Array.isArray(boardsArr) ? boardsArr.slice(0, 20) : [];
+    return this.patchStudentFields(accountId, { projectTaskBoards: clean });
+  },
+
+  async updateStudentTimezone(accountId, tzValue) {
+    const cleanTz = String(tzValue || "auto").trim();
+    return this.patchStudentFields(accountId, { preferredTimezone: cleanTz });
+  },
+
+  async updateStudentPrivacyMode(accountId, isPrivate) {
+    return this.patchStudentFields(accountId, {
+      privacyMode: Boolean(isPrivate),
     });
   },
 
@@ -4641,10 +5254,20 @@ const SVU_AUTH = {
 
 /* === نهاية الجزء 3 من 4 لملف data.js === */
 /* =========================================================
-   الجزء 4 من 4: إدارة الطلبات المحصّنة (SVU_DB) + محرك v2.0 الشامل
-   + أداة الترحيل الانتقائية إلى Firebase Auth (SVU_AUTH_MIGRATION)
-   + النسخ الاحتياطي + حاسبة السعر + أدوات الواجهة + معالج زر الرجوع
+   الجزء 4 من 4: إدارة الطلبات المحصّنة (SVU_DB + الطلبات اليدوية)
+   + محرك v2.0 + محرك v3.0 الشامل (بصمة الإشعار، الصيانة المتعددة، القاموس،
+   عروض الأسعار، آلة الزمن والتراجع، التحليلات، الربح الصافي، ومنظّف التخزين)
+   + الترحيل + النسخ الاحتياطي + حاسبة السعر + أدوات الواجهة
    ========================================================= */
+
+function _generateGuestToken() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 8; i++) {
+    out += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return out + Date.now().toString(36).slice(-3).toUpperCase();
+}
 
 const SVU_DB = {
   getOrders() {
@@ -4686,6 +5309,60 @@ const SVU_DB = {
     }
   },
 
+  async syncGuestTrackFromOrder(order) {
+    if (!svuFirestore || !order || !order.guestToken) return;
+    const fin = getOrderFinancials(order);
+    const srvName =
+      order.customServiceTitle ||
+      (SVU_SERVICES[order.service]
+        ? SVU_SERVICES[order.service].name
+        : order.service || "خدمة أكاديمية");
+    const progName = SVU_PROGRAMS[order.program]
+      ? SVU_PROGRAMS[order.program].name
+      : order.program || "";
+    const firstName =
+      String(order.studentName || "طالب")
+        .trim()
+        .split(/\s+/)[0] || "طالب";
+
+    const payload = {
+      token: order.guestToken,
+      orderId: order.id,
+      studentFirstName: firstName,
+      programName: progName,
+      serviceName: srvName,
+      courseCode: order.courseCode || "",
+      deadline: order.deadline || "",
+      status: order.status || "pending",
+      progressPercent: Number(order.progressPercent || 0),
+      progressNote: order.progressNote || "",
+      price: fin.totalPrice,
+      paidAmount: fin.paidAmount,
+      remainingAmount: fin.remainingAmount,
+      isDownloadLocked: fin.isDownloadLocked,
+      solutionFileName: fin.isDownloadLocked
+        ? ""
+        : order.solutionFileName || "",
+      solutionLink: fin.isDownloadLocked ? "" : order.solutionLink || "",
+      brandName: SVU_CONFIG.brandName || "المرشد الأكاديمي A+",
+      whatsappNumber: SVU_CONFIG.whatsappNumber || "",
+      updatedAt: new Date().toISOString(),
+    };
+    if (order.rating) {
+      payload.rating = Number(order.rating);
+      payload.ratingComment = order.ratingComment || "";
+      payload.ratedAt = order.ratedAt || "";
+    }
+    try {
+      await svuFirestore
+        .collection("guest_tracks")
+        .doc(order.guestToken)
+        .set(payload, { merge: true });
+    } catch (err) {
+      console.warn("Guest track sync skipped:", err && err.code);
+    }
+  },
+
   async createOrder(orderData) {
     const newId = await this.getNextOrderId();
     const nowIso = new Date().toISOString();
@@ -4703,19 +5380,28 @@ const SVU_DB = {
 
     const currentUid =
       (svuAuth && svuAuth.currentUser && svuAuth.currentUser.uid) || "";
-    const resolvedStudentAuthUid =
-      orderData.studentAuthUid ||
-      (SVU_AUTH.getCurrentStudent() && SVU_AUTH.getCurrentStudent().authUid) ||
-      (orderData.studentAccountId &&
-      SVU_AUTH.getStudentById(orderData.studentAccountId)
-        ? SVU_AUTH.getStudentById(orderData.studentAccountId).authUid || ""
-        : "") ||
-      (!SVU_ADMIN_AUTH.getCurrentAdmin() ? currentUid : "");
+    const resolvedStudentAuthUid = orderData.isManualOrder
+      ? orderData.studentAuthUid || ""
+      : orderData.studentAuthUid ||
+        (SVU_AUTH.getCurrentStudent() &&
+          SVU_AUTH.getCurrentStudent().authUid) ||
+        (orderData.studentAccountId &&
+        SVU_AUTH.getStudentById(orderData.studentAccountId)
+          ? SVU_AUTH.getStudentById(orderData.studentAccountId).authUid || ""
+          : "") ||
+        (!SVU_ADMIN_AUTH.getCurrentAdmin() ? currentUid : "");
 
     const newOrder = Object.assign(
       {
         id: newId,
         studentAuthUid: resolvedStudentAuthUid,
+        isManualOrder: false,
+        guestToken: "",
+        customServiceTitle: "",
+        receiptHash: "",
+        qualityChecks: [],
+        quoteId: "",
+        netProfitSnapshot: null,
         paymentPlan: isDeposit ? "deposit" : "full",
         depositPercent: depPct,
         depositExpected: depExpected,
@@ -4767,18 +5453,24 @@ const SVU_DB = {
         price: totalPrice,
         paidAmount: initialPaid,
         status: orderData.status || "pending",
-        solutionFileName: "",
-        solutionLink: "",
+        solutionFileName: orderData.solutionFileName || "",
+        solutionLink: orderData.solutionLink || "",
         assignedAdminId: orderData.assignedAdminId || "",
         assignedAdminName: orderData.assignedAdminName || "",
         history: [
           {
-            action: orderData.isGroupOrder
-              ? "تم اعتماد طلب شلّة جماعي (" + (orderData.groupCode || "") + ")"
-              : isDeposit
-                ? "تم إنشاء الطلب بنظام الدفع الجزئي (عربون " + depPct + "%)"
-                : "تم إنشاء الطلب من قبل الطالب",
-            byName: orderData.studentName || "طالب",
+            action: orderData.isManualOrder
+              ? "تم إدراج طلب يدوي / واتساب من لوحة التحكم"
+              : orderData.isGroupOrder
+                ? "تم اعتماد طلب شلّة جماعي (" + (orderData.groupCode || "") + ")"
+                : isDeposit
+                  ? "تم إنشاء الطلب بنظام الدفع الجزئي (عربون " + depPct + "%)"
+                  : "تم إنشاء الطلب من قبل الطالب",
+            byName: orderData.isManualOrder
+              ? (SVU_ADMIN_AUTH.getCurrentAdmin() &&
+                  SVU_ADMIN_AUTH.getCurrentAdmin().name) ||
+                "الإدارة"
+              : orderData.studentName || "طالب",
             byUsername: orderData.studentId || "",
             at: nowIso,
           },
@@ -4799,6 +5491,10 @@ const SVU_DB = {
       }),
     );
 
+    if (newOrder.guestToken) {
+      await this.syncGuestTrackFromOrder(newOrder);
+    }
+
     if (walletUsed > 0 && newOrder.studentAccountId) {
       await SVU_AUTH.adjustStudentWallet(
         newOrder.studentAccountId,
@@ -4808,9 +5504,11 @@ const SVU_DB = {
       );
     }
 
-    const srvName = SVU_SERVICES[newOrder.service]
-      ? SVU_SERVICES[newOrder.service].name
-      : newOrder.service;
+    const srvName =
+      newOrder.customServiceTitle ||
+      (SVU_SERVICES[newOrder.service]
+        ? SVU_SERVICES[newOrder.service].name
+        : newOrder.service);
     const extraChanges = [];
     if (newOrder.couponCode) {
       extraChanges.push({
@@ -4828,9 +5526,13 @@ const SVU_DB = {
     }
 
     SVU_NOTIFICATIONS.addAdminLog({
-      category: "order_created",
+      category: newOrder.isManualOrder ? "manual_order" : "order_created",
       title:
-        (newOrder.isGroupOrder ? "طلب شلّة " : "طلب جديد ") +
+        (newOrder.isManualOrder
+          ? "طلب يدوي "
+          : newOrder.isGroupOrder
+            ? "طلب شلّة "
+            : "طلب جديد ") +
         newOrder.id +
         " — " +
         newOrder.studentName,
@@ -4849,6 +5551,93 @@ const SVU_DB = {
     });
 
     return newOrder;
+  },
+
+  /* --- إنشاء طلب يدوي لطلاب خارج التطبيق (واتساب / شخصي) مع رابط متابعة وتقييم --- */
+  async createManualOrder(data) {
+    const admin = SVU_ADMIN_AUTH.getCurrentAdmin();
+    if (!admin) {
+      return { ok: false, error: "يجب تسجيل الدخول كمشرف أو مالك أولاً." };
+    }
+    const studentName = String(data.studentName || "").trim();
+    const phone = String(data.phone || "").trim();
+    const courseCode = String(data.courseCode || "").trim();
+    const price = Math.max(0, Number(data.price || 0));
+
+    if (!studentName || !courseCode) {
+      return {
+        ok: false,
+        error: "يرجى إدخال اسم الطالب واسم أو رمز المادة على الأقل.",
+      };
+    }
+
+    const token = _generateGuestToken();
+    const paidAmount = Math.min(price, Math.max(0, Number(data.paidAmount || 0)));
+    const isDeposit = paidAmount > 0 && paidAmount < price;
+    const depPct =
+      isDeposit && price > 0 ? Math.round((paidAmount / price) * 100) : 100;
+
+    let assignedId = String(data.assignedAdminId || "").trim();
+    let assignedName = "";
+    if (assignedId) {
+      const foundAdm = SVU_ADMIN_AUTH.getAdmins().find(function (a) {
+        return a.id === assignedId;
+      });
+      assignedName = foundAdm ? foundAdm.name : "";
+    }
+
+    const initialStatus =
+      data.status ||
+      (paidAmount > 0 ? "paid" : "pending");
+
+    const created = await this.createOrder({
+      isManualOrder: true,
+      guestToken: token,
+      studentAccountId: "",
+      studentAuthUid: "",
+      studentName: studentName,
+      studentId: String(data.studentId || "خارج التطبيق").trim(),
+      phone: phone,
+      email: "",
+      program: data.program || "other",
+      service: data.service || "assignment",
+      customServiceTitle: String(data.customServiceTitle || "").trim(),
+      courseCode: courseCode,
+      details: String(data.details || "").trim(),
+      deadline: data.deadline || "",
+      paymentMethod: data.paymentMethod || "chamcash",
+      paymentRef: String(data.paymentRef || "دفع شخصي / واتساب").trim(),
+      receiptImage: data.receiptImage || "",
+      receiptHash: data.receiptHash || "",
+      taskFileName: "تم الاستلام عبر واتساب / مباشر",
+      price: price,
+      paidAmount: paidAmount,
+      paymentPlan: isDeposit ? "deposit" : "full",
+      depositPercent: depPct,
+      status: initialStatus,
+      assignedAdminId: assignedId,
+      assignedAdminName: assignedName,
+      policyAgreed: true,
+    });
+
+    const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, "");
+    const trackUrl = baseUrl + "track.html?t=" + encodeURIComponent(token);
+
+    if (typeof SVU_V3_MANAGER !== "undefined") {
+      SVU_V3_MANAGER.logAuditAction({
+        action: "إضافة طلب يدوي " + created.id + " (" + studentName + ")",
+        collection: "orders",
+        docId: created.id,
+        beforeData: null,
+        afterData: {
+          price: created.price,
+          status: created.status,
+          assignedAdminName: assignedName,
+        },
+      }).catch(function () {});
+    }
+
+    return { ok: true, order: created, trackUrl: trackUrl, token: token };
   },
 
   getOrdersByStudent(student) {
@@ -5105,9 +5894,11 @@ const SVU_DB = {
       })
       .slice(0, maxCount)
       .map(function (o) {
-        const srvName = SVU_SERVICES[o.service]
-          ? SVU_SERVICES[o.service].name
-          : o.service || "خدمة أكاديمية";
+        const srvName =
+          o.customServiceTitle ||
+          (SVU_SERVICES[o.service]
+            ? SVU_SERVICES[o.service].name
+            : o.service || "خدمة أكاديمية");
         const progName = SVU_PROGRAMS[o.program]
           ? SVU_PROGRAMS[o.program].name
           : "";
@@ -5280,6 +6071,38 @@ const SVU_DB = {
     if (oldOrder) {
       const mergedAfter = Object.assign({}, oldOrder, finalUpdates);
       const finAfter = getOrderFinancials(mergedAfter);
+
+      // مزامنة تلقائية لصفحة متابعة الضيف إذا كان الطلب يدوياً
+      if (mergedAfter.guestToken) {
+        this.syncGuestTrackFromOrder(mergedAfter).catch(function () {});
+      }
+
+      // تسجيل تلقائي في آلة الزمن (Audit Trail) للتعديلات الإدارية الحساسة (السعر، المدفوع، الحالة، الإسناد)
+      if (!customActor && SVU_ADMIN_AUTH.getCurrentAdmin() && typeof SVU_V3_MANAGER !== "undefined") {
+        const sensitiveKeys = ["price", "paidAmount", "status", "assignedAdminId", "unlockDownloadOverride"];
+        const touched = sensitiveKeys.filter(function (k) {
+          return typeof finalUpdates[k] !== "undefined" && finalUpdates[k] !== oldOrder[k];
+        });
+        if (touched.length > 0 && !updates._skipAudit) {
+          const beforeSnap = {};
+          const afterSnap = {};
+          touched.forEach(function (k) {
+            beforeSnap[k] = typeof oldOrder[k] === "undefined" ? null : oldOrder[k];
+            afterSnap[k] = finalUpdates[k];
+          });
+          if (touched.includes("assignedAdminId")) {
+            beforeSnap.assignedAdminName = oldOrder.assignedAdminName || "";
+            afterSnap.assignedAdminName = finalUpdates.assignedAdminName || "";
+          }
+          SVU_V3_MANAGER.logAuditAction({
+            action: historyAction || "تعديل بيانات الطلب " + orderId,
+            collection: "orders",
+            docId: orderId,
+            beforeData: beforeSnap,
+            afterData: afterSnap,
+          }).catch(function () {});
+        }
+      }
 
       if (
         mergedAfter.status === "done" &&
@@ -6158,8 +6981,674 @@ const SVU_V2_MANAGER = {
 };
 
 /* =========================================================
+   محرك بيانات وميزات v3.0 الاحترافي (SVU_V3_MANAGER)
+   - الصيانة الانتقائية المتعددة - القاموس الأوفلاين - بصمة الإشعارات المكرّرة
+   - عروض الأسعار الخاصة - آلة الزمن والتراجع - تحليلات التسرّب والبحث
+   - هامش الربح الصافي - مزامنة تقييمات الضيوف - مراقب التخزين
+   ========================================================= */
+const SVU_V3_MANAGER = {
+  /* --- 1. الصيانة الانتقائية المتعددة --- */
+  getMaintenance() {
+    return Object.assign({}, DEFAULT_V3_MAINTENANCE, _v3MaintenanceCache, {
+      services: Array.isArray(_v3MaintenanceCache.services)
+        ? _v3MaintenanceCache.services
+        : [],
+      sections: Array.isArray(_v3MaintenanceCache.sections)
+        ? _v3MaintenanceCache.sections
+        : [],
+    });
+  },
+
+  isServiceInMaintenance(serviceKey) {
+    const m = this.getMaintenance();
+    return Boolean(
+      m.enabled && serviceKey && m.services.includes(String(serviceKey)),
+    );
+  },
+
+  isSectionInMaintenance(sectionKey) {
+    const m = this.getMaintenance();
+    return Boolean(
+      m.enabled && sectionKey && m.sections.includes(String(sectionKey)),
+    );
+  },
+
+  async saveMaintenance(nextData) {
+    if (!SVU_ADMIN_AUTH.getCurrentAdmin()) {
+      return { ok: false, error: "صلاحية محصورة بالإدارة فقط." };
+    }
+    const beforeSnap = this.getMaintenance();
+    const merged = {
+      enabled: Boolean(nextData.enabled),
+      services: Array.isArray(nextData.services)
+        ? Array.from(new Set(nextData.services.filter(Boolean)))
+        : [],
+      sections: Array.isArray(nextData.sections)
+        ? Array.from(new Set(nextData.sections.filter(Boolean)))
+        : [],
+      message:
+        String(nextData.message || DEFAULT_V3_MAINTENANCE.message).trim() ||
+        DEFAULT_V3_MAINTENANCE.message,
+      eta: String(nextData.eta || "").trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    _v3MaintenanceCache = merged;
+    try {
+      localStorage.setItem(SVU_V3_MAINTENANCE_CACHE_KEY, JSON.stringify(merged));
+    } catch (e) {}
+    if (svuFirestore) {
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("v3_maintenance")
+        .set(merged);
+    }
+    window.dispatchEvent(new CustomEvent("svu:v3-maintenance-updated"));
+    if (!nextData._skipAudit) {
+      this.logAuditAction({
+        action: merged.enabled
+          ? "تفعيل/تحديث وضع الصيانة الانتقائية (" +
+            merged.services.length +
+            " خدمات، " +
+            merged.sections.length +
+            " أقسام)"
+          : "إيقاف وضع الصيانة الانتقائية",
+        collection: "payment_settings",
+        docId: "v3_maintenance",
+        beforeData: beforeSnap,
+        afterData: merged,
+      }).catch(function () {});
+    }
+    return { ok: true, maintenance: merged };
+  },
+
+  /* --- 2. القاموس السياقي الأوفلاين --- */
+  getGlossary() {
+    return Array.isArray(_v3GlossaryCache) && _v3GlossaryCache.length > 0
+      ? _v3GlossaryCache
+      : DEFAULT_V3_GLOSSARY;
+  },
+
+  async saveGlossary(termsList) {
+    if (!SVU_ADMIN_AUTH.getCurrentAdmin()) {
+      return { ok: false, error: "صلاحية محصورة بالإدارة فقط." };
+    }
+    const clean = (Array.isArray(termsList) ? termsList : [])
+      .filter(function (t) {
+        return t && String(t.term || "").trim();
+      })
+      .slice(0, 400);
+    _v3GlossaryCache = clean;
+    try {
+      localStorage.setItem(SVU_V3_GLOSSARY_CACHE_KEY, JSON.stringify(clean));
+    } catch (e) {}
+    if (svuFirestore) {
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("v3_glossary")
+        .set({ terms: clean, updatedAt: new Date().toISOString() });
+    }
+    window.dispatchEvent(new CustomEvent("svu:v3-glossary-updated"));
+    return { ok: true, terms: clean };
+  },
+
+  async saveGlossaryTerm(termObj) {
+    const term = String(termObj.term || "").trim();
+    const ar = String(termObj.ar || "").trim();
+    if (!term || !ar) {
+      return { ok: false, error: "أدخل المصطلح الإنكليزي وترجمته العربية." };
+    }
+    const list = JSON.parse(JSON.stringify(this.getGlossary()));
+    const record = {
+      id: termObj.id || "gls_" + Date.now().toString(36),
+      term: term,
+      ar: ar,
+      program: termObj.program || "other",
+      explanation: String(termObj.explanation || "").trim(),
+      example: String(termObj.example || "").trim(),
+    };
+    const idx = list.findIndex(function (x) {
+      return x.id === record.id;
+    });
+    if (idx !== -1) list[idx] = record;
+    else list.unshift(record);
+    return this.saveGlossary(list);
+  },
+
+  async deleteGlossaryTerm(termId) {
+    const list = this.getGlossary().filter(function (x) {
+      return x.id !== termId;
+    });
+    return this.saveGlossary(list);
+  },
+
+  /* --- 3. فاحص الإشعارات المكرّرة ببصمة الصورة (Perceptual dHash) + رقم الحوالة --- */
+  computeImageHash(dataUrl) {
+    return new Promise(function (resolve) {
+      if (!dataUrl || typeof dataUrl !== "string") return resolve("");
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const w = 9;
+          const h = 8;
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const pixels = ctx.getImageData(0, 0, w, h).data;
+          let bits = "";
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w - 1; x++) {
+              const i1 = (y * w + x) * 4;
+              const i2 = (y * w + (x + 1)) * 4;
+              const g1 =
+                pixels[i1] * 0.299 + pixels[i1 + 1] * 0.587 + pixels[i1 + 2] * 0.114;
+              const g2 =
+                pixels[i2] * 0.299 + pixels[i2 + 1] * 0.587 + pixels[i2 + 2] * 0.114;
+              bits += g1 > g2 ? "1" : "0";
+            }
+          }
+          let hex = "";
+          for (let i = 0; i < bits.length; i += 4) {
+            hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+          }
+          resolve(hex);
+        } catch (e) {
+          resolve("");
+        }
+      };
+      img.onerror = function () {
+        resolve("");
+      };
+      img.src = dataUrl;
+    });
+  },
+
+  hammingDistanceHex(h1, h2) {
+    if (!h1 || !h2 || h1.length !== h2.length) return 999;
+    let dist = 0;
+    for (let i = 0; i < h1.length; i++) {
+      let x = parseInt(h1[i], 16) ^ parseInt(h2[i], 16);
+      while (x > 0) {
+        dist += x & 1;
+        x >>= 1;
+      }
+    }
+    return dist;
+  },
+
+  findDuplicateReceipt(paymentRef, receiptHash, excludeOrderId) {
+    const cleanRef = String(paymentRef || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]/g, "");
+    const ignoredRefs = ["", "دفعكاملمنالمحفظة", "دفعشخصي/واتساب", "نقدي"];
+    const refCheckable = cleanRef.length >= 4 && !ignoredRefs.includes(cleanRef);
+
+    const matches = [];
+    const orders = SVU_DB.getOrders();
+
+    orders.forEach(function (o) {
+      if (!o || o.id === excludeOrderId) return;
+      const reasons = [];
+
+      if (refCheckable) {
+        const oRef = String(o.paymentRef || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[\s-]/g, "");
+        const oRef2 = String(o.secondPaymentRef || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[\s-]/g, "");
+        if (oRef === cleanRef || oRef2 === cleanRef) {
+          reasons.push("تطابق رقم الإشعار / الحوالة");
+        }
+      }
+
+      if (receiptHash && o.receiptHash) {
+        const dist = SVU_V3_MANAGER.hammingDistanceHex(
+          receiptHash,
+          o.receiptHash,
+        );
+        if (dist <= 6) {
+          reasons.push(
+            dist === 0
+              ? "تطابق تام لبصمة صورة الإشعار (100%)"
+              : "تشابه عالٍ جداً لصورة الإشعار",
+          );
+        }
+      }
+
+      if (reasons.length > 0) {
+        matches.push({ order: o, reasons: reasons });
+      }
+    });
+
+    return matches;
+  },
+
+  /* --- 4. روابط عروض الأسعار الخاصة للمشاريع (Custom Quotes) --- */
+  getQuotes() {
+    return _customQuotesCache;
+  },
+
+  async createQuote(data) {
+    const admin = SVU_ADMIN_AUTH.getCurrentAdmin();
+    if (!admin) return { ok: false, error: "صلاحية محصورة بالإدارة." };
+    const price = Math.max(0, Number(data.customPrice || 0));
+    if (price <= 0) return { ok: false, error: "أدخل سعراً أكبر من صفر." };
+
+    const id =
+      "QT-" +
+      Math.random().toString(36).slice(2, 6).toUpperCase() +
+      Date.now().toString(36).slice(-3).toUpperCase();
+    const validHours = Math.max(1, Number(data.validHours || 48));
+    const expiresAt = new Date(
+      Date.now() + validHours * 3600 * 1000,
+    ).toISOString();
+
+    const quote = {
+      id: id,
+      studentName: String(data.studentName || "").trim(),
+      program: data.program || "",
+      serviceKey: data.serviceKey || "project",
+      serviceTitle: String(
+        data.serviceTitle ||
+          (SVU_SERVICES[data.serviceKey] && SVU_SERVICES[data.serviceKey].name) ||
+          "عرض سعر خاص",
+      ).trim(),
+      courseCode: String(data.courseCode || "").trim(),
+      customPrice: price,
+      depositPercent: Math.min(100, Math.max(10, Number(data.depositPercent || 100))),
+      allowDeposit: Boolean(Number(data.depositPercent || 100) < 100),
+      note: String(data.note || "").trim(),
+      status: "active",
+      expiresAt: expiresAt,
+      createdBy: admin.name,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (svuFirestore) {
+      await svuFirestore.collection("custom_quotes").doc(id).set(quote);
+    }
+    _customQuotesCache = [quote].concat(_customQuotesCache);
+    window.dispatchEvent(new CustomEvent("svu:v3-quotes-updated"));
+
+    const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, "");
+    const quoteUrl = baseUrl + "order-request.html?quote=" + encodeURIComponent(id);
+    return { ok: true, quote: quote, url: quoteUrl };
+  },
+
+  async getQuoteById(quoteId) {
+    const cleanId = String(quoteId || "").trim().toUpperCase();
+    if (!cleanId) return null;
+    const local = _customQuotesCache.find(function (q) {
+      return q.id === cleanId;
+    });
+    if (local) return local;
+    if (!svuFirestore) return null;
+    try {
+      const doc = await svuFirestore.collection("custom_quotes").doc(cleanId).get();
+      return doc.exists ? Object.assign({ id: doc.id }, doc.data()) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async markQuoteUsed(quoteId, orderId, student) {
+    if (!svuFirestore || !quoteId) return;
+    try {
+      await svuFirestore
+        .collection("custom_quotes")
+        .doc(quoteId)
+        .update({
+          status: "used",
+          usedAt: new Date().toISOString(),
+          usedByStudentId: (student && student.studentId) || "",
+          usedByAuthUid:
+            (svuAuth && svuAuth.currentUser && svuAuth.currentUser.uid) || "",
+          orderId: orderId || "",
+        });
+    } catch (e) {}
+  },
+
+  async deleteQuote(quoteId) {
+    if (!SVU_ADMIN_AUTH.getCurrentAdmin() || !svuFirestore) return { ok: false };
+    await svuFirestore.collection("custom_quotes").doc(quoteId).delete();
+    _customQuotesCache = _customQuotesCache.filter(function (q) {
+      return q.id !== quoteId;
+    });
+    window.dispatchEvent(new CustomEvent("svu:v3-quotes-updated"));
+    return { ok: true };
+  },
+
+  /* --- 5. آلة الزمن وسجل التراجع بضغطة زر (Audit Trail & 1-Click Undo) --- */
+  getAuditLogs() {
+    return _adminAuditLogsCache;
+  },
+
+  async logAuditAction(entry) {
+    const admin = SVU_ADMIN_AUTH.getCurrentAdmin();
+    if (!admin || !svuFirestore) return null;
+    const id =
+      "AUD-" +
+      Date.now().toString(36) +
+      "-" +
+      Math.random().toString(36).slice(2, 5);
+    const docData = {
+      id: id,
+      action: String(entry.action || "تعديل إداري"),
+      collection: String(entry.collection || ""),
+      docId: String(entry.docId || ""),
+      beforeData: entry.beforeData || null,
+      afterData: entry.afterData || null,
+      adminId: admin.id,
+      adminName: admin.name,
+      reverted: false,
+      revertedAt: "",
+      revertedBy: "",
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await svuFirestore.collection("admin_audit_logs").doc(id).set(docData);
+    } catch (e) {}
+    return docData;
+  },
+
+  async undoAuditLog(logId) {
+    const admin = SVU_ADMIN_AUTH.getCurrentAdmin();
+    if (!SVU_ADMIN_AUTH.isOwner(admin)) {
+      return { ok: false, error: "ميزة التراجع بضغطة زر محصورة بالمالك فقط." };
+    }
+    const log = _adminAuditLogsCache.find(function (l) {
+      return l.id === logId;
+    });
+    if (!log) return { ok: false, error: "السجل غير موجود." };
+    if (log.reverted) return { ok: false, error: "تم التراجع عن هذا الإجراء مسبقاً." };
+    if (!log.beforeData || !log.collection || !log.docId) {
+      return { ok: false, error: "لا توجد نسخة سابقة قابلة للاستعادة لهذا الإجراء." };
+    }
+
+    try {
+      const cleanRestore = Object.assign({}, log.beforeData);
+      if (log.collection === "orders") {
+        SVU_DB.updateOrder(
+          log.docId,
+          Object.assign({}, cleanRestore, { _skipAudit: true }),
+          "تراجع فوري (آلة الزمن) عن: " + log.action,
+        );
+      } else if (log.collection === "students") {
+        await SVU_AUTH.patchStudentFields(log.docId, cleanRestore);
+      } else if (
+        log.collection === "payment_settings" &&
+        log.docId === "v3_maintenance"
+      ) {
+        await this.saveMaintenance(
+          Object.assign({}, cleanRestore, { _skipAudit: true }),
+        );
+      } else if (svuFirestore) {
+        await svuFirestore
+          .collection(log.collection)
+          .doc(log.docId)
+          .set(cleanRestore, { merge: true });
+      }
+
+      await svuFirestore
+        .collection("admin_audit_logs")
+        .doc(logId)
+        .update({
+          reverted: true,
+          revertedAt: new Date().toISOString(),
+          revertedBy: admin.name,
+        });
+      return { ok: true };
+    } catch (err) {
+      console.error("Undo audit error:", err);
+      return { ok: false, error: "تعذر تنفيذ التراجع على قاعدة البيانات." };
+    }
+  },
+
+  /* --- 6. رادار التسرّب (Drop-off) وكلمات البحث بلا نتائج --- */
+  getInsights() {
+    return _platformInsightsCache;
+  },
+
+  async recordDropOff(serviceKey, eventType) {
+    if (!svuFirestore || !serviceKey || !navigator.onLine) return;
+    const cleanKey = String(serviceKey).replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!cleanKey) return;
+    const field = eventType === "submitted" ? "submitted" : "selected";
+    try {
+      const ref = svuFirestore.collection("platform_insights").doc("drop_off");
+      const patch = { updatedAt: new Date().toISOString() };
+      patch["s_" + cleanKey + "_" + field] =
+        firebase.firestore.FieldValue.increment(1);
+      await ref.set(patch, { merge: true });
+    } catch (e) {}
+  },
+
+  async recordUnansweredQuery(queryText, source) {
+    if (!svuFirestore || !navigator.onLine) return;
+    const clean = String(queryText || "")
+      .trim()
+      .slice(0, 60);
+    if (clean.length < 2) return;
+    const slug =
+      "q_" +
+      encodeURIComponent(clean.toLowerCase())
+        .replace(/%/g, "_")
+        .slice(0, 48);
+    try {
+      const ref = svuFirestore
+        .collection("platform_insights")
+        .doc("unanswered_queries");
+      const patch = { updatedAt: new Date().toISOString() };
+      patch[slug] = {
+        term: clean,
+        source: String(source || "glossary"),
+        at: new Date().toISOString(),
+      };
+      await ref.set(patch, { merge: true });
+    } catch (e) {}
+  },
+
+  async clearInsights(docName) {
+    if (!SVU_ADMIN_AUTH.isOwner() || !svuFirestore) return { ok: false };
+    const target =
+      docName === "unanswered_queries" ? "unanswered_queries" : "drop_off";
+    await svuFirestore
+      .collection("platform_insights")
+      .doc(target)
+      .set({ updatedAt: new Date().toISOString() });
+    return { ok: true };
+  },
+
+  /* --- 7. مزامنة تقييمات الضيوف (من guest_tracks إلى orders تلقائياً للإدارة) --- */
+  async syncGuestRatingsIntoOrders() {
+    if (!SVU_ADMIN_AUTH.getCurrentAdmin() || !svuFirestore) return 0;
+    try {
+      const snap = await svuFirestore
+        .collection("guest_tracks")
+        .where("rating", ">", 0)
+        .get();
+      let synced = 0;
+      snap.forEach(function (doc) {
+        const g = doc.data() || {};
+        if (!g.orderId || !g.rating) return;
+        const ord = SVU_DB.getOrderById(g.orderId);
+        if (ord && !ord.rating) {
+          SVU_DB.updateOrder(
+            ord.id,
+            {
+              rating: Number(g.rating),
+              ratingComment: g.ratingComment || "",
+              ratedAt: g.ratedAt || new Date().toISOString(),
+              _skipAudit: true,
+            },
+            "وصول تقييم الطالب عبر رابط المتابعة (" + g.rating + "/5 نجوم)",
+            { name: (ord.studentName || "طالب") + " (رابط متابعة)", username: "guest" },
+          );
+          synced += 1;
+        }
+      });
+      return synced;
+    } catch (e) {
+      return 0;
+    }
+  },
+
+  /* --- 8. حاسبة هامش الربح الصافي السرية للمالك --- */
+  calculateOrderNetProfit(params) {
+    const price = Math.max(0, Number(params.price || 0));
+    const discount =
+      Math.max(0, Number(params.couponDiscount || 0)) +
+      Math.max(0, Number(params.personalDiscount || 0)) +
+      Math.max(0, Number(params.loyaltyDiscount || 0));
+    const extraCost = Math.max(0, Number(params.extraCost || 0));
+
+    let commission = 0;
+    if (typeof params.manualCommission === "number") {
+      commission = Math.max(0, params.manualCommission);
+    } else if (params.assignedAdminId) {
+      const adm = SVU_ADMIN_AUTH.getAdmins().find(function (a) {
+        return a.id === params.assignedAdminId;
+      });
+      if (adm && Number(adm.commissionValue || 0) > 0) {
+        commission =
+          adm.commissionType === "fixed"
+            ? Number(adm.commissionValue)
+            : Math.round((price * Number(adm.commissionValue)) / 100);
+      }
+    }
+
+    const netSyp = price - commission - extraCost;
+    const netUsd = SVU_CONFIG.exchangeRateEnabled
+      ? convertSypToUsd(Math.max(0, netSyp), params.exchangeRate)
+      : 0;
+    const marginPct = price > 0 ? Math.round((netSyp / price) * 100) : 0;
+
+    return {
+      grossPrice: price,
+      discountsGiven: discount,
+      adminCommission: commission,
+      extraCost: extraCost,
+      netProfitSyp: netSyp,
+      netProfitUsd: netUsd,
+      marginPercent: marginPct,
+    };
+  },
+
+  /* --- 9. مراقب صحة Firebase ومنظّف الإشعارات القديمة + تذكير النسخ الاحتياطي --- */
+  getSecurityMeta() {
+    return Object.assign({}, _adminSecurityCache);
+  },
+
+  async markBackupDone() {
+    const nowIso = new Date().toISOString();
+    _adminSecurityCache.lastBackupAt = nowIso;
+    if (svuFirestore && SVU_ADMIN_AUTH.getCurrentAdmin()) {
+      await svuFirestore
+        .collection("payment_settings")
+        .doc("admin_security")
+        .set({ lastBackupAt: nowIso }, { merge: true });
+    }
+    window.dispatchEvent(new CustomEvent("svu:v3-security-updated"));
+  },
+
+  estimateStorageStats() {
+    const orders = SVU_DB.getOrders();
+    const students = SVU_AUTH.getStudents();
+    let receiptImagesCount = 0;
+    let receiptBytes = 0;
+    let teaserBytes = 0;
+    let oldDoneReceiptsCount = 0;
+    const cutoffMs = Date.now() - 180 * 24 * 60 * 60 * 1000;
+
+    orders.forEach(function (o) {
+      if (o.receiptImage) {
+        receiptImagesCount += 1;
+        receiptBytes += String(o.receiptImage).length;
+        if (
+          (o.status === "done" || o.status === "cancelled") &&
+          new Date(o.createdAt || 0).getTime() < cutoffMs
+        ) {
+          oldDoneReceiptsCount += 1;
+        }
+      }
+      if (o.secondPaymentImage) {
+        receiptImagesCount += 1;
+        receiptBytes += String(o.secondPaymentImage).length;
+      }
+      if (o.teaserImage) {
+        teaserBytes += String(o.teaserImage).length;
+      }
+    });
+
+    const approxOrdersKb = Math.round(
+      JSON.stringify(orders).length / 1024,
+    );
+    const approxStudentsKb = Math.round(
+      JSON.stringify(students).length / 1024,
+    );
+    const lastBackupAt = _adminSecurityCache.lastBackupAt || "";
+    const daysSinceBackup = lastBackupAt
+      ? Math.floor((Date.now() - new Date(lastBackupAt).getTime()) / 86400000)
+      : 999;
+
+    return {
+      ordersCount: orders.length,
+      studentsCount: students.length,
+      receiptImagesCount: receiptImagesCount,
+      receiptMb: Number((receiptBytes / (1024 * 1024)).toFixed(2)),
+      teaserMb: Number((teaserBytes / (1024 * 1024)).toFixed(2)),
+      totalApproxMb: Number(
+        ((approxOrdersKb + approxStudentsKb) / 1024).toFixed(2),
+      ),
+      oldDoneReceiptsCount: oldDoneReceiptsCount,
+      lastBackupAt: lastBackupAt,
+      daysSinceBackup: daysSinceBackup,
+      backupOverdue: daysSinceBackup >= 7,
+    };
+  },
+
+  async cleanOldReceiptImages(olderThanDays) {
+    if (!SVU_ADMIN_AUTH.isFounder() || !svuFirestore) {
+      return { ok: false, error: "هذه العملية محصورة بالمالك المؤسّس فقط." };
+    }
+    const days = Math.max(30, Number(olderThanDays || 180));
+    const cutoffMs = Date.now() - days * 86400000;
+    const targets = SVU_DB.getOrders().filter(function (o) {
+      return (
+        (o.status === "done" || o.status === "cancelled") &&
+        (o.receiptImage || o.secondPaymentImage || o.teaserImage) &&
+        new Date(o.createdAt || 0).getTime() < cutoffMs
+      );
+    });
+
+    let cleaned = 0;
+    for (let i = 0; i < targets.length; i++) {
+      await svuFirestore.collection("orders").doc(targets[i].id).update({
+        receiptImage: "",
+        secondPaymentImage: "",
+        teaserImage: "",
+      });
+      cleaned += 1;
+    }
+
+    const nowIso = new Date().toISOString();
+    _adminSecurityCache.lastStorageCleanAt = nowIso;
+    await svuFirestore
+      .collection("payment_settings")
+      .doc("admin_security")
+      .set({ lastStorageCleanAt: nowIso }, { merge: true });
+
+    return { ok: true, cleanedCount: cleaned };
+  },
+};
+
+/* =========================================================
    أداة الترحيل الانتقائية والتحصين إلى Firebase Auth (SVU_AUTH_MIGRATION)
-   تتيح للمالك المؤسّس اختيار الطلاب المراد ترحيلهم بدقة قبل قفل قواعد Firestore
    ========================================================= */
 const SVU_AUTH_MIGRATION = {
   _openStudentSelectionDialog(studentsList, ordersList) {
@@ -6351,7 +7840,6 @@ const SVU_AUTH_MIGRATION = {
         ")",
     );
 
-    // 1. جلب كل الطلاب والطلبات من Firestore
     const studentsSnap = await svuFirestore.collection("students").get();
     const ordersSnap = await svuFirestore.collection("orders").get();
     const allStudents = [];
@@ -6371,7 +7859,6 @@ const SVU_AUTH_MIGRATION = {
         " طلب.",
     );
 
-    // 2. فتح نافذة الاختيار الانتقائي للمالك
     const choice = await this._openStudentSelectionDialog(
       allStudents,
       allOrders,
@@ -6386,7 +7873,6 @@ const SVU_AUTH_MIGRATION = {
     let ordersLinked = 0;
     let deletedUnselected = 0;
 
-    // 3. ترحيل الطلاب المختارين فقط
     for (let i = 0; i < allStudents.length; i++) {
       const stu = allStudents[i];
       const oldDocId = stu.id;
@@ -6470,7 +7956,6 @@ const SVU_AUTH_MIGRATION = {
         }
       }
 
-      // 4. تجهيز مستند الطالب النظيف (بدون حقل password نهائياً) وحفظه تحت المعرّف uid
       const cleanStudentDoc = Object.assign({}, stu, {
         id: uid,
         authUid: uid,
@@ -6494,7 +7979,6 @@ const SVU_AUTH_MIGRATION = {
       await _syncStudentLoginIndex(cleanStudentDoc);
       migratedCount += 1;
 
-      // 5. ربط جميع طلبات هذا الطالب بمعرّف authUid الجديد
       const stuOrders = allOrders.filter(function (o) {
         return (
           o.studentAccountId === oldDocId ||
@@ -6538,7 +8022,6 @@ const SVU_AUTH_MIGRATION = {
       );
     }
 
-    // 6. تنظيف مستند catalog من مصفوفة admins وكلمات المرور نهائياً
     try {
       await svuFirestore
         .collection("payment_settings")
@@ -6549,7 +8032,6 @@ const SVU_AUTH_MIGRATION = {
       log("معلومة: مستند catalog نظيف بالفعل من مصفوفة admins.");
     }
 
-    // 7. التأكد من نظافة مستند المالك المؤسّس داخل admins/{founderUid}
     try {
       const founderEmail = String(
         svuAuth.currentUser.email || "",
@@ -6578,20 +8060,6 @@ const SVU_AUTH_MIGRATION = {
       log("✓ تم توثيق حساب المالك المؤسّس وحمايته في admins/" + founderUid);
     } catch (e) {}
 
-    log("====================================");
-    log(
-      "اكتمل التحصين بنجاح! المرحّلون: " +
-        migratedCount +
-        " • الطلبات المربوطة: " +
-        ordersLinked +
-        (deletedUnselected > 0
-          ? " • الحسابات التجريبية المحذوفة: " + deletedUnselected
-          : ""),
-    );
-    log(
-      "الخطوة الأخيرة: انسخ Founder UID أعلاه والصقه في قواعد Firestore المشدّدة ثم اضغط Publish.",
-    );
-
     return {
       ok: true,
       migratedCount: migratedCount,
@@ -6602,12 +8070,12 @@ const SVU_AUTH_MIGRATION = {
 };
 
 /* =========================================================
-   النسخ الاحتياطي والاستعادة الكاملة (حصري للمالك المؤسّس - SVU_BACKUP)
+   النسخ الاحتياطي والاستعادة الكاملة (حصري للمالك المؤسّس - SVU_BACKUP v3)
    ========================================================= */
 const SVU_BACKUP = {
   buildBackupObject() {
     return {
-      schemaVersion: "svu-backup-v2",
+      schemaVersion: "svu-backup-v3",
       exportedAt: new Date().toISOString(),
       exportedBy: SVU_ADMIN_AUTH.getCurrentAdmin()
         ? SVU_ADMIN_AUTH.getCurrentAdmin().name
@@ -6626,6 +8094,9 @@ const SVU_BACKUP = {
       v2Exams: JSON.parse(JSON.stringify(_v2ExamsCache)),
       v2Portfolio: JSON.parse(JSON.stringify(_v2PortfolioCache)),
       v2Community: JSON.parse(JSON.stringify(_v2CommunityCache)),
+      v3Glossary: JSON.parse(JSON.stringify(_v3GlossaryCache)),
+      v3Maintenance: JSON.parse(JSON.stringify(_v3MaintenanceCache)),
+      customQuotes: JSON.parse(JSON.stringify(_customQuotesCache)),
     };
   },
 
@@ -6651,6 +8122,7 @@ const SVU_BACKUP = {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    SVU_V3_MANAGER.markBackupDone().catch(function () {});
     return {
       ok: true,
       counts: { students: data.students.length, orders: data.orders.length },
@@ -6666,7 +8138,9 @@ const SVU_BACKUP = {
     }
     if (
       !parsed ||
-      !["svu-backup-v1", "svu-backup-v2"].includes(parsed.schemaVersion)
+      !["svu-backup-v1", "svu-backup-v2", "svu-backup-v3"].includes(
+        parsed.schemaVersion,
+      )
     ) {
       return {
         ok: false,
@@ -6743,6 +8217,14 @@ const SVU_BACKUP = {
       }
       if (parsed.v2Community) {
         await SVU_V2_MANAGER.saveCommunity(parsed.v2Community);
+      }
+      if (Array.isArray(parsed.v3Glossary)) {
+        await SVU_V3_MANAGER.saveGlossary(parsed.v3Glossary);
+      }
+      if (parsed.v3Maintenance) {
+        await SVU_V3_MANAGER.saveMaintenance(
+          Object.assign({}, parsed.v3Maintenance, { _skipAudit: true }),
+        );
       }
 
       return { ok: true };
@@ -7050,7 +8532,7 @@ function formatArabicDateTime(dateStr) {
 }
 
 /* =========================================================
-   شريط مراقبة الاتصال بالإنترنت (Offline Banner)
+   شريط مراقبة الاتصال بالإنترنت والشبكات الضعيفة 3G (Offline & 3G Banner)
    ========================================================= */
 function initNetworkStatusBanner() {
   if (document.getElementById("svuOfflineBanner")) return;
@@ -7068,7 +8550,7 @@ function initNetworkStatusBanner() {
     banner.classList.remove("is-online");
     banner.innerHTML =
       '<i class="bi bi-wifi-off fs-6"></i>' +
-      "<span>لا يتوفر اتصال بالإنترنت حالياً — يتم عرض البيانات المحفوظة مؤقتاً</span>";
+      "<span>تعمل الآن بدون إنترنت — بياناتك وأدواتك الأكاديمية متاحة، وستتم المزامنة تلقائياً عند العودة</span>";
     banner.classList.add("show");
     window.dispatchEvent(
       new CustomEvent("svu:network-change", { detail: { online: false } }),
@@ -7341,7 +8823,6 @@ function svuPrompt(options) {
 
 /* =========================================================
    محرك الصوت والنغمات والتنبيه اللحظي داخل التطبيق (Web Audio API)
-   يعمل في المتصفح وتطبيق APK حتى لو كانت إشعارات النظام محظورة
    ========================================================= */
 let _svuAudioCtx = null;
 let _svuLastAlertStamp = 0;
@@ -7371,7 +8852,6 @@ function _unlockSvuAudio() {
   } catch (e) {}
 }
 
-// فك قفل الصوت تلقائياً مع أول لمسة أو نقرة للمستخدم داخل التطبيق
 ["pointerdown", "touchstart", "click", "keydown"].forEach(function (evtName) {
   window.addEventListener(evtName, _unlockSvuAudio, {
     once: true,
@@ -7430,19 +8910,16 @@ function playNotificationSound(type, forcePlay) {
     };
 
     if (soundType === "order") {
-      // نغمة رنين واضحة ومميزة للطلبات الجديدة (للإدارة)
       playNote(880, 0.0, 0.14, 0.36, "triangle");
       playNote(1174.66, 0.13, 0.16, 0.36, "triangle");
       playNote(1318.51, 0.27, 0.24, 0.38, "sine");
       playNote(880, 0.55, 0.14, 0.34, "triangle");
       playNote(1318.51, 0.69, 0.28, 0.38, "sine");
     } else if (soundType === "notif" || soundType === "status") {
-      // نغمة إشعار حديثة صافية (تعمل للطالب عند أي إشعار أو تحديث حالة)
       playNote(659.25, 0.0, 0.16, 0.34, "triangle");
       playNote(987.77, 0.12, 0.26, 0.36, "sine");
       playNote(1318.51, 0.24, 0.32, 0.24, "sine");
     } else if (soundType === "success") {
-      // نغمة نجاح مبهجة (تأكيد طلب / جهوزية حل)
       playNote(523.25, 0.0, 0.14, 0.32, "triangle");
       playNote(659.25, 0.11, 0.14, 0.34, "triangle");
       playNote(783.99, 0.22, 0.16, 0.36, "sine");
@@ -7454,7 +8931,6 @@ function playNotificationSound(type, forcePlay) {
   } catch (e) {}
 }
 
-// مستمع لحظي عام يشغّل النغمة والاهتزاز والبانر تلقائياً عند وصول أي إشعار أو تحديث طلب
 function _initRealtimeInAppAlerts() {
   if (window._svuRealtimeAlertsBound) return;
   window._svuRealtimeAlertsBound = true;
@@ -7526,7 +9002,7 @@ function _initRealtimeInAppAlerts() {
 _initRealtimeInAppAlerts();
 
 /* =========================================================
-   نظام الإشعارات الداخلية المنبثقة (Toast + إشعارات مخصّصة حسب حالة الطلب)
+   نظام الإشعارات الداخلية المنبثقة (Toast)
    ========================================================= */
 function showToast(message, type, title) {
   const toastType = type || "success";
@@ -7599,30 +9075,31 @@ function showStatusPopupNotification(statusKey, orderId, customText) {
   showToast(bodyText, st.toastType || "info", heading);
 }
 
-// تفعيل شريط مراقبة الإنترنت فور جاهزية DOM
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initNetworkStatusBanner);
 } else {
   initNetworkStatusBanner();
 }
 
-// بدء الاتصال السحابي فور تحميل الملف
 SVU_CLOUD.ready = SVU_CLOUD.init();
 
-// تسجيل تطبيق الويب التقدّمي (PWA)
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js").catch(function (err) {
-      console.log("PWA ServiceWorker skipped:", err);
-    });
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(function (reg) {
+        if (reg && reg.waiting) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      })
+      .catch(function (err) {
+        console.log("PWA ServiceWorker skipped:", err);
+      });
   });
 }
 
 /* =========================================================
    إدارة زر الرجوع وإيماءة السحب على الموبايل وتطبيق الـ APK
-   - يُغلق البوت الذكي أو النوافذ المنبثقة (Modals) بدل الخروج
-   - يرجع للرئيسية من الصفحات الفرعية بسلاسة
-   - بالصفحة الرئيسية: ضغطتين متتاليتين للخروج مع تنبيه لطيف
    ========================================================= */
 (function initSvuMobileBackHandler() {
   const isMobileOrApp =
@@ -7684,7 +9161,6 @@ if ("serviceWorker" in navigator) {
     }
   };
 
-  // 1. تفعيل الحارس عند التحميل + بعد أول لمسة (لضمان العمل على أحدث إصدارات WebView وChrome)
   ensureHomeGuard();
   ensureSubpageGuard();
   const armOnce = () => {
@@ -7693,7 +9169,6 @@ if ("serviceWorker" in navigator) {
   };
   window.addEventListener("pointerdown", armOnce, { passive: true });
 
-  // 2. ربط كل نوافذ Bootstrap (حاسبة النجاح، الخطة، المحاكي، القوائم الجانبية...)
   document.addEventListener("shown.bs.modal", () => pushOverlayState("modal"));
   document.addEventListener("hidden.bs.modal", () =>
     popOverlayStateIfManual("modal"),
@@ -7705,7 +9180,6 @@ if ("serviceWorker" in navigator) {
     popOverlayStateIfManual("offcanvas"),
   );
 
-  // 3. ربط لوحة المساعد الذكي العائم (Smart Bot) تلقائياً
   const watchSmartBot = () => {
     const botPanel = document.getElementById("svuSmartBotPanel");
     if (!botPanel || botPanel.dataset.backWatched) return;
@@ -7729,14 +9203,12 @@ if ("serviceWorker" in navigator) {
     watchSmartBot();
   }
 
-  // 4. التعامل مع كبسة الرجوع أو سحب الإيماءة
   window.addEventListener("popstate", (e) => {
     if (_ignoreNextPop) {
       _ignoreNextPop = false;
       return;
     }
 
-    // أولوية 1: إغلاق المساعد الذكي إذا كان مفتوحاً
     const botPanel = document.getElementById("svuSmartBotPanel");
     if (botPanel && !botPanel.classList.contains("d-none")) {
       _closingViaBack = true;
@@ -7744,7 +9216,6 @@ if ("serviceWorker" in navigator) {
       return;
     }
 
-    // أولوية 2: إغلاق أي نافذة Modal مفتوحة
     const openModals = document.querySelectorAll(".modal.show");
     if (openModals.length > 0 && window.bootstrap?.Modal) {
       const topModal = openModals[openModals.length - 1];
@@ -7753,7 +9224,6 @@ if ("serviceWorker" in navigator) {
       return;
     }
 
-    // أولوية 3: إغلاق أي قائمة جانبية Offcanvas مفتوحة
     const openOffcanvas = document.querySelectorAll(".offcanvas.show");
     if (openOffcanvas.length > 0 && window.bootstrap?.Offcanvas) {
       const topOff = openOffcanvas[openOffcanvas.length - 1];
@@ -7762,17 +9232,15 @@ if ("serviceWorker" in navigator) {
       return;
     }
 
-    // أولوية 4: بالصفحات الفرعية إذا ما في صفحة سابقة، ارجع للرئيسية بدل الخروج
     if (!isHomePage && e.state?.svuSubBase) {
       location.replace("index.html");
       return;
     }
 
-    // أولوية 5: بالصفحة الرئيسية — ضغطتين للخروج خلال ثانيتين
     if (isHomePage && e.state?.svuBase) {
       const now = Date.now();
       if (now - _lastBackPressAt < 2200) {
-        history.back(); // خروج حقيقي بالضغطة الثانية
+        history.back();
         return;
       }
       _lastBackPressAt = now;
@@ -7786,4 +9254,4 @@ if ("serviceWorker" in navigator) {
     }
   });
 })();
-/* === نهاية ملف assets/js/data.js (الإصدار v2.4 المحصّن الكامل) === */
+/* === نهاية ملف assets/js/data.js (الإصدار v3.0 المحصّن الكامل) === */

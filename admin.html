@@ -38,7 +38,7 @@
 
     <style>
       /* =========================================================
-         تنسيقات لوحة التحكم — ستايل الأصيل المبسط v2.0 (نهاري + ليلي)
+         تنسيقات لوحة التحكم — ستايل الأصيل المبسط v3.0 (نهاري + ليلي)
          ========================================================= */
       .admin-lock-screen {
         min-height: 100vh;
@@ -278,7 +278,7 @@
         justify-content: center;
       }
 
-      /* --- تنسيقات ميزات v2.0 (الكانبان + حلقات الإنجاز + Ctrl+K + الشات) --- */
+      /* --- تنسيقات ميزات v2.0 + v3.0 (الكانبان + حلقات الإنجاز + Ctrl+K + الشات) --- */
       .kanban-board {
         display: grid;
         grid-template-columns: repeat(4, minmax(245px, 1fr));
@@ -329,7 +329,6 @@
         box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
       }
 
-      /* حلقات الإنجاز الدائرية المتحركة */
       .svu-ring-wrap {
         position: relative;
         width: 82px;
@@ -365,7 +364,6 @@
         font-size: 0.88rem;
       }
 
-      /* زر البحث الخاطف Ctrl+K */
       .cmd-k-trigger {
         display: inline-flex;
         align-items: center;
@@ -402,7 +400,6 @@
         border-color: rgba(245, 158, 11, 0.35);
       }
 
-      /* شات الطلب الداخلي */
       .order-chat-stream {
         max-height: 240px;
         overflow-y: auto;
@@ -607,12 +604,22 @@
               >
             </div>
             <div class="text-muted" style="font-size: 0.72rem">
-              لوحة إدارة المرشد الأكاديمي
+              لوحة إدارة المرشد الأكاديمي v3.0
             </div>
           </div>
         </div>
 
         <div class="svu-header-actions">
+          <button
+            type="button"
+            class="svu-icon-btn"
+            onclick="
+              window.SVU_ADMIN_V3 && window.SVU_ADMIN_V3.pinLock.lockScreen()
+            "
+            title="قفل سريع برمز PIN (Alt+L)"
+          >
+            <i class="bi bi-shield-lock-fill text-warning"></i>
+          </button>
           <button
             type="button"
             class="svu-icon-btn"
@@ -646,9 +653,9 @@
           <button
             type="button"
             class="svu-icon-btn text-danger admin-logout-btn"
-            title="قفل اللوحة"
+            title="تسجيل الخروج"
           >
-            <i class="bi bi-lock-fill"></i>
+            <i class="bi bi-box-arrow-right"></i>
           </button>
         </div>
       </header>
@@ -691,6 +698,17 @@
             <span
               ><i class="bi bi-speedometer2 me-2"></i> الإحصائيات العامة</span
             >
+          </button>
+          <button
+            class="admin-nav-btn"
+            data-section="v3-hub"
+            data-perm="viewOverview"
+          >
+            <span
+              ><i class="bi bi-stars me-2 text-warning"></i> مركز أدوات
+              v3.0</span
+            >
+            <span class="badge bg-warning text-dark rounded-pill">جديد</span>
           </button>
           <button
             class="admin-nav-btn"
@@ -782,6 +800,16 @@
           </button>
           <button
             type="button"
+            class="btn btn-success btn-sm w-100 mt-2 mb-1 fw-bold rounded-3"
+            data-bs-dismiss="offcanvas"
+            onclick="
+              window.SVU_ADMIN_V3 && window.SVU_ADMIN_V3.manualOrder.openModal()
+            "
+          >
+            <i class="bi bi-whatsapp me-1"></i> + إضافة طلب يدوي / واتساب
+          </button>
+          <button
+            type="button"
             id="adminSidebarMotionBtn"
             class="btn btn-outline-info btn-sm w-100 mb-1 rounded-3"
             onclick="toggleAdminMotionFromSidebar(this)"
@@ -832,7 +860,7 @@
             <div>
               <div class="fw-bold fs-6 lh-1">المرشد الأكاديمي</div>
               <small class="text-warning opacity-75"
-                >لوحة إدارة المنصة v2.0</small
+                >لوحة إدارة المنصة v3.0</small
               >
             </div>
           </div>
@@ -846,6 +874,17 @@
               <span
                 ><i class="bi bi-speedometer2 me-2"></i> الإحصائيات العامة</span
               >
+            </button>
+            <button
+              class="admin-nav-btn"
+              data-section="v3-hub"
+              data-perm="viewOverview"
+            >
+              <span
+                ><i class="bi bi-stars me-2 text-warning"></i> مركز أدوات
+                v3.0</span
+              >
+              <span class="badge bg-warning text-dark rounded-pill">v3</span>
             </button>
             <button
               class="admin-nav-btn"
@@ -1010,6 +1049,18 @@
 
               <button
                 type="button"
+                class="svu-icon-btn"
+                onclick="
+                  window.SVU_ADMIN_V3 &&
+                    window.SVU_ADMIN_V3.pinLock.lockScreen()
+                "
+                title="قفل الشاشة السريع برمز PIN (Alt+L)"
+              >
+                <i class="bi bi-shield-lock-fill text-warning"></i>
+              </button>
+
+              <button
+                type="button"
                 class="svu-icon-btn admin-bell-btn"
                 onclick="switchAdminSection('notifications')"
                 title="مركز الإشعارات والإرسال الجماعي"
@@ -1057,6 +1108,19 @@
                 <ul
                   class="dropdown-menu dropdown-menu-end shadow border-0 mt-2"
                 >
+                  <li>
+                    <button
+                      type="button"
+                      class="dropdown-item small py-2"
+                      onclick="
+                        window.SVU_ADMIN_V3 &&
+                          window.SVU_ADMIN_V3.pinLock.openSetupModal(false)
+                      "
+                    >
+                      <i class="bi bi-key-fill text-warning me-1"></i> إعداد رمز
+                      القفل السريع (PIN)
+                    </button>
+                  </li>
                   <li id="topbarOwnerTeamItem" class="d-none">
                     <button
                       type="button"
@@ -1086,7 +1150,7 @@
             <div id="adminSkyHeaderWrap" class="mb-3"></div>
 
             <!-- =====================================================
-               القسم 1: لوحة الإحصائيات العامة + حلقات الإنجاز + الرسوم البيانية
+               القسم 1: لوحة الإحصائيات العامة + شريط الوصول السريع v3.0 + الرسوم البيانية
                ===================================================== -->
             <section id="section-overview" class="admin-section">
               <div
@@ -1128,6 +1192,9 @@
                   </button>
                 </div>
               </div>
+
+              <!-- شريط الوصول السريع لأدوات v3.0 (طلب يدوي + أدوات v3 + الصيانة + تنبيه التكرار + القفل) -->
+              <div id="adminV3QuickBar" class="mb-3"></div>
 
               <!-- احتفالية «صفر طلبات معلّقة» (تظهر تلقائياً عند إنهاء كل الطلبات المعلّقة) -->
               <div
@@ -1374,7 +1441,7 @@
             </section>
 
             <!-- =====================================================
-               القسم 2: مركز الإشعارات الدائم والإرسال الجماعي (بدون OneSignal)
+               القسم 2: مركز الإشعارات الدائم والإرسال الجماعي
                ===================================================== -->
             <section id="section-notifications" class="admin-section d-none">
               <div
@@ -1453,6 +1520,9 @@
                             تسجيل طلاب جدد
                           </option>
                           <option value="order_created">طلبات جديدة</option>
+                          <option value="manual_order">
+                            طلبات يدوية / واتساب
+                          </option>
                           <option value="order_edited">
                             تعديلات الطلبات قبل الإنجاز
                           </option>
@@ -1666,6 +1736,50 @@
               </div>
             </section>
             <!-- === نهاية الجزء 1 من 4 لملف admin.html === -->
+             <!-- =====================================================
+               القسم الجديد (v3.0): مركز أدوات الإدارة المتقدّمة (Command Hub)
+               ===================================================== -->
+            <section id="section-v3-hub" class="admin-section d-none">
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
+              >
+                <div>
+                  <h3 class="fw-bold mb-1">
+                    <i class="bi bi-stars text-warning me-1"></i> مركز أدوات
+                    الإدارة المتقدّمة (v3.0)
+                  </h3>
+                  <p class="text-muted small mb-0">
+                    جميع أدوات التشغيل، الحماية، التسويق، والتحليلات المتقدّمة
+                    بضغطة زر واحدة مع شارات تنبيه حيّة
+                  </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-success btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.manualOrder.openModal()
+                    "
+                  >
+                    <i class="bi bi-whatsapp me-1"></i> + إضافة طلب يدوي
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm fw-semibold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.hub.refreshAll()
+                    "
+                  >
+                    <i class="bi bi-arrow-clockwise me-1"></i> تحديث الشارات
+                  </button>
+                </div>
+              </div>
+
+              <div id="adminV3HubContainer"></div>
+            </section>
+
             <!-- =====================================================
                القسم 3: إدارة الطلبات الواردة (جدول + كانبان بالسحب والإفلات)
                ===================================================== -->
@@ -1681,6 +1795,28 @@
                   </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-success btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.manualOrder.openModal()
+                    "
+                  >
+                    <i class="bi bi-whatsapp me-1"></i> + طلب يدوي
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm fw-semibold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.dispatcher.openModal()
+                    "
+                    title="ترشيح أفضل مشرف متاح للطلبات غير المسندة"
+                  >
+                    <i class="bi bi-diagram-3-fill me-1"></i> الموزّع الذكي
+                  </button>
+
                   <!-- تبديل طريقة العرض: جدول أو كانبان -->
                   <div
                     id="ordersViewToggleGroup"
@@ -1904,14 +2040,27 @@
                     الشلّة الجماعية، وأكّدها لتفعيل العمل أو فتح التحميل
                   </p>
                 </div>
-                <button
-                  type="button"
-                  class="btn btn-success btn-sm fw-semibold rounded-3 excel-export-btn"
-                  onclick="exportPaymentsToExcel()"
-                >
-                  <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير
-                  الدفعات
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.fraudGuard.openModal()
+                    "
+                  >
+                    <i class="bi bi-shield-exclamation me-1"></i> فاحص الإشعارات
+                    المكرّرة
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-success btn-sm fw-semibold rounded-3 excel-export-btn"
+                    onclick="exportPaymentsToExcel()"
+                  >
+                    <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير
+                    الدفعات
+                  </button>
+                </div>
               </div>
 
               <!-- غرف «طلب الشلّة» والكروبات الجماعية (لا يبدأ العمل قبل دفع الجميع) -->
@@ -1971,6 +2120,17 @@
                   </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-warning text-dark btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.winBack.openModal()
+                    "
+                  >
+                    <i class="bi bi-arrow-repeat me-1"></i> رادار استرجاع الـ
+                    VIP
+                  </button>
                   <button
                     type="button"
                     id="exportStudentsBtn"
@@ -2051,14 +2211,41 @@
                القسم 6: الخدمات + الأفرع + سعر الصرف والكوبونات + الموقع والروابط
                ===================================================== -->
             <section id="section-catalog" class="admin-section d-none">
-              <div class="mb-3">
-                <h3 class="fw-bold mb-1">
-                  الخدمات وسعر الصرف والكوبونات والموقع
-                </h3>
-                <p class="text-muted small mb-0">
-                  تحكّم كامل بالخدمات، الأفرع، سعر صرف الدولار، أكواد الحسم،
-                  ونظام العربون وروابط التواصل بدون فتح الكود
-                </p>
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
+              >
+                <div>
+                  <h3 class="fw-bold mb-1">
+                    الخدمات وسعر الصرف والكوبونات والموقع
+                  </h3>
+                  <p class="text-muted small mb-0">
+                    تحكّم كامل بالخدمات، الأفرع، سعر صرف الدولار، أكواد الحسم،
+                    ونظام العربون وروابط التواصل بدون فتح الكود
+                  </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.customQuotes.openModal()
+                    "
+                  >
+                    <i class="bi bi-link-45deg me-1"></i> روابط عرض السعر الخاص
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-warning text-dark btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.maintenanceSwitch.openModal()
+                    "
+                  >
+                    <i class="bi bi-cone-striped me-1"></i> مفتاح الصيانة
+                    المتعدد
+                  </button>
+                </div>
               </div>
 
               <ul
@@ -3107,7 +3294,7 @@
               </div>
             </section>
             <!-- === نهاية الجزء 2 من 4 لملف admin.html === -->
-            <!-- =====================================================
+             <!-- =====================================================
                القسم 7: مركز التحكم الشامل بكل ميزات المنصة وصفحة التنزيل
                ===================================================== -->
             <section id="section-master-control" class="admin-section d-none">
@@ -3124,14 +3311,46 @@
                     وعجلة الحظ بدون لمس الكود أبداً
                   </p>
                 </div>
-                <button
-                  type="button"
-                  id="mcQuickSaveAllBtn"
-                  class="btn btn-accent fw-bold px-4 rounded-3"
-                >
-                  <i class="bi bi-cloud-check-fill me-1"></i> حفظ كل التغييرات
-                  ونشرها فوراً
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-warning text-dark btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.maintenanceSwitch.openModal()
+                    "
+                  >
+                    <i class="bi bi-cone-striped me-1"></i> الصيانة المتعددة
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.sandbox.openModal()
+                    "
+                  >
+                    <i class="bi bi-phone-fill me-1"></i> معاينة الموبايل
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-dark btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.audit.openModal()
+                    "
+                  >
+                    <i class="bi bi-clock-history me-1"></i> آلة الزمن
+                  </button>
+                  <button
+                    type="button"
+                    id="mcQuickSaveAllBtn"
+                    class="btn btn-accent fw-bold px-4 rounded-3"
+                  >
+                    <i class="bi bi-cloud-check-fill me-1"></i> حفظ كل التغييرات
+                    ونشرها فوراً
+                  </button>
+                </div>
               </div>
 
               <ul
@@ -3460,7 +3679,7 @@
                           id="mcAppVersionInput"
                           class="form-control fw-bold"
                           dir="ltr"
-                          placeholder="2.0"
+                          placeholder="3.0"
                         />
                       </div>
                       <div class="col-md-5">
@@ -3564,7 +3783,7 @@
                           type="text"
                           id="mcAppUpdateNoticeInput"
                           class="form-control"
-                          placeholder="مثال: تحديث جديد يتضمن حاسبة النجاح والخطة الدراسية!"
+                          placeholder="مثال: تحديث جديد يتضمن رادار الجلسات والقاموس الأوفلاين!"
                         />
                       </div>
                       <div class="col-md-6">
@@ -4146,18 +4365,44 @@
             </section>
 
             <!-- =====================================================
-               القسم 8: إدارة محتوى الأدوات والمجتمع (v2.0 Content & Community)
+               القسم 8: إدارة محتوى الأدوات والمجتمع (v2.0 + v3.0 Content & Community)
                ===================================================== -->
             <section id="section-v2-content" class="admin-section d-none">
-              <div class="mb-3">
-                <h3 class="fw-bold mb-1">
-                  <i class="bi bi-collection-fill text-info me-1"></i> إدارة
-                  محتوى الأدوات والمجتمع
-                </h3>
-                <p class="text-muted small mb-0">
-                  أضف مواد الخطة الدراسية، بنوك أسئلة محاكي الامتحان، نماذج
-                  الأعمال، الباقات، الإسعاف السريع، والتصويتات والاستشارات
-                </p>
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
+              >
+                <div>
+                  <h3 class="fw-bold mb-1">
+                    <i class="bi bi-collection-fill text-info me-1"></i> إدارة
+                    محتوى الأدوات والمجتمع
+                  </h3>
+                  <p class="text-muted small mb-0">
+                    أضف مواد الخطة الدراسية، بنوك أسئلة محاكي الامتحان، نماذج
+                    الأعمال، القاموس السياقي الأوفلاين، الباقات، والتصويتات
+                  </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-success btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.glossaryManager.openModal()
+                    "
+                  >
+                    <i class="bi bi-translate me-1"></i> القاموس ورادار البحث
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.promoGenerator.openModal()
+                    "
+                  >
+                    <i class="bi bi-magic me-1"></i> استوديو البوستات
+                  </button>
+                </div>
               </div>
 
               <ul
@@ -5073,7 +5318,7 @@
               </div>
             </section>
             <!-- === نهاية الجزء 3 من 4 لملف admin.html === -->
-            <!-- =====================================================
+             <!-- =====================================================
                القسم 9: إعدادات الدفع وباركود شام كاش (Payment Settings)
                ===================================================== -->
             <section id="section-settings" class="admin-section d-none">
@@ -5226,15 +5471,42 @@
                القسم 10: الفريق والصلاحيات + العمولات + الإحصائيات + النسخ الاحتياطي
                ===================================================== -->
             <section id="section-team" class="admin-section d-none">
-              <div class="mb-3">
-                <h3 class="fw-bold mb-1">
-                  <i class="bi bi-shield-lock-fill text-danger me-1"></i> الفريق
-                  والصلاحيات والعمولات وإحصائيات الإنجاز
-                </h3>
-                <p class="text-muted small mb-0">
-                  أدِر حسابات المشرفين والمالك الشريك، احسب عمولاتهم ومستحقاتهم
-                  تلقائياً، واحفظ نسخاً احتياطية كاملة لبيانات المنصة
-                </p>
+              <div
+                class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
+              >
+                <div>
+                  <h3 class="fw-bold mb-1">
+                    <i class="bi bi-shield-lock-fill text-danger me-1"></i>
+                    الفريق والصلاحيات والعمولات وإحصائيات الإنجاز
+                  </h3>
+                  <p class="text-muted small mb-0">
+                    أدِر حسابات المشرفين والمالك الشريك، احسب عمولاتهم ومستحقاتهم
+                    تلقائياً، واحفظ نسخاً احتياطية كاملة لبيانات المنصة
+                  </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.dispatcher.openModal()
+                    "
+                  >
+                    <i class="bi bi-diagram-3-fill me-1"></i> اختصاصات وحدود
+                    المشرفين
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-dark btn-sm fw-bold rounded-3"
+                    onclick="
+                      window.SVU_ADMIN_V3 &&
+                        window.SVU_ADMIN_V3.audit.openModal()
+                    "
+                  >
+                    <i class="bi bi-clock-history me-1"></i> آلة الزمن (Audit)
+                  </button>
+                </div>
               </div>
 
               <!-- بطاقة تعديل بيانات حساب المالك الشخصي -->
@@ -5819,25 +6091,36 @@
                 </div>
               </div>
 
-              <!-- بطاقة النسخ الاحتياطي والاستعادة الكاملة (للمالك المؤسّس حصراً) -->
+              <!-- بطاقة النسخ الاحتياطي والاستعادة الكاملة + منظّف التخزين (للمالك المؤسّس حصراً) -->
               <div
                 id="founderBackupCard"
                 class="admin-card p-3 p-md-4 mb-4 border-start border-4 border-primary d-none"
               >
                 <div class="row g-3 align-items-center">
-                  <div class="col-lg-6">
+                  <div class="col-lg-5">
                     <h5 class="fw-bold text-primary mb-1">
                       <i class="bi bi-database-fill-down me-1"></i> النسخ
-                      الاحتياطي والاستعادة الكاملة (للمالك المؤسّس حصراً)
+                      الاحتياطي ومنظّف التخزين (للمالك المؤسّس حصراً)
                     </h5>
                     <p class="text-muted small mb-0">
-                      احفظ نسخة آمنة كاملة (JSON) تشمل جميع الطلاب والطلبات
-                      والخدمات والكوبونات والإعدادات ومحتوى v2.0 والإشعارات،
-                      واستعدها في أي وقت.
+                      احفظ نسخة آمنة كاملة (v3.0 JSON) تشمل الطلاب والطلبات
+                      والكتالوج والقاموس وعروض الأسعار، أو نظّف صور الإشعارات
+                      القديمة لتوفير مساحة Firebase.
                     </p>
                   </div>
-                  <div class="col-lg-6">
+                  <div class="col-lg-7">
                     <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-outline-dark fw-bold rounded-3"
+                        onclick="
+                          window.SVU_ADMIN_V3 &&
+                            window.SVU_ADMIN_V3.storageGuard.openModal()
+                        "
+                      >
+                        <i class="bi bi-hdd-stack-fill me-1"></i> مراقب ومنظّف
+                        التخزين
+                      </button>
                       <button
                         type="button"
                         id="btnDownloadBackupJson"
@@ -5928,7 +6211,7 @@
        النوافذ المنبثقة (Modals)
        ========================================================= -->
 
-    <!-- 1. نافذة تفاصيل الطلب + الإنجاز + الشات + الردود السريعة + المعاينة المموّهة -->
+    <!-- 1. نافذة تفاصيل الطلب + شريط v3.0 الذكي + الإنجاز + الشات + الردود السريعة -->
     <div class="modal fade" id="orderDetailsModal" tabindex="-1">
       <div
         class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"
@@ -5949,6 +6232,9 @@
             ></button>
           </div>
           <div class="modal-body p-4">
+            <!-- شريط أدوات وتنبيهات v3.0 للطلب (رابط المتابعة اليدوي + كشف التكرار + حاسبة الربح الصافي + الجودة) -->
+            <div id="detailV3OrderMetaBar" class="mb-3 d-none"></div>
+
             <div class="row g-3 mb-3 small">
               <div class="col-md-6">
                 <div class="p-3 bg-light rounded-3 h-100">
@@ -6348,7 +6634,7 @@
                     <strong id="stuModalStudentId" class="text-dark"
                       >---</strong
                     >
-                    • <span id="stuModalProgram">---</span>
+                    - <span id="stuModalProgram">---</span>
                   </div>
                   <div class="small mt-1 d-flex flex-wrap gap-2">
                     <span dir="ltr" class="text-success fw-semibold">
@@ -6659,8 +6945,9 @@
                 for="solMarkDoneCheck"
               >
                 تحويل حالة الطلب تلقائياً إلى
-                <strong>"جاهز للتحميل والاستلام"</strong> (سيبقى زر التحميل
-                مقفولاً تلقائياً لو كان هناك متبقي عربون)
+                <strong>"جاهز للتحميل والاستلام"</strong> (ستظهر بوابة فحص
+                الجودة الإجبارية قبل الاعتماد، وسيبقى التحميل مقفولاً لو كان
+                هناك متبقي عربون)
               </label>
             </div>
           </div>
@@ -6828,13 +7115,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <!-- ملفات المنصة -->
+    <!-- ملفات المنصة (الإصدار v3.0 الكامل) -->
     <script src="assets/js/data.js"></script>
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/admin.js"></script>
     <script src="assets/js/svu-admin-pro.js"></script>
+    <script src="assets/js/svu-admin-v3.js"></script>
 
-    <!-- تفعيل الوضع الليلي + زر المؤثرات + التصدير الشامل وسجل الدفعات بصيغة Excel حقيقية (.xlsx) -->
+    <!-- تفعيل الوضع الليلي + جسر التكامل التلقائي لـ v3.0 + التصدير الشامل بصيغة Excel (.xlsx) -->
     <script>
       function syncAdminThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
@@ -6880,6 +7168,124 @@
         }
       }
 
+      /* جسر التكامل التلقائي لـ v3.0 مع نافذة تفاصيل الطلب وتبويب مركز الأدوات */
+      function renderOrderDetailV3Bar() {
+        const bar = document.getElementById("detailV3OrderMetaBar");
+        const oidEl = document.getElementById("detailOrderId");
+        if (!bar || !oidEl || typeof SVU_DB === "undefined") return;
+
+        const orderId = (oidEl.textContent || "").trim();
+        const order = SVU_DB.getOrderById(orderId);
+        if (!order) {
+          bar.classList.add("d-none");
+          bar.innerHTML = "";
+          return;
+        }
+
+        const esc = function (s) {
+          return String(s || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        };
+
+        const parts = [];
+
+        // 1. شارة الطلب اليدوي + أزرار نسخ وإرسال رابط المتابعة السحري (track.html)
+        if (order.isManualOrder || order.guestToken) {
+          parts.push(
+            '<div class="alert alert-success border-0 rounded-3 py-2 px-3 small mb-2 d-flex flex-wrap align-items-center justify-content-between gap-2">' +
+              '<div><i class="bi bi-whatsapp me-1"></i><strong>طلب يدوي / خارج التطبيق</strong>' +
+              (order.guestToken
+                ? ' <span class="badge bg-success ms-1" dir="ltr">' +
+                  esc(order.guestToken) +
+                  "</span>"
+                : "") +
+              "</div>" +
+              (order.guestToken
+                ? '<div class="d-flex flex-wrap gap-1">' +
+                  '<button type="button" class="btn btn-sm btn-outline-success fw-bold py-0 px-2" onclick="SVU_ADMIN_V3.copyOrderGuestTrackUrl(\'' +
+                  esc(order.id) +
+                  '\')"><i class="bi bi-copy me-1"></i>نسخ رابط المتابعة</button>' +
+                  '<button type="button" class="btn btn-sm btn-success fw-bold py-0 px-2" onclick="SVU_ADMIN_V3.sendOrderGuestTrackWhatsApp(\'' +
+                  esc(order.id) +
+                  '\')"><i class="bi bi-whatsapp me-1"></i>إرسال للطالب</button>' +
+                  "</div>"
+                : "") +
+              "</div>",
+          );
+        }
+
+        // 2. تنبيه فوري إذا كان رقم الحوالة أو بصمة صورة الإشعار مكرّرة مع طلب آخر
+        if (
+          typeof SVU_V3_MANAGER !== "undefined" &&
+          typeof SVU_V3_MANAGER.findDuplicateReceipt === "function"
+        ) {
+          const dups = SVU_V3_MANAGER.findDuplicateReceipt(
+            order.paymentRef,
+            order.receiptHash,
+            order.id,
+          );
+          if (dups.length > 0) {
+            parts.push(
+              '<div class="alert alert-danger border-0 rounded-3 py-2 px-3 small mb-2">' +
+                '<i class="bi bi-shield-exclamation me-1"></i><strong>تحذير تكرار إشعار!</strong> يتطابق مع الطلب <strong>' +
+                esc(dups[0].order.id) +
+                "</strong> (" +
+                esc(dups[0].order.studentName) +
+                ") — " +
+                esc(dups[0].reasons.join(" + ")) +
+                "</div>",
+            );
+          }
+        }
+
+        // 3. شارة عرض السعر الخاص + شارة الجودة + زر حاسبة الربح الصافي السرية للمالك
+        const chips = [];
+        if (order.quoteId) {
+          chips.push(
+            '<span class="badge bg-info text-dark rounded-pill px-2 py-1"><i class="bi bi-link-45deg me-1"></i>عرض سعر خاص: ' +
+              esc(order.quoteId) +
+              "</span>",
+          );
+        }
+        if (order.qualityVerifiedAt) {
+          chips.push(
+            '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1"><i class="bi bi-patch-check-fill me-1"></i>اجتاز فحص الجودة بواسطة ' +
+              esc(order.qualityVerifiedBy || "المشرف") +
+              "</span>",
+          );
+        }
+        if (
+          typeof SVU_ADMIN_AUTH !== "undefined" &&
+          SVU_ADMIN_AUTH.isOwner() &&
+          window.SVU_ADMIN_V3?.netProfit
+        ) {
+          chips.push(
+            '<button type="button" class="btn btn-sm btn-dark fw-bold rounded-pill py-0 px-3" onclick="SVU_ADMIN_V3.netProfit.openModal(\'' +
+              esc(order.id) +
+              '\')"><i class="bi bi-lock-fill text-warning me-1"></i>حاسبة الربح الصافي للطلب</button>',
+          );
+        }
+
+        if (chips.length > 0) {
+          parts.push(
+            '<div class="d-flex flex-wrap align-items-center gap-2">' +
+              chips.join("") +
+              "</div>",
+          );
+        }
+
+        if (parts.length > 0) {
+          bar.innerHTML = parts.join("");
+          bar.classList.remove("d-none");
+        } else {
+          bar.innerHTML = "";
+          bar.classList.add("d-none");
+        }
+      }
+
       document.addEventListener("DOMContentLoaded", function () {
         try {
           const savedDark =
@@ -6890,6 +7296,21 @@
           }
         } catch (e) {}
         syncAdminThemeIcons();
+
+        const detModal = document.getElementById("orderDetailsModal");
+        if (detModal) {
+          detModal.addEventListener("shown.bs.modal", renderOrderDetailV3Bar);
+        }
+
+        document
+          .querySelectorAll('.admin-nav-btn[data-section="v3-hub"]')
+          .forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              setTimeout(function () {
+                window.SVU_ADMIN_V3?.hub?.refreshAll();
+              }, 80);
+            });
+          });
       });
 
       function _buildPaymentRowsForExcel() {
@@ -6897,6 +7318,7 @@
           const fin = getOrderFinancials(o);
           return {
             "رقم الطلب": o.id,
+            "المصدر": o.isManualOrder ? "طلب يدوي / واتساب" : "التطبيق",
             "اسم الطالب": o.studentName,
             "الرقم الجامعي": o.studentId,
             "نظام الدفع": fin.isDepositPlan
@@ -6955,21 +7377,23 @@
           const fin = getOrderFinancials(o);
           return {
             "رقم الطلب": o.id,
+            المصدر: o.isManualOrder ? "طلب يدوي / واتساب" : "التطبيق",
             الطالب: o.studentName,
             "الرقم الجامعي": o.studentId,
             الهاتف: o.phone,
             الفرع: SVU_PROGRAMS[o.program]
               ? SVU_PROGRAMS[o.program].name
               : o.program,
-            الخدمة: SVU_SERVICES[o.service]
-              ? SVU_SERVICES[o.service].name
-              : o.service,
+            الخدمة:
+              o.customServiceTitle ||
+              (SVU_SERVICES[o.service] ? SVU_SERVICES[o.service].name : o.service),
             المادة: o.courseCode,
             "موعد التسليم": o.deadline,
             "إجمالي السعر": fin.totalPrice,
             "المدفوع فعلياً": fin.paidAmount,
             المتبقي: fin.remainingAmount,
             "كود الحسم": o.couponCode || "-",
+            "عرض خاص": o.quoteId || "-",
             الحالة: SVU_STATUSES[o.status]
               ? SVU_STATUSES[o.status].label
               : o.status,
@@ -7029,4 +7453,4 @@
     </script>
   </body>
 </html>
-<!-- === نهاية الجزء 4 من 4 لملف admin.html === -->
+<!-- === نهاية الجزء 4 من 4 لملف admin.html (الإصدار v3.0 الكامل) === -->
