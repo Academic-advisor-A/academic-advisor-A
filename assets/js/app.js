@@ -1,7 +1,7 @@
 /* =========================================================
    منصة المرشد الأكاديمي (SVU) - منطق واجهة الطلاب (app.js)
-   الإصدار v2.4 المحصّن (Firebase Auth + استعادة الجلسة الدائمة +
-   بطاقة عجلة الحظ + التتبع الحي للطلبات + السحب الأفقي بين التبويبات)
+   الإصدار v2.4.7 المحصّن (Firebase Auth + استعادة الجلسة الدائمة +
+   بطاقة عجلة الحظ + التتبع الحي للطلبات + السحب الأفقي + تحسينات صفحة الطلب)
    (الجزء 1 من 3)
    ========================================================= */
 
@@ -1293,7 +1293,7 @@ function renderNavbarAuth() {
 /* === نهاية الجزء 1 من 3 لملف assets/js/app.js === */
 /* =========================================================
    الجزء 2 من 3: إرسال OTP + صفحة الدخول والتسجيل (Firebase Auth + كود الدعوة)
-   + صفحة تقديم الطلب (الضغط العالي + المواصفات الذكية + الولاء + المحفظة + الباقات)
+   + صفحة تقديم الطلب (الضغط العالي + المواصفات الذكية + الولاء + المحفظة + الباقات + التفريغ الذكي)
    ========================================================= */
 
 /* ---------------------------------------------------------
@@ -2750,8 +2750,9 @@ function initOrderRequestPage() {
       programSelect.appendChild(opt);
     });
 
+    // إتاحة إلغاء تحديد الخدمة مباشرة من القائمة (بدون disabled)
     serviceSelect.innerHTML =
-      '<option value="" disabled selected>اختر نوع الخدمة...</option>';
+      '<option value="" selected>-- اختر نوع الخدمة --</option>';
     SVU_CATALOG.getActiveServices().forEach(function (entry) {
       const opt = document.createElement("option");
       opt.value = entry[0];
@@ -2958,6 +2959,18 @@ function initOrderRequestPage() {
   });
   orderDetailsInput?.addEventListener("input", saveOrderDraft);
   paymentRefInput?.addEventListener("input", saveOrderDraft);
+
+  // ربط زر «تفريغ الحقول» لمسح المسودة وصورة الإشعار من الذاكرة وتصفير المحفظة
+  document
+    .getElementById("resetOrderFormBtn")
+    ?.addEventListener("click", function () {
+      uploadedReceiptBase64 = "";
+      _activeAppliedCouponCode = "";
+      clearOrderDraft();
+      if (useWalletChk) useWalletChk.checked = false;
+      renderSmartBriefBuilder();
+      updateCalculator();
+    });
 
   window.addEventListener("svu:catalog-updated", function () {
     populateOrderDropdowns();
@@ -5815,4 +5828,4 @@ document.addEventListener("hide.bs.modal", function (e) {
     document.activeElement.blur();
   }
 });
-/* === نهاية ملف assets/js/app.js (الإصدار v2.4 المحصّن الكامل) === */
+/* === نهاية ملف assets/js/app.js (الإصدار v2.4.7 المحصّن الكامل) === */

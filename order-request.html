@@ -41,7 +41,7 @@
 
     <style>
       /* =========================================================
-         تنسيقات صفحة تقديم الطلب — ستايل الأصيل المبسط v2.0 (نهاري + ليلي)
+         تنسيقات صفحة تقديم الطلب — ستايل الأصيل المبسط v2.4.7 (نهاري + ليلي)
          ========================================================= */
       .order-surface-card {
         background-color: var(--surface);
@@ -126,6 +126,23 @@
         color: var(--text-muted);
       }
 
+      /* شارة الخدمة المختارة داخل الحاسبة مع زر إلغاء سريع */
+      .calc-selected-chip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 11px;
+        border-radius: 12px;
+        background-color: rgba(30, 86, 160, 0.07);
+        border: 1px solid rgba(30, 86, 160, 0.22);
+      }
+
+      body.dark-mode .calc-selected-chip {
+        background-color: rgba(59, 130, 246, 0.14);
+        border-color: rgba(59, 130, 246, 0.32);
+      }
+
       .pay-plan-card {
         border: 2px solid var(--border-color);
         border-radius: 14px;
@@ -152,6 +169,59 @@
         border: 1px solid var(--border-color);
         border-radius: 14px;
         padding: 12px 14px;
+      }
+
+      /* تنسيق جدول ملخص المراجعة داخل نافذة التأكيد قبل الإرسال */
+      .order-review-list {
+        background-color: var(--surface-alt);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+
+      .order-review-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 14px;
+        font-size: 0.86rem;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .order-review-row:last-child {
+        border-bottom: none;
+      }
+
+      .order-review-label {
+        color: var(--text-muted);
+        flex-shrink: 0;
+      }
+
+      .order-review-val {
+        font-weight: 700;
+        text-align: left;
+        word-break: break-word;
+      }
+
+      .order-review-total-box {
+        background: linear-gradient(
+          135deg,
+          rgba(15, 41, 66, 0.08),
+          rgba(245, 158, 11, 0.14)
+        );
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+
+      body.dark-mode .order-review-total-box {
+        background: linear-gradient(
+          135deg,
+          rgba(30, 64, 175, 0.18),
+          rgba(245, 158, 11, 0.15)
+        );
+        border-color: rgba(245, 158, 11, 0.35);
       }
 
       @media (max-width: 575.98px) {
@@ -276,7 +346,7 @@
         <h1 class="fw-bold mb-2 h2">تقديم طلب خدمة أكاديمية جديدة</h1>
         <p class="text-light opacity-75 mb-0 small">
           اختر فرعك الدراسي ونوع الخدمة لتظهر لك التكلفة التقديرية فوراً، ثم
-          أكّد طلبك وأرفق إشعار الدفع.
+          راجع ملخص طلبك وأكّد الحجز.
         </p>
       </div>
     </section>
@@ -385,16 +455,26 @@
                 </div>
 
                 <div class="col-md-6">
-                  <label
-                    for="serviceSelect"
-                    class="form-label fw-semibold small"
-                    >نوع الخدمة المطلوبة
-                    <span class="text-danger">*</span></label
+                  <div
+                    class="d-flex align-items-center justify-content-between gap-2 mb-1"
                   >
+                    <label
+                      for="serviceSelect"
+                      class="form-label fw-semibold small mb-0"
+                      >نوع الخدمة المطلوبة
+                      <span class="text-danger">*</span></label
+                    >
+                    <button
+                      type="button"
+                      id="inlineClearServiceBtn"
+                      class="btn btn-link btn-sm text-danger text-decoration-none p-0 fw-semibold d-none"
+                      style="font-size: 0.76rem"
+                    >
+                      <i class="bi bi-x-circle me-1"></i>إلغاء التحديد
+                    </button>
+                  </div>
                   <select id="serviceSelect" class="form-select" required>
-                    <option value="" selected disabled>
-                      -- اختر نوع الخدمة --
-                    </option>
+                    <option value="" selected>-- اختر نوع الخدمة --</option>
                   </select>
                 </div>
               </div>
@@ -478,12 +558,27 @@
                   <label for="taskFile" class="form-label fw-semibold small"
                     >رفع ملف الوظيفة / المطلوب (PDF, Word, صور)</label
                   >
-                  <input
-                    type="file"
-                    id="taskFile"
-                    class="form-control"
-                    accept=".pdf,.doc,.docx,.zip,.rar,.png,.jpg,.jpeg"
-                  />
+                  <div class="input-group">
+                    <input
+                      type="file"
+                      id="taskFile"
+                      class="form-control"
+                      accept=".pdf,.doc,.docx,.zip,.rar,.png,.jpg,.jpeg"
+                    />
+                    <button
+                      type="button"
+                      id="clearTaskFileBtn"
+                      class="btn btn-outline-danger d-none"
+                      title="إزالة الملف المرفق"
+                      aria-label="إزالة الملف المرفق"
+                    >
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                  <div
+                    id="taskFileSelectedInfo"
+                    class="small text-success fw-semibold mt-1 d-none"
+                  ></div>
                   <div class="form-text">
                     يمكنك أيضاً إرسال الملفات الكبيرة عبر واتساب بعد تأكيد
                     الطلب.
@@ -615,9 +710,7 @@
                     <span class="text-danger">*</span></label
                   >
                   <select id="paymentMethod" class="form-select" required>
-                    <option value="" selected disabled>
-                      -- اختر طريقة الدفع --
-                    </option>
+                    <option value="" selected>-- اختر طريقة الدفع --</option>
                   </select>
                 </div>
 
@@ -790,20 +883,42 @@
                     class="form-label fw-semibold small"
                     >إرفاق صورة إشعار الدفع (اختياري لكن يسرّع التأكيد)</label
                   >
-                  <input
-                    type="file"
-                    id="receiptImageInput"
-                    class="form-control"
-                    accept="image/*"
-                  />
-                  <div id="receiptPreviewWrapper" class="mt-2 d-none">
-                    <img
-                      id="receiptPreviewImg"
-                      src=""
-                      alt="معاينة إشعار الدفع"
-                      class="img-thumbnail rounded-3"
-                      style="max-height: 160px"
+                  <div class="input-group">
+                    <input
+                      type="file"
+                      id="receiptImageInput"
+                      class="form-control"
+                      accept="image/*"
                     />
+                    <button
+                      type="button"
+                      id="clearReceiptFileBtn"
+                      class="btn btn-outline-danger d-none"
+                      title="إزالة صورة الإشعار"
+                      aria-label="إزالة صورة الإشعار"
+                    >
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                  <div id="receiptPreviewWrapper" class="mt-2 d-none">
+                    <div class="position-relative d-inline-block">
+                      <img
+                        id="receiptPreviewImg"
+                        src=""
+                        alt="معاينة إشعار الدفع"
+                        class="img-thumbnail rounded-3"
+                        style="max-height: 160px"
+                      />
+                      <button
+                        type="button"
+                        id="clearReceiptPreviewBtn"
+                        class="btn btn-danger btn-sm rounded-pill position-absolute top-0 start-0 m-1 shadow-sm"
+                        style="font-size: 0.72rem; padding: 2px 9px"
+                        title="إزالة صورة الإشعار"
+                      >
+                        <i class="bi bi-x-lg me-1"></i>إزالة
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -852,15 +967,27 @@
                 </div>
               </div>
 
-              <!-- زر إرسال الطلب -->
-              <div class="d-grid">
-                <button
-                  type="submit"
-                  class="btn btn-accent btn-lg py-3 rounded-3 shadow-sm svu-btn-shimmer svu-ripple-host"
-                >
-                  <i class="bi bi-check2-circle me-1"></i> إرسال الطلب وتثبيت
-                  الحجز
-                </button>
+              <!-- أزرار مراجعة وإرسال الطلب + تفريغ تفاصيل الطلب -->
+              <div class="row g-2 align-items-stretch">
+                <div class="col-sm-8 d-grid">
+                  <button
+                    type="submit"
+                    class="btn btn-accent btn-lg py-3 rounded-3 shadow-sm svu-btn-shimmer svu-ripple-host"
+                  >
+                    <i class="bi bi-check2-circle me-1"></i> مراجعة وإرسال الطلب
+                  </button>
+                </div>
+                <div class="col-sm-4 d-grid">
+                  <button
+                    type="button"
+                    id="resetOrderFormBtn"
+                    class="btn btn-outline-secondary btn-lg py-3 rounded-3 fw-semibold"
+                    title="تصفير تفاصيل الطلب مع الإبقاء على بيانات حسابك"
+                  >
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> تفريغ
+                    الحقول
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -887,6 +1014,32 @@
               </div>
 
               <div class="p-3 p-md-4">
+                <!-- شارة الخدمة المختارة مع زر إلغاء التحديد الفوري -->
+                <div
+                  id="calcSelectedServiceWrap"
+                  class="calc-selected-chip mb-3 d-none"
+                >
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i
+                      class="bi bi-check-circle-fill text-success flex-shrink-0"
+                    ></i>
+                    <span
+                      id="calcSelectedServiceName"
+                      class="small fw-bold text-truncate"
+                      >---</span
+                    >
+                  </div>
+                  <button
+                    type="button"
+                    id="calcClearServiceBtn"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 flex-shrink-0 fw-semibold"
+                    style="font-size: 0.74rem"
+                    title="إلغاء تحديد الخدمة"
+                  >
+                    <i class="bi bi-x-lg"></i> إلغاء
+                  </button>
+                </div>
+
                 <div
                   class="d-flex justify-content-between align-items-center mb-2 small"
                 >
@@ -1001,7 +1154,142 @@
     </main>
 
     <!-- =========================================================
-5. نافذة تأكيد الطلب وزر الواتساب التلقائي
+5. نافذة مراجعة وتأكيد الطلب قبل الإرسال النهائي
+         ========================================================= -->
+    <div class="modal fade" id="orderReviewConfirmModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+          <div class="modal-header bg-primary text-white border-0 py-3">
+            <h5 class="modal-title fw-bold mb-0">
+              <i class="bi bi-clipboard2-check-fill text-warning me-2"></i>
+              مراجعة الطلب قبل التثبيت
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+              aria-label="إغلاق"
+            ></button>
+          </div>
+          <div class="modal-body p-3 p-md-4">
+            <p class="small text-muted mb-3">
+              تأكّد من صحة تفاصيل طلبك أدناه قبل الإرسال النهائي إلى فريق
+              الإشراف:
+            </p>
+
+            <div class="order-review-list mb-3">
+              <div class="order-review-row">
+                <span class="order-review-label">الخدمة المطلوبة</span>
+                <span id="revServiceVal" class="order-review-val text-primary"
+                  >---</span
+                >
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">الفرع الدراسي</span>
+                <span id="revProgramVal" class="order-review-val">---</span>
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">رمز / اسم المادة</span>
+                <span id="revCourseVal" class="order-review-val">---</span>
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">موعد التسليم</span>
+                <span id="revDeadlineVal" class="order-review-val" dir="ltr"
+                  >---</span
+                >
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">ملف الوظيفة</span>
+                <span id="revTaskFileVal" class="order-review-val">---</span>
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">طريقة الدفع</span>
+                <span id="revPaymentMethodVal" class="order-review-val"
+                  >---</span
+                >
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">رقم الإشعار / الحوالة</span>
+                <span id="revPaymentRefVal" class="order-review-val" dir="ltr"
+                  >---</span
+                >
+              </div>
+              <div class="order-review-row">
+                <span class="order-review-label">صورة الإشعار</span>
+                <span id="revReceiptVal" class="order-review-val">---</span>
+              </div>
+              <div id="revPayPlanRow" class="order-review-row d-none">
+                <span class="order-review-label">نظام الدفع</span>
+                <span id="revPayPlanVal" class="order-review-val text-success"
+                  >---</span
+                >
+              </div>
+            </div>
+
+            <div class="order-review-total-box">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold small">التكلفة الإجمالية التقديرية:</span>
+                <span id="revTotalPriceVal" class="fw-bold fs-5 text-primary"
+                  >0 ل.س</span
+                >
+              </div>
+              <div
+                id="revUsdRow"
+                class="d-flex justify-content-between align-items-center small mt-1 d-none"
+              >
+                <span class="text-muted">المعادل بالدولار:</span>
+                <span
+                  id="revUsdPriceVal"
+                  class="badge bg-success"
+                  dir="ltr"
+                ></span>
+              </div>
+              <div
+                id="revDepositBreakdown"
+                class="small mt-2 pt-2 border-top border-warning border-opacity-50 d-none"
+              >
+                <div
+                  class="d-flex justify-content-between text-success fw-bold"
+                >
+                  <span>المطلوب الآن (العربون):</span>
+                  <span id="revDepositNowVal">0 ل.س</span>
+                </div>
+                <div class="d-flex justify-content-between text-danger">
+                  <span>المتبقي عند الجهوزية:</span>
+                  <span id="revDepositLaterVal">0 ل.س</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0 px-3 px-md-4 pb-3 pb-md-4">
+            <div class="row g-2 w-100 m-0">
+              <div class="col-sm-7 d-grid px-0 pe-sm-1">
+                <button
+                  type="button"
+                  id="confirmOrderSubmitBtn"
+                  class="btn btn-accent fw-bold py-2 rounded-3"
+                >
+                  <i class="bi bi-send-check-fill me-1"></i> تأكيد وإرسال الطلب
+                  الآن
+                </button>
+              </div>
+              <div class="col-sm-5 d-grid px-0 ps-sm-1">
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary fw-semibold py-2 rounded-3"
+                  data-bs-dismiss="modal"
+                >
+                  <i class="bi bi-pencil-square me-1"></i> تراجع للتعديل
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+6. نافذة نجاح استلام الطلب وزر الواتساب التلقائي
          ========================================================= -->
     <div
       class="modal fade"
@@ -1063,7 +1351,7 @@
     </div>
 
     <!-- =========================================================
-6. الفوتر (للشاشات الكبيرة فقط)
+7. الفوتر (للشاشات الكبيرة فقط)
          ========================================================= -->
     <footer class="footer-custom pt-5 pb-4 mt-5 d-none d-lg-block">
       <div class="container">
@@ -1112,7 +1400,18 @@
                   <span>قناة الواتساب الرسمية</span>
                 </a>
               </li>
-              <li>
+              <li id="footerTelegramChannelItem">
+                <a
+                  href="https://t.me/academic_advisor2027"
+                  target="_blank"
+                  rel="noopener"
+                  class="d-flex align-items-center gap-2 svu-telegram-link"
+                >
+                  <i class="bi bi-telegram text-info fs-5"></i>
+                  <span>قناة التيليغرام الرسمية</span>
+                </a>
+              </li>
+              <li id="footerFacebookGroupItem">
                 <a
                   href="https://www.facebook.com/share/g/1KqQm6WAJ7/"
                   target="_blank"
@@ -1149,7 +1448,7 @@
     </a>
 
     <!-- =========================================================
-7. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
+8. شريط التنقل السفلي الثابت للموبايل (Student Bottom Nav)
          ========================================================= -->
     <nav class="svu-bottom-nav d-lg-none" aria-label="تنقل التطبيق">
       <a href="index.html" class="svu-bottom-item">
@@ -1190,7 +1489,7 @@
     <script src="assets/js/svu-effects.js"></script>
     <script src="assets/js/app.js"></script>
 
-    <!-- ربط الوضع الليلي + ترويسة السماء + الشريط السفلي -->
+    <!-- ربط الوضع الليلي + ترويسة السماء + الشريط السفلي + تجربة الطلب المحسّنة -->
     <script>
       function syncStudentThemeIcons() {
         const isDark = document.body.classList.contains("dark-mode");
@@ -1216,7 +1515,50 @@
         syncStudentThemeIcons();
       }
 
+      function syncOrderSocialLinks() {
+        const defaultTg = "https://t.me/academic_advisor2027";
+        const hasTgConfig =
+          typeof SVU_CONFIG !== "undefined" &&
+          ("telegramChannel" in SVU_CONFIG ||
+            "telegramChannelUrl" in SVU_CONFIG);
+        const tgUrl = hasTgConfig
+          ? String(
+              SVU_CONFIG.telegramChannel || SVU_CONFIG.telegramChannelUrl || "",
+            ).trim()
+          : defaultTg;
+
+        document.querySelectorAll(".svu-telegram-link").forEach(function (a) {
+          if (tgUrl) {
+            a.href = tgUrl;
+            a.classList.remove("d-none");
+          } else {
+            a.classList.add("d-none");
+          }
+        });
+        const footerTgLi = document.getElementById("footerTelegramChannelItem");
+        if (footerTgLi) footerTgLi.classList.toggle("d-none", !tgUrl);
+
+        if (
+          typeof SVU_CONFIG !== "undefined" &&
+          "facebookGroup" in SVU_CONFIG
+        ) {
+          const fbUrl = String(SVU_CONFIG.facebookGroup || "").trim();
+          document.querySelectorAll(".svu-facebook-link").forEach(function (a) {
+            if (fbUrl) {
+              a.href = fbUrl;
+              a.classList.remove("d-none");
+            } else {
+              a.classList.add("d-none");
+            }
+          });
+          const footerFbLi = document.getElementById("footerFacebookGroupItem");
+          if (footerFbLi) footerFbLi.classList.toggle("d-none", !fbUrl);
+        }
+      }
+
       function syncOrderMobileShell() {
+        syncOrderSocialLinks();
+
         const student =
           typeof SVU_AUTH !== "undefined" ? SVU_AUTH.getCurrentStudent() : null;
         const accLink = document.getElementById("bottomNavAccountLink");
@@ -1245,6 +1587,507 @@
         }
       }
 
+      /* =========================================================
+         تحسينات تجربة الطلب الاحترافية:
+         1) فك قفل القوائم المنسدلة 2) زر تفريغ ذكي 3) إلغاء الخدمة بالحاسبة
+         4) أزرار إزالة الملفات 5) نافذة المراجعة والتأكيد قبل الإرسال
+         ========================================================= */
+      (function initOrderRequestProUx() {
+        if (window._svuOrderProUxBound) return;
+        window._svuOrderProUxBound = true;
+
+        let _confirmedSubmit = false;
+
+        function getCurrencyLabel() {
+          return (
+            (typeof SVU_CONFIG !== "undefined" && SVU_CONFIG.currency) || "ل.س"
+          );
+        }
+
+        function stripOrderQueryParams() {
+          try {
+            const url = new URL(window.location.href);
+            const keys = ["service", "bundle", "course", "courseCode"];
+            let changed = false;
+            keys.forEach(function (k) {
+              if (url.searchParams.has(k)) {
+                url.searchParams.delete(k);
+                changed = true;
+              }
+            });
+            if (changed) {
+              const cleanUrl =
+                url.pathname +
+                (url.searchParams.toString()
+                  ? "?" + url.searchParams.toString()
+                  : "") +
+                url.hash;
+              window.history.replaceState({}, document.title, cleanUrl);
+            }
+          } catch (e) {}
+        }
+
+        // 1. ضمان بقاء خيار الإلغاء الافتراضي متاحاً بدون disabled حتى لو أُعيد بناء القائمة من app.js
+        function unlockPlaceholderOption(selectEl) {
+          if (!selectEl || !selectEl.options || !selectEl.options.length)
+            return;
+          const firstOpt = selectEl.options[0];
+          if (firstOpt && firstOpt.value === "" && firstOpt.disabled) {
+            firstOpt.disabled = false;
+            firstOpt.removeAttribute("disabled");
+          }
+        }
+
+        function watchSelectUnlock(selectEl) {
+          if (!selectEl) return;
+          unlockPlaceholderOption(selectEl);
+          const obs = new MutationObserver(function () {
+            unlockPlaceholderOption(selectEl);
+          });
+          obs.observe(selectEl, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["disabled"],
+          });
+        }
+
+        // 2. مزامنة شارة الخدمة المختارة وزر الإلغاء السريع + تصفير الحاسبة عند الإلغاء
+        function syncSelectedServiceUi() {
+          const serviceSelect = document.getElementById("serviceSelect");
+          const chipWrap = document.getElementById("calcSelectedServiceWrap");
+          const chipName = document.getElementById("calcSelectedServiceName");
+          const inlineClear = document.getElementById("inlineClearServiceBtn");
+          if (!serviceSelect) return;
+
+          const hasService = Boolean(serviceSelect.value);
+          if (chipWrap) chipWrap.classList.toggle("d-none", !hasService);
+          if (inlineClear) inlineClear.classList.toggle("d-none", !hasService);
+
+          if (hasService && chipName) {
+            const opt = serviceSelect.options[serviceSelect.selectedIndex];
+            chipName.textContent = opt ? opt.textContent.trim() : "";
+          }
+
+          if (!hasService) {
+            // ضمان تصفير الحاسبة بالكامل إذا لم يتصفّر تلقائياً
+            setTimeout(function () {
+              if (serviceSelect.value) return;
+              const cur = getCurrencyLabel();
+              const baseEl = document.getElementById("calcBasePrice");
+              const finalEl = document.getElementById("calcFinalPrice");
+              if (baseEl) baseEl.textContent = "0 " + cur;
+              if (finalEl) finalEl.textContent = "0 " + cur;
+              [
+                "calcUrgentRow",
+                "calcDiscountRow",
+                "calcCouponRow",
+                "calcUsdWrap",
+                "calcDepositBox",
+                "calcOfferBadge",
+                "chamAmountDueNowBox",
+              ].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.add("d-none");
+              });
+            }, 30);
+          }
+        }
+
+        function clearSelectedService(silent) {
+          const serviceSelect = document.getElementById("serviceSelect");
+          if (!serviceSelect) return;
+          unlockPlaceholderOption(serviceSelect);
+          serviceSelect.value = "";
+          stripOrderQueryParams();
+          serviceSelect.dispatchEvent(new Event("change", { bubbles: true }));
+          syncSelectedServiceUi();
+          if (!silent && typeof showToast === "function") {
+            showToast("تم إلغاء تحديد الخدمة وتصفير الحاسبة.", "info");
+          }
+        }
+
+        // 3. مزامنة وإزالة المرفقات (ملف الوظيفة + صورة إشعار الدفع)
+        function formatFileSize(bytes) {
+          if (!bytes || bytes < 1024) return (bytes || 0) + " بايت";
+          if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " ك.ب";
+          return (bytes / (1024 * 1024)).toFixed(2) + " م.ب";
+        }
+
+        function syncTaskFileUi() {
+          const input = document.getElementById("taskFile");
+          const clearBtn = document.getElementById("clearTaskFileBtn");
+          const infoEl = document.getElementById("taskFileSelectedInfo");
+          if (!input) return;
+          const file = input.files && input.files[0];
+          if (clearBtn) clearBtn.classList.toggle("d-none", !file);
+          if (infoEl) {
+            if (file) {
+              infoEl.textContent =
+                "الملف المرفق: " +
+                file.name +
+                " (" +
+                formatFileSize(file.size) +
+                ")";
+              infoEl.classList.remove("d-none");
+            } else {
+              infoEl.textContent = "";
+              infoEl.classList.add("d-none");
+            }
+          }
+        }
+
+        function clearTaskFile() {
+          const input = document.getElementById("taskFile");
+          if (!input) return;
+          input.value = "";
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          syncTaskFileUi();
+        }
+
+        function syncReceiptFileUi() {
+          const input = document.getElementById("receiptImageInput");
+          const clearBtn = document.getElementById("clearReceiptFileBtn");
+          const previewWrap = document.getElementById("receiptPreviewWrapper");
+          const previewImg = document.getElementById("receiptPreviewImg");
+          if (!input) return;
+          const hasFile = Boolean(input.files && input.files[0]);
+          if (clearBtn) clearBtn.classList.toggle("d-none", !hasFile);
+          if (!hasFile) {
+            if (previewWrap) previewWrap.classList.add("d-none");
+            if (previewImg) previewImg.removeAttribute("src");
+          }
+        }
+
+        function clearReceiptFile() {
+          const input = document.getElementById("receiptImageInput");
+          if (!input) return;
+          input.value = "";
+          syncReceiptFileUi();
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        // 4. تفريغ تفاصيل الطلب مع الإبقاء على بيانات الحساب الموثّق
+        function resetOrderFieldsSmart() {
+          clearSelectedService(true);
+
+          const courseCode = document.getElementById("courseCode");
+          const deadline = document.getElementById("deadlineInput");
+          const deadlineAlert = document.getElementById("deadlineAlert");
+          const details = document.getElementById("orderDetails");
+          const paymentMethod = document.getElementById("paymentMethod");
+          const paymentRef = document.getElementById("paymentRef");
+          const chamCard = document.getElementById("chamCashPaymentCard");
+          const payHint = document.getElementById("paymentHintBox");
+          const payFull = document.getElementById("payPlanFull");
+          const policyCheck = document.getElementById("policyAgreeCheck");
+          const removeCpnBtn = document.getElementById("removeCouponBtn");
+          const cpnInput = document.getElementById("couponCodeInput");
+          const cpnFeedback = document.getElementById("couponFeedbackMsg");
+
+          if (courseCode) courseCode.value = "";
+          if (deadline) {
+            deadline.value = "";
+            deadline.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          if (deadlineAlert) deadlineAlert.innerHTML = "";
+          if (details) details.value = "";
+
+          clearTaskFile();
+          clearReceiptFile();
+
+          if (removeCpnBtn && !removeCpnBtn.classList.contains("d-none")) {
+            removeCpnBtn.click();
+          } else {
+            if (cpnInput) cpnInput.value = "";
+            if (cpnFeedback) {
+              cpnFeedback.textContent = "";
+              cpnFeedback.classList.add("d-none");
+            }
+          }
+
+          if (payFull) {
+            payFull.checked = true;
+            payFull.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+
+          if (paymentMethod) {
+            unlockPlaceholderOption(paymentMethod);
+            paymentMethod.value = "";
+            paymentMethod.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          if (paymentRef) paymentRef.value = "";
+          if (chamCard) chamCard.classList.add("d-none");
+          if (payHint) payHint.classList.add("d-none");
+          if (policyCheck) policyCheck.checked = false;
+
+          if (typeof showToast === "function") {
+            showToast(
+              "تم تفريغ تفاصيل الطلب مع الإبقاء على بيانات حسابك الموثّق.",
+              "info",
+            );
+          }
+
+          const formEl = document.getElementById("orderRequestForm");
+          if (formEl) {
+            formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+
+        // 5. ملء وفتح نافذة المراجعة والتأكيد قبل الإرسال النهائي
+        function openReviewConfirmModal() {
+          const serviceSelect = document.getElementById("serviceSelect");
+          const programSelect = document.getElementById("programSelect");
+          const courseCode = document.getElementById("courseCode");
+          const deadline = document.getElementById("deadlineInput");
+          const taskFile = document.getElementById("taskFile");
+          const paymentMethod = document.getElementById("paymentMethod");
+          const paymentRef = document.getElementById("paymentRef");
+          const receiptInput = document.getElementById("receiptImageInput");
+          const payPlanSection = document.getElementById("depositPlanSection");
+          const payPlanDeposit = document.getElementById("payPlanDeposit");
+
+          const setText = function (id, val) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+
+          const srvText =
+            serviceSelect && serviceSelect.selectedIndex >= 0
+              ? serviceSelect.options[
+                  serviceSelect.selectedIndex
+                ].textContent.trim()
+              : "---";
+          const progText =
+            programSelect && programSelect.selectedIndex >= 0
+              ? programSelect.options[
+                  programSelect.selectedIndex
+                ].textContent.trim()
+              : "---";
+          const payText =
+            paymentMethod && paymentMethod.selectedIndex >= 0
+              ? paymentMethod.options[
+                  paymentMethod.selectedIndex
+                ].textContent.trim()
+              : "---";
+
+          setText("revServiceVal", srvText);
+          setText("revProgramVal", progText);
+          setText(
+            "revCourseVal",
+            (courseCode && courseCode.value.trim()) || "---",
+          );
+          setText("revDeadlineVal", (deadline && deadline.value) || "---");
+
+          const tFile = taskFile && taskFile.files && taskFile.files[0];
+          setText(
+            "revTaskFileVal",
+            tFile ? tFile.name : "لم يُرفق ملف (اختياري)",
+          );
+          setText("revPaymentMethodVal", payText);
+          setText(
+            "revPaymentRefVal",
+            (paymentRef && paymentRef.value.trim()) || "---",
+          );
+
+          const rFile =
+            receiptInput && receiptInput.files && receiptInput.files[0];
+          setText(
+            "revReceiptVal",
+            rFile ? "مرفقة (" + rFile.name + ")" : "غير مرفقة (اختياري)",
+          );
+
+          const finalPriceEl = document.getElementById("calcFinalPrice");
+          setText(
+            "revTotalPriceVal",
+            (finalPriceEl && finalPriceEl.textContent.trim()) || "0 ل.س",
+          );
+
+          const usdWrap = document.getElementById("calcUsdWrap");
+          const usdPrice = document.getElementById("calcUsdPrice");
+          const revUsdRow = document.getElementById("revUsdRow");
+          const showUsd =
+            usdWrap && !usdWrap.classList.contains("d-none") && usdPrice;
+          if (revUsdRow) revUsdRow.classList.toggle("d-none", !showUsd);
+          if (showUsd) setText("revUsdPriceVal", usdPrice.textContent.trim());
+
+          const isDepositSelected =
+            payPlanSection &&
+            !payPlanSection.classList.contains("d-none") &&
+            payPlanDeposit &&
+            payPlanDeposit.checked;
+          const revPayPlanRow = document.getElementById("revPayPlanRow");
+          const revDepositBreakdown = document.getElementById(
+            "revDepositBreakdown",
+          );
+
+          if (revPayPlanRow) {
+            const showPlanRow =
+              payPlanSection && !payPlanSection.classList.contains("d-none");
+            revPayPlanRow.classList.toggle("d-none", !showPlanRow);
+            if (showPlanRow) {
+              const pct =
+                document.getElementById("depositPercentLabel")?.textContent ||
+                "50";
+              setText(
+                "revPayPlanVal",
+                isDepositSelected
+                  ? "دفع على دفعتين (عربون " + pct + "%)"
+                  : "دفع كامل (100%)",
+              );
+            }
+          }
+
+          if (revDepositBreakdown) {
+            revDepositBreakdown.classList.toggle("d-none", !isDepositSelected);
+            if (isDepositSelected) {
+              setText(
+                "revDepositNowVal",
+                document.getElementById("calcDepositNowSyp")?.textContent ||
+                  "0 ل.س",
+              );
+              setText(
+                "revDepositLaterVal",
+                document.getElementById("calcDepositLaterSyp")?.textContent ||
+                  "0 ل.س",
+              );
+            }
+          }
+
+          const modalEl = document.getElementById("orderReviewConfirmModal");
+          if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          } else {
+            // في حال عدم توفر Bootstrap Modal لأي سبب نُكمل الإرسال مباشرة
+            triggerConfirmedFormSubmit();
+          }
+        }
+
+        function triggerConfirmedFormSubmit() {
+          const form = document.getElementById("orderRequestForm");
+          if (!form) return;
+          _confirmedSubmit = true;
+          try {
+            if (typeof form.requestSubmit === "function") {
+              form.requestSubmit();
+            } else {
+              form.dispatchEvent(
+                new Event("submit", { bubbles: true, cancelable: true }),
+              );
+            }
+          } finally {
+            setTimeout(function () {
+              _confirmedSubmit = false;
+            }, 60);
+          }
+        }
+
+        // اعتراض حدث الإرسال في طور الالتقاط (Capture) ليسبق app.js ويعرض نافذة المراجعة أولاً
+        document.addEventListener(
+          "submit",
+          function (e) {
+            if (!e.target || e.target.id !== "orderRequestForm") return;
+            if (_confirmedSubmit) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            openReviewConfirmModal();
+          },
+          true,
+        );
+
+        document.addEventListener("DOMContentLoaded", function () {
+          const serviceSelect = document.getElementById("serviceSelect");
+          const paymentMethod = document.getElementById("paymentMethod");
+          const taskFile = document.getElementById("taskFile");
+          const receiptInput = document.getElementById("receiptImageInput");
+
+          watchSelectUnlock(serviceSelect);
+          watchSelectUnlock(paymentMethod);
+
+          serviceSelect?.addEventListener("change", syncSelectedServiceUi);
+          paymentMethod?.addEventListener("change", function () {
+            if (!paymentMethod.value) {
+              document
+                .getElementById("chamCashPaymentCard")
+                ?.classList.add("d-none");
+              document
+                .getElementById("paymentHintBox")
+                ?.classList.add("d-none");
+            }
+          });
+
+          document
+            .getElementById("calcClearServiceBtn")
+            ?.addEventListener("click", function () {
+              clearSelectedService(false);
+            });
+          document
+            .getElementById("inlineClearServiceBtn")
+            ?.addEventListener("click", function () {
+              clearSelectedService(false);
+            });
+
+          taskFile?.addEventListener("change", syncTaskFileUi);
+          document
+            .getElementById("clearTaskFileBtn")
+            ?.addEventListener("click", clearTaskFile);
+
+          receiptInput?.addEventListener("change", syncReceiptFileUi);
+          document
+            .getElementById("clearReceiptFileBtn")
+            ?.addEventListener("click", clearReceiptFile);
+          document
+            .getElementById("clearReceiptPreviewBtn")
+            ?.addEventListener("click", clearReceiptFile);
+
+          document
+            .getElementById("resetOrderFormBtn")
+            ?.addEventListener("click", resetOrderFieldsSmart);
+
+          document
+            .getElementById("confirmOrderSubmitBtn")
+            ?.addEventListener("click", function () {
+              const modalEl = document.getElementById(
+                "orderReviewConfirmModal",
+              );
+              if (
+                modalEl &&
+                typeof bootstrap !== "undefined" &&
+                bootstrap.Modal
+              ) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+              }
+              triggerConfirmedFormSubmit();
+            });
+
+          // تنظيف حالة الأزرار البصرية تلقائياً بعد نجاح إرسال الطلب
+          document
+            .getElementById("orderSuccessModal")
+            ?.addEventListener("shown.bs.modal", function () {
+              syncSelectedServiceUi();
+              syncTaskFileUi();
+              syncReceiptFileUi();
+            });
+
+          // مزامنة أولية بعد اكتمال تعبئة app.js
+          setTimeout(function () {
+            unlockPlaceholderOption(serviceSelect);
+            unlockPlaceholderOption(paymentMethod);
+            syncSelectedServiceUi();
+            syncTaskFileUi();
+            syncReceiptFileUi();
+          }, 350);
+        });
+
+        window.addEventListener("svu:catalog-updated", function () {
+          setTimeout(function () {
+            unlockPlaceholderOption(document.getElementById("serviceSelect"));
+            unlockPlaceholderOption(document.getElementById("paymentMethod"));
+            syncSelectedServiceUi();
+          }, 80);
+        });
+      })();
+
       document.addEventListener("DOMContentLoaded", async function () {
         try {
           const savedDark =
@@ -1263,6 +2106,7 @@
       window.addEventListener("svu:orders-updated", syncOrderMobileShell);
       window.addEventListener("svu:students-updated", syncOrderMobileShell);
       window.addEventListener("svu:auth-state-ready", syncOrderMobileShell);
+      window.addEventListener("svu:catalog-updated", syncOrderSocialLinks);
     </script>
   </body>
 </html>
